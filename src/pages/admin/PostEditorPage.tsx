@@ -43,6 +43,7 @@ import {
   AlignRight,
   AlignJustify,
   Type,
+  LayoutTemplate,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAdmin } from '../../contexts/AdminContext';
@@ -77,6 +78,10 @@ import {
   type RichTextEditorHandle,
 } from '../../components/admin/RichTextInput';
 import { getMediaProxyUrl } from '../../lib/mediaClient';
+import {
+  PAGE_TEMPLATES,
+  type PageTemplateDefinition,
+} from '../../lib/pageTemplates';
 import type {
   BlockFontFamily,
   BlockFontSize,
@@ -178,6 +183,12 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
   const [saving, setSaving] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<string>('');
   const [isDirty, setIsDirty] = useState(false);
+
+  // Template Halaman (khusus postType === 'page')
+  const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [pendingTemplate, setPendingTemplate] =
+    useState<PageTemplateDefinition | null>(null);
+  const [appliedTemplateName, setAppliedTemplateName] = useState('');
 
   // Rich Text Formatting Controls
   const activeEditorHandleRef = useRef<RichTextEditorHandle | null>(null);
@@ -310,6 +321,58 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
     setRedoStack([]);
     setBlocks(nextBlocks);
     setIsDirty(true);
+  };
+
+  const hasMeaningfulContent = useMemo(() => {
+    if (title.trim() !== '') return true;
+    if (blocks.length > 1) return true;
+    const first = blocks[0];
+    if (!first) return false;
+    if (first.type !== 'paragraph') return true;
+    return (
+      (first.content || '').trim() !== '' ||
+      (first.contentHtml || '').trim() !== ''
+    );
+  }, [title, blocks]);
+
+  const applyPageTemplate = (
+    tpl: PageTemplateDefinition,
+    mode: 'replace_all' | 'keep_title'
+  ) => {
+    const nextBlocks = tpl.createBlocks();
+    pushBlocksWithHistory(nextBlocks);
+
+    if (mode === 'replace_all') {
+      if (tpl.defaultTitle) {
+        setTitle(tpl.defaultTitle);
+        if (!slugTouched) {
+          setSlug(slugify(tpl.defaultTitle));
+        }
+      } else if (!title.trim()) {
+        setTitle('');
+      }
+      setExcerpt(tpl.defaultExcerpt);
+    } else if (!excerpt.trim() && tpl.defaultExcerpt) {
+      setExcerpt(tpl.defaultExcerpt);
+    }
+
+    setSelectedBlockId(nextBlocks[0]?.id || null);
+    setAppliedTemplateName(tpl.name);
+    setTemplateModalOpen(false);
+    setPendingTemplate(null);
+    addNotice({
+      type: 'info',
+      message: `Template "${tpl.name}" diterapkan ke halaman.`,
+    });
+  };
+
+  const requestApplyTemplate = (tpl: PageTemplateDefinition) => {
+    if (!hasMeaningfulContent) {
+      applyPageTemplate(tpl, 'replace_all');
+      return;
+    }
+    setPendingTemplate(tpl);
+    setTemplateModalOpen(true);
   };
 
   const handleUndo = () => {
@@ -790,6 +853,21 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
           >
             <Redo2 className="w-4 h-4" />
           </button>
+
+          {postType === 'page' && (
+            <button
+              type="button"
+              onClick={() => {
+                setPendingTemplate(null);
+                setTemplateModalOpen(true);
+              }}
+              title="Pilih Template Halaman"
+              className="ml-1 h-9 px-2.5 inline-flex items-center gap-1.5 border border-[#c3c4c7] bg-[#f6f7f7] hover:bg-[#f0f6fc] hover:border-[#2271b1] text-[#1d2327] rounded-[2px] text-[12px] font-medium cursor-pointer"
+            >
+              <LayoutTemplate className="w-3.5 h-3.5 text-[#2271b1]" />
+              <span className="hidden sm:inline">Template</span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[13px]">
@@ -1270,6 +1348,75 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
           }}
         >
           <div className="max-w-3xl mx-auto">
+            {/* Pemilih Cepat Template saat membuat halaman baru kosong */}
+            {postType === 'page' && !id && !hasMeaningfulContent && (
+              <div className="mb-6 p-4 sm:p-5 bg-[#f8fafc] border border-[#c3c4c7] rounded-[3px] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <LayoutTemplate className="w-4 h-4 text-[#2271b1] shrink-0" />
+                    <h2 className="text-[14px] font-semibold text-[#1d2327]">
+                      Mulai Cepat dengan Template Halaman
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingTemplate(null);
+                      setTemplateModalOpen(true);
+                    }}
+                    className="text-[12px] font-medium text-[#2271b1] hover:underline cursor-pointer"
+                  >
+                    Lihat Semua ({PAGE_TEMPLATES.length} Template) &rarr;
+                  </button>
+                </div>
+                <p className="text-[12px] text-[#50575e]">
+                  Pilih kerangka halaman siap pakai agar tidak perlu menyusun blok dari nol, atau langsung ketik judul di bawah untuk halaman kosong.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {PAGE_TEMPLATES.filter((t) => t.id !== 'blank')
+                    .slice(0, 4)
+                    .map((tpl) => (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        onClick={() => requestApplyTemplate(tpl)}
+                        className="text-left p-3 bg-white border border-[#dcdcde] hover:border-[#2271b1] hover:bg-[#f0f6fc]/50 rounded-[3px] transition-colors cursor-pointer space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-semibold text-[#1d2327]">
+                            {tpl.name}
+                          </span>
+                          <span className="text-[11px] font-medium text-[#2271b1] shrink-0">
+                            {tpl.category}
+                          </span>
+                        </div>
+                        <p className="text-[12px] text-[#50575e] line-clamp-2">
+                          {tpl.description}
+                        </p>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {postType === 'page' && appliedTemplateName && (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#f0f6fc] border border-[#c5d9ed] rounded-[2px] text-[12px] text-[#1d2327]">
+                <span>
+                  Template aktif: <strong>{appliedTemplateName}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingTemplate(null);
+                    setTemplateModalOpen(true);
+                  }}
+                  className="text-[#2271b1] hover:underline font-medium cursor-pointer"
+                >
+                  Ganti Template
+                </button>
+              </div>
+            )}
+
             {/* Judul Besar ala Gutenberg */}
             <input
               type="text"
@@ -2889,6 +3036,132 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
           setMediaPickerTarget(null);
         }}
       />
+
+      {/* Modal Pemilih Template Halaman */}
+      {postType === 'page' && templateModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4"
+          onClick={() => {
+            setTemplateModalOpen(false);
+            setPendingTemplate(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="page-template-modal-title"
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-[#c3c4c7] max-w-4xl w-full max-h-[90dvh] flex flex-col shadow-xl text-[13px]"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#c3c4c7] bg-[#f6f7f7]">
+              <div className="flex items-center gap-2">
+                <LayoutTemplate className="w-4 h-4 text-[#2271b1]" />
+                <h2
+                  id="page-template-modal-title"
+                  className="text-[15px] font-semibold text-[#1d2327]"
+                >
+                  Pilih Template Halaman
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setTemplateModalOpen(false);
+                  setPendingTemplate(null);
+                }}
+                aria-label="Tutup dialog template"
+                className="w-9 h-9 inline-flex items-center justify-center text-[#50575e] hover:text-[#1d2327] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
+              {pendingTemplate && (
+                <div className="p-4 bg-[#fcf9e8] border border-[#dba617] rounded-[3px] space-y-3">
+                  <p className="text-[13px] font-semibold text-[#1d2327]">
+                    Halaman sudah memiliki isi. Terapkan template &ldquo;
+                    {pendingTemplate.name}&rdquo;?
+                  </p>
+                  <p className="text-[12px] text-[#50575e]">
+                    Blok konten saat ini akan diganti dengan susunan blok dari template (Anda tetap dapat membatalkan lewat tombol Urungkan / Undo).
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyPageTemplate(pendingTemplate, 'replace_all')
+                      }
+                      className="min-h-[38px] px-3.5 py-1.5 bg-[#2271b1] hover:bg-[#135e96] text-white font-medium rounded-[2px] cursor-pointer"
+                    >
+                      Ganti Isi &amp; Judul
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyPageTemplate(pendingTemplate, 'keep_title')
+                      }
+                      className="min-h-[38px] px-3.5 py-1.5 border border-[#2271b1] text-[#2271b1] bg-white hover:bg-[#f0f6fc] font-medium rounded-[2px] cursor-pointer"
+                    >
+                      Ganti Isi Saja (Pertahankan Judul)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPendingTemplate(null)}
+                      className="min-h-[38px] px-3 py-1.5 border border-[#c3c4c7] bg-white text-[#50575e] hover:bg-[#f6f7f7] rounded-[2px] cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {PAGE_TEMPLATES.map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className={`p-4 border rounded-[3px] flex flex-col justify-between gap-3 transition-colors ${
+                      pendingTemplate?.id === tpl.id
+                        ? 'border-[#2271b1] bg-[#f0f6fc]/50'
+                        : 'border-[#c3c4c7] bg-white hover:border-[#2271b1]'
+                    }`}
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-[14px] font-semibold text-[#1d2327]">
+                          {tpl.name}
+                        </h3>
+                        <span className="text-[11px] font-semibold text-[#2271b1] shrink-0">
+                          {tpl.category}
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-[#50575e] leading-relaxed">
+                        {tpl.description}
+                      </p>
+                      <p className="text-[11px] text-[#646970] pt-1">
+                        Susunan: {tpl.highlights.join(' · ')}
+                      </p>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#f0f0f1] flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[#50575e]">
+                        {tpl.createBlocks().length} blok konten
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => requestApplyTemplate(tpl)}
+                        className="min-h-[36px] px-3.5 py-1.5 bg-[#2271b1] hover:bg-[#135e96] text-white text-[12px] font-medium rounded-[2px] cursor-pointer"
+                      >
+                        Gunakan Template
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

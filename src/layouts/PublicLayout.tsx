@@ -172,7 +172,6 @@ export function PublicLayout() {
     youtubeUrl: '',
     instagramUrl: '',
     whatsappUrl: '',
-    closingVerse: '“Marilah kita saling mengasihi” — 1 Yohanes 4:7',
   };
 
   // Normalisasi nomor telepon gereja menjadi tautan WhatsApp bila whatsappUrl belum diisi khusus
@@ -353,12 +352,12 @@ export function PublicLayout() {
               })}
             </nav>
 
-            {/* Tombol Masuk / Portal Pengurus + Hamburger Mobile */}
+            {/* Tombol Masuk / Portal Pengurus (Desktop) + Hamburger Mobile */}
             <div className="flex items-center gap-2 shrink-0">
               <Link
                 to={isStaff ? '/admin' : '/login'}
                 style={{ backgroundColor: primaryColor }}
-                className="inline-flex items-center justify-center min-h-[44px] lg:min-h-[38px] px-3 sm:px-4 py-2 text-[13px] font-semibold text-white rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap"
+                className="hidden lg:inline-flex items-center justify-center min-h-[38px] px-4 py-2 text-[13px] font-semibold text-white rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap"
               >
                 {isStaff ? 'Dasbor Admin' : 'Masuk'}
               </Link>
@@ -436,6 +435,17 @@ export function PublicLayout() {
                     </div>
                   );
                 })}
+
+                <div className="pt-2 mt-2 border-t border-slate-200">
+                  <Link
+                    to={isStaff ? '/admin' : '/login'}
+                    onClick={() => setMobileOpen(false)}
+                    style={{ backgroundColor: primaryColor }}
+                    className="flex items-center justify-center min-h-[44px] w-full px-4 py-2.5 text-[15px] font-semibold text-white rounded-lg hover:opacity-90 transition-opacity"
+                  >
+                    {isStaff ? 'Dasbor Admin' : 'Masuk / Login Admin'}
+                  </Link>
+                </div>
               </nav>
             </>
           )}
@@ -588,7 +598,7 @@ export function PublicLayout() {
           </div>
 
           {/* Baris Bawah (Bottom Bar) dengan Garis Pemisah Tipis */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-[#e2e8f0] space-y-3">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-[#e2e8f0]">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
               <p className="text-[13px] sm:text-sm text-slate-700">
                 &copy; {new Date().getFullYear()} {options.site_title}, Distrik VI Dairi
@@ -608,12 +618,6 @@ export function PublicLayout() {
                 Login Admin
               </Link>
             </div>
-
-            {FOOTER_CONFIG.closingVerse && (
-              <p className="text-center text-xs text-slate-600 italic pt-1">
-                {FOOTER_CONFIG.closingVerse}
-              </p>
-            )}
           </div>
         </footer>
       </div>

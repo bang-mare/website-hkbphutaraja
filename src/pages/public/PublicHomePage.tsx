@@ -15,6 +15,7 @@ import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import {
   fetchPublicIbadahMinggu,
+  fetchPublicPhdLingkungan,
   fetchPublishedPosts,
   normalizeHomepageLayout,
   normalizeSeasonalSchedules,
@@ -26,6 +27,7 @@ import { createEmptyPublicStats, fetchPublicJemaatStats } from '../../lib/jemaat
 import type {
   HomepageSectionConfig,
   IbadahMinggu,
+  PhdLingkungan,
   PostRecord,
   PublicJemaatStats,
 } from '../../types/cms';
@@ -74,6 +76,7 @@ export function PublicHomePage() {
   }, [layoutSections]);
 
   const [ibadahList, setIbadahList] = useState<IbadahMinggu[]>([]);
+  const [phdList, setPhdList] = useState<PhdLingkungan[]>([]);
   const [wartaList, setWartaList] = useState<PostRecord[]>([]);
   const [beritaList, setBeritaList] = useState<PostRecord[]>([]);
   const [jemaatStats, setJemaatStats] = useState<PublicJemaatStats>(() =>
@@ -87,21 +90,25 @@ export function PublicHomePage() {
     [layoutSections]
   );
 
-  const featuredSeasonalGroups = useMemo(
-    () =>
-      normalizeSeasonalSchedules(options.seasonal_schedules).filter(
-        (g) => g.is_active && g.show_on_home && g.items.length > 0
-      ),
+  const activeSeasonalGroups = useMemo(
+    () => normalizeSeasonalSchedules(options.seasonal_schedules).filter((g) => g.is_active),
     [options.seasonal_schedules]
+  );
+
+  const featuredSeasonalGroups = useMemo(
+    () => activeSeasonalGroups.filter((g) => g.show_on_home && g.items.length > 0),
+    [activeSeasonalGroups]
   );
 
   useEffect(() => {
     Promise.all([
-      fetchPublicIbadahMinggu(Math.max(3, scheduleLimit)),
+      fetchPublicIbadahMinggu(Math.max(12, scheduleLimit)),
+      fetchPublicPhdLingkungan(),
       fetchPublishedPosts('warta', wartaLimit),
       fetchPublishedPosts('post', Math.max(6, newsLimit)),
-    ]).then(([ibadah, warta, berita]) => {
+    ]).then(([ibadah, phd, warta, berita]) => {
       setIbadahList(ibadah);
+      setPhdList(phd);
       setWartaList(warta);
       setBeritaList(berita);
     });
@@ -130,7 +137,88 @@ export function PublicHomePage() {
   const pengumumanPosts = beritaList.filter((p) =>
     p.terms?.some((t) => t.slug === 'pengumuman')
   );
-  const nextService = ibadahList[0];
+
+  const todayWibStr = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(
+        new Date()
+      );
+    } catch {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }, []);
+
+  const upcomingChurchEvents = useMemo(() => {
+    const items: Array<{
+      id: string;
+      date: string;
+      time: string;
+      kind: string;
+      title: string;
+      detail: string;
+      isSeasonal?: boolean;
+    }> = [];
+
+    ibadahList.forEach((item) => {
+      if (item.service_date >= todayWibStr) {
+        items.push({
+          id: `ibadah-${item.id}`,
+          date: item.service_date,
+          time: item.service_time.slice(0, 5),
+          kind: 'Ibadah Minggu',
+          title: item.title,
+          detail: item.preacher
+            ? `Pengkhotbah: ${item.preacher}`
+            : item.liturgical_week || item.theme || '',
+        });
+      }
+    });
+
+    activeSeasonalGroups.forEach((group) => {
+      group.items.forEach((ev) => {
+        if (ev.date && ev.date >= todayWibStr) {
+          items.push({
+            id: `musiman-${group.id}-${ev.id}`,
+            date: ev.date,
+            time: ev.start_time.slice(0, 5),
+            kind: group.season_label || 'Kegiatan Musiman',
+            title: ev.event_name,
+            detail:
+              [ev.location, ev.leader_or_pic].filter(Boolean).join(' · ') ||
+              ev.notes ||
+              '',
+            isSeasonal: true,
+          });
+        }
+      });
+    });
+
+    phdList.forEach((phd) => {
+      if (phd.next_date && phd.next_date >= todayWibStr) {
+        items.push({
+          id: `phd-${phd.id}`,
+          date: phd.next_date,
+          time: phd.service_time.slice(0, 5),
+          kind: 'PHD Lingkungan',
+          title: phd.wijk?.name ? `PHD Wijk ${phd.wijk.name}` : 'PHD Lingkungan',
+          detail: phd.host_family
+            ? `Tuan Rumah: ${phd.host_family}`
+            : phd.topic || '',
+        });
+      }
+    });
+
+    return items.sort((a, b) => {
+      const d = a.date.localeCompare(b.date);
+      return d !== 0 ? d : a.time.localeCompare(b.time);
+    });
+  }, [ibadahList, activeSeasonalGroups, phdList, todayWibStr]);
+
+  const displayedUpcomingEvents = upcomingChurchEvents.slice(0, 2);
+  const nextService =
+    ibadahList
+      .filter((i) => i.service_date >= todayWibStr)
+      .sort((a, b) => a.service_date.localeCompare(b.service_date))[0] || ibadahList[0];
 
   const renderSection = (section: HomepageSectionConfig) => {
     if (!section.enabled) return null;
@@ -267,11 +355,47 @@ export function PublicHomePage() {
                     )}
 
                     <div>
-                      <p className="text-[11px] uppercase tracking-[0.08em] font-semibold text-slate-600 mb-1.5">
-                        Ibadah Minggu Terdekat
+                      <p className="text-[11px] uppercase tracking-[0.08em] font-semibold text-slate-600 mb-2">
+                        Kegiatan Gereja Terdekat
                       </p>
 
-                      {nextService ? (
+                      {displayedUpcomingEvents.length > 0 ? (
+                        <ul className="divide-y divide-slate-100">
+                          {displayedUpcomingEvents.map((ev) => {
+                            const parsed = new Date(`${ev.date}T00:00:00`);
+                            const formattedDate = Number.isNaN(parsed.getTime())
+                              ? ev.date
+                              : new Intl.DateTimeFormat('id-ID', {
+                                  weekday: 'long',
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                }).format(parsed);
+                            return (
+                              <li key={ev.id} className="py-2.5 first:pt-0 last:pb-0 space-y-0.5">
+                                <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono-num">
+                                  <Calendar className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} />
+                                  <span className="font-semibold" style={{ color: accentColor }}>
+                                    {formattedDate} &middot; {ev.time} WIB
+                                  </span>
+                                  <span aria-hidden="true" className="text-slate-400">&middot;</span>
+                                  <span className="font-sans font-medium text-slate-600">
+                                    {ev.kind}
+                                  </span>
+                                </div>
+                                <h2 className="font-display text-[17px] font-bold text-[#0f172a] leading-snug">
+                                  {ev.title}
+                                </h2>
+                                {ev.detail && (
+                                  <p className="text-xs text-slate-600 line-clamp-1">
+                                    {ev.detail}
+                                  </p>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : nextService ? (
                         <div className="space-y-1.5">
                           <div
                             className="flex items-center gap-2 text-xs font-semibold font-mono-num"
@@ -284,7 +408,7 @@ export function PublicHomePage() {
                                 day: 'numeric',
                                 month: 'long',
                                 year: 'numeric',
-                              }).format(new Date(nextService.service_date))}{' '}
+                              }).format(new Date(`${nextService.service_date}T00:00:00`))}{' '}
                               &middot; {nextService.service_time.slice(0, 5)} WIB
                             </span>
                           </div>
@@ -336,28 +460,29 @@ export function PublicHomePage() {
                       )}
                     </div>
 
-                    {featuredSeasonalGroups.length > 0 && (
-                      <div className="pt-3 border-t border-slate-200 space-y-1">
-                        <p className="text-[11px] uppercase tracking-[0.08em] font-semibold" style={{ color: accentColor }}>
-                          Kegiatan Musiman Aktif
-                        </p>
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-semibold text-[#0f172a] truncate">
-                            {featuredSeasonalGroups[0].title}
-                          </span>
-                          <Link
-                            to="/jadwal-ibadah#kegiatan-musiman"
-                            className="font-semibold hover:underline shrink-0"
-                            style={{ color: primaryColor }}
-                          >
-                            Daftar ({featuredSeasonalGroups[0].items.length}) &rarr;
-                          </Link>
+                    {featuredSeasonalGroups.length > 0 &&
+                      !displayedUpcomingEvents.some((ev) => ev.isSeasonal) && (
+                        <div className="pt-3 border-t border-slate-200 space-y-1">
+                          <p className="text-[11px] uppercase tracking-[0.08em] font-semibold" style={{ color: accentColor }}>
+                            Kegiatan Musiman Aktif
+                          </p>
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold text-[#0f172a] truncate">
+                              {featuredSeasonalGroups[0].title}
+                            </span>
+                            <Link
+                              to="/jadwal-ibadah#kegiatan-musiman"
+                              className="font-semibold hover:underline shrink-0"
+                              style={{ color: primaryColor }}
+                            >
+                              Daftar ({featuredSeasonalGroups[0].items.length}) &rarr;
+                            </Link>
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
 
                     <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2 text-xs">
-                      <span className="text-slate-600">Jadwal lengkap &amp; petugas</span>
+                      <span className="text-slate-600">Jadwal ibadah, musiman &amp; PHD</span>
                       <Link
                         to="/jadwal-ibadah"
                         className="inline-flex items-center min-h-[44px] sm:min-h-0 font-semibold hover:underline"

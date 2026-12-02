@@ -47,6 +47,38 @@ function getGridClass(columns?: 1 | 2 | 3 | 4, defaultCols: 1 | 2 | 3 | 4 = 3): 
   }
 }
 
+const BULAN_SINGKAT = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MEI',
+  'JUN',
+  'JUL',
+  'AGU',
+  'SEP',
+  'OKT',
+  'NOV',
+  'DES',
+];
+
+function getDateTileParts(dateStr: string): {
+  dayNum: string;
+  monthShort: string;
+  weekdayShort: string;
+} {
+  if (!dateStr) return { dayNum: '--', monthShort: '---', weekdayShort: '-' };
+  const parsed = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) {
+    return { dayNum: '--', monthShort: '---', weekdayShort: dateStr };
+  }
+  return {
+    dayNum: String(parsed.getDate()).padStart(2, '0'),
+    monthShort: BULAN_SINGKAT[parsed.getMonth()] || '---',
+    weekdayShort: new Intl.DateTimeFormat('id-ID', { weekday: 'short' }).format(parsed),
+  };
+}
+
 export function PublicHomePage() {
   const { options, wijkList } = usePublicSite();
   usePageSeo({
@@ -163,6 +195,9 @@ export function PublicHomePage() {
   const wijkGoldTint = mixHex(accentColor, '#fde68a', 0.45);
   const wijkZebraTint = mixHex(primaryColor, '#ffffff', 0.965);
   const wijkBorderTint = mixHex(primaryColor, '#ffffff', 0.76);
+  const primarySoftBg = mixHex(primaryColor, '#ffffff', 0.9);
+  const accentSoftBg = mixHex(accentColor, '#ffffff', 0.89);
+  const highlightRowBg = mixHex(accentColor, '#ffffff', 0.93);
   const heroImage =
     options.theme_hero_image_url ||
     '/src/assets/images/church_hero_sanctuary_1795501235668.jpg';
@@ -534,42 +569,84 @@ export function PublicHomePage() {
 
       case 'quick_links':
         return (
-          <section key="quick_links" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-            <div className={`grid ${getGridClass(section.columns, 3)} gap-4`}>
-              <Link to="/warta" className="quick-link-card p-5 block">
-                <div className="flex items-center gap-3 mb-2">
-                  <span className="w-10 h-10 rounded-lg bg-[#eff6ff] text-[#0f294a] inline-flex items-center justify-center shrink-0">
-                    <FileText className="w-5 h-5" />
-                  </span>
-                  <span className="font-bold text-base text-[#0f172a]">Warta Jemaat</span>
+          <section key="quick_links" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+            <div
+              className="rounded-xl overflow-hidden border bg-white shadow-xs grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100"
+              style={{
+                borderColor: wijkBorderTint,
+                borderTop: `3px solid ${primaryColor}`,
+              }}
+            >
+              <Link
+                to="/warta"
+                className="group px-3.5 py-2.5 sm:p-4 flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2 transition-colors hover:bg-slate-50/90 min-h-[54px]"
+              >
+                <span
+                  className="w-9 h-9 rounded-lg inline-flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: primarySoftBg, color: primaryColor }}
+                >
+                  <FileText className="w-4 h-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold text-[14.5px] sm:text-base text-[#0f172a] group-hover:underline leading-snug">
+                    Warta Jemaat
+                  </div>
+                  <p className="text-xs sm:text-[13.5px] text-slate-600 line-clamp-1 sm:line-clamp-2 leading-snug mt-0.5">
+                    Baca Tingting mingguan &amp; unduh PDF resmi huria.
+                  </p>
                 </div>
-                <p className="text-[15px] text-slate-600 leading-relaxed">
-                  Baca Tingting mingguan secara daring &amp; unduh PDF resmi huria.
-                </p>
+                <ArrowRight
+                  className="w-4 h-4 shrink-0 text-slate-400 sm:hidden"
+                  aria-hidden="true"
+                />
               </Link>
 
-              <Link to="/jadwal-ibadah" className="quick-link-card p-5 block">
-                <div className="flex items-center gap-3 mb-2">
-                  <span className="w-10 h-10 rounded-lg bg-[#fef3c7] text-[#b45309] inline-flex items-center justify-center shrink-0">
-                    <Calendar className="w-5 h-5" />
-                  </span>
-                  <span className="font-bold text-base text-[#0f172a]">Jadwal Ibadah &amp; PHD</span>
+              <Link
+                to="/jadwal-ibadah"
+                className="group px-3.5 py-2.5 sm:p-4 flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2 transition-colors hover:bg-amber-50/40 min-h-[54px]"
+              >
+                <span
+                  className="w-9 h-9 rounded-lg inline-flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: accentSoftBg, color: accentColor }}
+                >
+                  <Calendar className="w-4 h-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold text-[14.5px] sm:text-base text-[#0f172a] group-hover:underline leading-snug">
+                    Jadwal Ibadah &amp; PHD
+                  </div>
+                  <p className="text-xs sm:text-[13.5px] text-slate-600 line-clamp-1 sm:line-clamp-2 leading-snug mt-0.5">
+                    Kebaktian Minggu dan tuan rumah enam lingkungan.
+                  </p>
                 </div>
-                <p className="text-[15px] text-slate-600 leading-relaxed">
-                  Kebaktian Minggu dan tuan rumah partangiangan enam lingkungan.
-                </p>
+                <ArrowRight
+                  className="w-4 h-4 shrink-0 text-slate-400 sm:hidden"
+                  aria-hidden="true"
+                />
               </Link>
 
-              <Link to="/galeri" className="quick-link-card p-5 block">
-                <div className="flex items-center gap-3 mb-2">
-                  <span className="w-10 h-10 rounded-lg bg-[#f5f3ff] text-[#6d28d9] inline-flex items-center justify-center shrink-0">
-                    <Images className="w-5 h-5" />
-                  </span>
-                  <span className="font-bold text-base text-[#0f172a]">Galeri &amp; Berita Huria</span>
+              <Link
+                to="/galeri"
+                className="group px-3.5 py-2.5 sm:p-4 flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2 transition-colors hover:bg-slate-50/90 min-h-[54px]"
+              >
+                <span
+                  className="w-9 h-9 rounded-lg inline-flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: primarySoftBg, color: primaryColor }}
+                >
+                  <Images className="w-4 h-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold text-[14.5px] sm:text-base text-[#0f172a] group-hover:underline leading-snug">
+                    Galeri &amp; Berita Huria
+                  </div>
+                  <p className="text-xs sm:text-[13.5px] text-slate-600 line-clamp-1 sm:line-clamp-2 leading-snug mt-0.5">
+                    Dokumentasi persekutuan, katekisasi, dan berita.
+                  </p>
                 </div>
-                <p className="text-[15px] text-slate-600 leading-relaxed">
-                  Dokumentasi kegiatan persekutuan, katekisasi, dan berita pelayanan.
-                </p>
+                <ArrowRight
+                  className="w-4 h-4 shrink-0 text-slate-400 sm:hidden"
+                  aria-hidden="true"
+                />
               </Link>
             </div>
           </section>
@@ -578,12 +655,18 @@ export function PublicHomePage() {
       case 'announcements':
         if (pengumumanPosts.length === 0) return null;
         return (
-          <section key="announcements" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-            <div className="bg-amber-50/80 border border-amber-200 rounded-xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[15px]">
-              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                <Megaphone className="w-4 h-4 shrink-0 mt-1 sm:mt-0" style={{ color: accentColor }} />
+          <section key="announcements" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5">
+            <div
+              className="rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm"
+              style={{
+                backgroundColor: highlightRowBg,
+                borderColor: mixHex(accentColor, '#ffffff', 0.65),
+              }}
+            >
+              <div className="flex items-start sm:items-center gap-2 min-w-0">
+                <Megaphone className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" style={{ color: accentColor }} />
                 <div className="min-w-0">
-                  <span className="font-semibold text-[#0f172a] mr-2">
+                  <span className="font-semibold text-[#0f172a] mr-1.5">
                     {section.title || 'Pengumuman'}:
                   </span>
                   <Link
@@ -596,7 +679,7 @@ export function PublicHomePage() {
               </div>
               <Link
                 to={`/berita/${pengumumanPosts[0].slug}`}
-                className="inline-flex items-center min-h-[44px] sm:min-h-0 text-sm font-semibold hover:underline shrink-0"
+                className="inline-flex items-center min-h-[36px] sm:min-h-0 text-xs sm:text-sm font-semibold hover:underline shrink-0 whitespace-nowrap"
                 style={{ color: primaryColor }}
               >
                 Baca selengkapnya &rarr;
@@ -607,7 +690,7 @@ export function PublicHomePage() {
 
       case 'jemaat_stats':
         return (
-          <section key="jemaat_stats" className="py-10 border-t border-[#e2e8f0]/80">
+          <section key="jemaat_stats" className="py-6 sm:py-8 border-t border-[#e2e8f0]/80">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <PublicJemaatStatsSection
                 stats={jemaatStats}
@@ -625,105 +708,217 @@ export function PublicHomePage() {
       case 'schedule': {
         const displayedIbadah = ibadahList.slice(0, scheduleLimit);
         return (
-          <section key="schedule" className="py-10">
+          <section key="schedule" className="py-6 sm:py-8">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.08em] text-slate-600 font-semibold mb-1">
+              <div className="flex items-end justify-between gap-3 mb-3.5 sm:mb-4">
+                <div className="min-w-0">
+                  <p
+                    className="text-[11px] uppercase tracking-[0.08em] font-semibold mb-0.5"
+                    style={{ color: accentColor }}
+                  >
                     {section.subtitle || 'Jadwal Pelayanan Terdekat'}
                   </p>
-                  <h2 className="font-display heading-section font-bold text-[#0f172a]">
+                  <h2 className="font-display heading-section font-bold text-[#0f172a] leading-tight">
                     {section.title || 'Ibadah Minggu & Kategorial'}
                   </h2>
                 </div>
                 <Link
                   to="/jadwal-ibadah"
-                  className="inline-flex items-center min-h-[44px] sm:min-h-0 text-[15px] font-semibold hover:underline"
+                  className="inline-flex items-center min-h-[38px] sm:min-h-0 text-xs sm:text-[14px] font-semibold hover:underline shrink-0 whitespace-nowrap"
                   style={{ color: primaryColor }}
                 >
-                  Lihat jadwal lengkap &amp; PHD Wijk &rarr;
+                  <span className="sm:hidden">Lengkap &rarr;</span>
+                  <span className="hidden sm:inline">Lihat jadwal lengkap &amp; PHD Wijk &rarr;</span>
                 </Link>
               </div>
 
               {displayedIbadah.length > 0 ? (
-                <div className={`grid ${getGridClass(section.columns, 3)} gap-5`}>
-                  {displayedIbadah.map((item) => (
-                    <div key={item.id} className="surface-card p-5 sm:p-6">
-                      <div
-                        className="flex items-center gap-2 text-xs font-semibold mb-2 font-mono-num"
-                        style={{ color: accentColor }}
-                      >
-                        <Calendar className="w-4 h-4 shrink-0" />
-                        <span>
-                          {new Intl.DateTimeFormat('id-ID', {
-                            weekday: 'long',
-                            day: 'numeric',
-                            month: 'long',
-                            year: 'numeric',
-                          }).format(new Date(item.service_date))}{' '}
-                          &middot; {item.service_time.slice(0, 5)} WIB
-                        </span>
-                      </div>
-                      <h3 className="font-display text-lg font-bold text-[#0f172a] mb-1">
-                        {item.title}
-                      </h3>
-                      {item.liturgical_week && (
-                        <p className="text-xs font-medium text-slate-600 mb-2">
-                          {item.liturgical_week}
-                        </p>
-                      )}
-                      <p className="text-[15px] text-slate-700 leading-relaxed">
-                        {item.preacher ? `Pengkhotbah: ${item.preacher}. ` : ''}
-                        {item.theme || 'Mari bersekutu memuji Tuhan bersama seluruh keluarga jemaat.'}
-                      </p>
-                    </div>
-                  ))}
+                <div
+                  className="rounded-xl overflow-hidden border bg-white shadow-xs"
+                  style={{
+                    borderColor: wijkBorderTint,
+                    borderTop: `3px solid ${primaryColor}`,
+                  }}
+                >
+                  {/* Daftar Padat Mobile (< 768px) */}
+                  <div className="divide-y divide-slate-100 md:hidden">
+                    {displayedIbadah.map((item, idx) => {
+                      const dp = getDateTileParts(item.service_date);
+                      const isFirst = idx === 0;
+                      return (
+                        <div
+                          key={item.id}
+                          className="px-3.5 py-2.5 flex items-start gap-3"
+                          style={{
+                            backgroundColor: isFirst
+                              ? highlightRowBg
+                              : idx % 2 === 1
+                              ? wijkZebraTint
+                              : '#ffffff',
+                          }}
+                        >
+                          <div
+                            className="w-10 h-10 rounded-lg flex flex-col items-center justify-center shrink-0 border"
+                            style={
+                              isFirst
+                                ? {
+                                    backgroundColor: accentColor,
+                                    borderColor: accentColor,
+                                    color: '#ffffff',
+                                  }
+                                : {
+                                    backgroundColor: primarySoftBg,
+                                    borderColor: wijkBorderTint,
+                                    color: primaryColor,
+                                  }
+                            }
+                          >
+                            <span className="font-mono-num text-[13px] font-bold leading-none">
+                              {dp.dayNum}
+                            </span>
+                            <span className="text-[9px] font-bold tracking-[0.05em] mt-0.5 leading-none">
+                              {dp.monthShort}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[11.5px] font-mono-num flex flex-wrap items-center gap-1.5">
+                              <span className="font-semibold text-slate-700 capitalize">
+                                {dp.weekdayShort}
+                              </span>
+                              <span aria-hidden="true" className="text-slate-400">
+                                &middot;
+                              </span>
+                              <span className="font-bold" style={{ color: accentColor }}>
+                                {item.service_time.slice(0, 5)} WIB
+                              </span>
+                              {item.liturgical_week && (
+                                <>
+                                  <span aria-hidden="true" className="text-slate-400">
+                                    &middot;
+                                  </span>
+                                  <span className="font-sans text-slate-500 truncate">
+                                    {item.liturgical_week}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                            <h3 className="font-display text-[15.5px] font-bold text-[#0f172a] leading-snug mt-0.5">
+                              {item.title}
+                            </h3>
+                            <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
+                              {item.preacher ? `Pengkhotbah: ${item.preacher} · ` : ''}
+                              {item.theme || 'Mari bersekutu memuji Tuhan bersama seluruh keluarga.'}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Matriks Desktop (>= 768px) */}
+                  <div className={`hidden md:grid ${getGridClass(section.columns, 3)} bg-slate-200 gap-px`}>
+                    {displayedIbadah.map((item, idx) => {
+                      const dp = getDateTileParts(item.service_date);
+                      const isFirst = idx === 0;
+                      return (
+                        <div
+                          key={item.id}
+                          className="p-4 sm:p-5 flex flex-col justify-between gap-2.5"
+                          style={{
+                            backgroundColor: isFirst
+                              ? highlightRowBg
+                              : idx % 2 === 1
+                              ? wijkZebraTint
+                              : '#ffffff',
+                          }}
+                        >
+                          <div className="flex items-start gap-3">
+                            <div
+                              className="w-10 h-10 rounded-lg flex flex-col items-center justify-center shrink-0 border"
+                              style={
+                                isFirst
+                                  ? {
+                                      backgroundColor: accentColor,
+                                      borderColor: accentColor,
+                                      color: '#ffffff',
+                                    }
+                                  : {
+                                      backgroundColor: primarySoftBg,
+                                      borderColor: wijkBorderTint,
+                                      color: primaryColor,
+                                    }
+                              }
+                            >
+                              <span className="font-mono-num text-[13px] font-bold leading-none">
+                                {dp.dayNum}
+                              </span>
+                              <span className="text-[9px] font-bold tracking-[0.05em] mt-0.5 leading-none">
+                                {dp.monthShort}
+                              </span>
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold font-mono-num" style={{ color: accentColor }}>
+                                {dp.weekdayShort} &middot; {item.service_time.slice(0, 5)} WIB
+                              </div>
+                              <h3 className="font-display text-[17px] font-bold text-[#0f172a] leading-snug mt-0.5">
+                                {item.title}
+                              </h3>
+                              {item.liturgical_week && (
+                                <p className="text-xs text-slate-500 mt-0.5">{item.liturgical_week}</p>
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-[13.5px] text-slate-700 leading-snug line-clamp-2 pt-2 border-t border-slate-100">
+                            {item.preacher ? `Pengkhotbah: ${item.preacher}. ` : ''}
+                            {item.theme || 'Mari bersekutu memuji Tuhan bersama seluruh keluarga jemaat.'}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               ) : (
-                <div className={`grid ${getGridClass(section.columns, 3)} gap-5`}>
-                  <div className="surface-card p-5 sm:p-6">
-                    <div
-                      className="flex items-center gap-2 text-xs font-semibold mb-2 font-mono-num"
-                      style={{ color: accentColor }}
-                    >
-                      <Clock className="w-4 h-4 shrink-0" />
+                <div
+                  className="rounded-xl overflow-hidden border bg-white shadow-xs grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-100"
+                  style={{
+                    borderColor: wijkBorderTint,
+                    borderTop: `3px solid ${primaryColor}`,
+                  }}
+                >
+                  <div className="p-4 sm:p-5">
+                    <div className="flex items-center gap-2 text-xs font-semibold mb-1 font-mono-num" style={{ color: accentColor }}>
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
                       <span>08.00 WIB</span>
                     </div>
-                    <h3 className="font-display text-lg font-bold text-[#0f172a] mb-1">
+                    <h3 className="font-display text-base sm:text-lg font-bold text-[#0f172a] mb-0.5">
                       Ibadah Minggu Pagi &amp; Sekolah Minggu
                     </h3>
-                    <p className="text-[15px] text-slate-700 leading-relaxed">
-                      Kebaktian umum pagi dan ibadah anak-anak Sekolah Minggu berlangsung setiap hari Minggu.
+                    <p className="text-xs sm:text-[14px] text-slate-600 leading-snug">
+                      Kebaktian umum pagi dan ibadah anak-anak setiap hari Minggu.
                     </p>
                   </div>
-                  <div className="surface-card p-5 sm:p-6">
-                    <div
-                      className="flex items-center gap-2 text-xs font-semibold mb-2 font-mono-num"
-                      style={{ color: accentColor }}
-                    >
-                      <Clock className="w-4 h-4 shrink-0" />
+                  <div className="p-4 sm:p-5" style={{ backgroundColor: wijkZebraTint }}>
+                    <div className="flex items-center gap-2 text-xs font-semibold mb-1 font-mono-num" style={{ color: accentColor }}>
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
                       <span>10.30 WIB</span>
                     </div>
-                    <h3 className="font-display text-lg font-bold text-[#0f172a] mb-1">
+                    <h3 className="font-display text-base sm:text-lg font-bold text-[#0f172a] mb-0.5">
                       Ibadah Minggu Siang (Utama)
                     </h3>
-                    <p className="text-[15px] text-slate-700 leading-relaxed">
-                      Kebaktian utama disertai paduan suara huria dan koor enam lingkungan.
+                    <p className="text-xs sm:text-[14px] text-slate-600 leading-snug">
+                      Kebaktian utama disertai paduan suara huria dan koor lingkungan.
                     </p>
                   </div>
-                  <div className="surface-card p-5 sm:p-6">
-                    <div
-                      className="flex items-center gap-2 text-xs font-semibold mb-2"
-                      style={{ color: accentColor }}
-                    >
-                      <Calendar className="w-4 h-4 shrink-0" />
+                  <div className="p-4 sm:p-5">
+                    <div className="flex items-center gap-2 text-xs font-semibold mb-1" style={{ color: accentColor }}>
+                      <Calendar className="w-3.5 h-3.5 shrink-0" />
                       <span>Tengah Minggu</span>
                     </div>
-                    <h3 className="font-display text-lg font-bold text-[#0f172a] mb-1">
+                    <h3 className="font-display text-base sm:text-lg font-bold text-[#0f172a] mb-0.5">
                       PHD Lingkungan (Wijk)
                     </h3>
-                    <p className="text-[15px] text-slate-700 leading-relaxed">
-                      Partangiangan di rumah keluarga jemaat pada 6 lingkungan dengan jadwal tuan rumah mingguan.
+                    <p className="text-xs sm:text-[14px] text-slate-600 leading-snug">
+                      Partangiangan di rumah keluarga jemaat pada 6 lingkungan.
                     </p>
                   </div>
                 </div>
@@ -737,84 +932,203 @@ export function PublicHomePage() {
         if (featuredSeasonalGroups.length === 0) return null;
         const itemLimit = Math.max(1, section.limit ?? 4);
         return (
-          <section key="seasonal_schedule" className="py-8 border-t border-[#e2e8f0]/80">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.08em] font-semibold mb-1" style={{ color: accentColor }}>
+          <section key="seasonal_schedule" className="py-6 sm:py-8 border-t border-[#e2e8f0]/80">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3.5">
+              <div className="flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <p
+                    className="text-[11px] uppercase tracking-[0.08em] font-semibold mb-0.5"
+                    style={{ color: accentColor }}
+                  >
                     {section.subtitle || 'Agenda Khusus & Perayaan Huria'}
                   </p>
-                  <h2 className="font-display heading-section font-bold text-[#0f172a]">
+                  <h2 className="font-display heading-section font-bold text-[#0f172a] leading-tight">
                     {section.title || 'Jadwal Kegiatan Musiman'}
                   </h2>
                 </div>
                 <Link
                   to="/jadwal-ibadah#kegiatan-musiman"
-                  className="inline-flex items-center min-h-[44px] sm:min-h-0 text-[15px] font-semibold hover:underline"
+                  className="inline-flex items-center min-h-[38px] sm:min-h-0 text-xs sm:text-[14px] font-semibold hover:underline shrink-0 whitespace-nowrap"
                   style={{ color: primaryColor }}
                 >
-                  Lihat semua jadwal musiman &rarr;
+                  <span className="sm:hidden">Semua jadwal &rarr;</span>
+                  <span className="hidden sm:inline">Lihat semua jadwal musiman &rarr;</span>
                 </Link>
               </div>
 
               <div className="space-y-4">
-                {featuredSeasonalGroups.slice(0, 2).map((group) => (
-                  <div key={group.id} className="surface-card p-5 sm:p-6">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-slate-200">
-                      <div>
-                        {group.season_label && (
-                          <p className="text-xs font-semibold mb-1" style={{ color: accentColor }}>
-                            {group.season_label}
-                          </p>
-                        )}
-                        <h3 className="font-display text-xl font-bold text-[#0f172a]">
-                          {group.title}
-                        </h3>
-                      </div>
-                      <Link
-                        to="/jadwal-ibadah#kegiatan-musiman"
-                        className="inline-flex items-center min-h-[44px] sm:min-h-0 text-sm font-semibold hover:underline shrink-0"
-                        style={{ color: primaryColor }}
+                {featuredSeasonalGroups.slice(0, 2).map((group) => {
+                  const visibleEvs = group.items.slice(0, itemLimit);
+                  return (
+                    <div
+                      key={group.id}
+                      className="rounded-xl overflow-hidden border bg-white shadow-xs"
+                      style={{ borderColor: wijkBorderTint }}
+                    >
+                      {/* Header Berwarna Tema */}
+                      <div
+                        className="px-4 py-3 sm:px-5 sm:py-3.5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
+                        style={{
+                          background: `linear-gradient(125deg, ${wijkHeaderDark} 0%, ${primaryColor} 72%, ${mixHex(
+                            primaryColor,
+                            accentColor,
+                            0.18
+                          )} 100%)`,
+                          borderBottom: `2px solid ${accentColor}`,
+                        }}
                       >
-                        Lihat daftar lengkap ({group.items.length}) &rarr;
-                      </Link>
-                    </div>
-
-                    <div className={`grid ${getGridClass(section.columns, 4)} gap-4 pt-4`}>
-                      {group.items.slice(0, itemLimit).map((ev) => {
-                        const parsedDate = ev.date ? new Date(`${ev.date}T00:00:00`) : null;
-                        const formattedDate =
-                          parsedDate && !Number.isNaN(parsedDate.getTime())
-                            ? new Intl.DateTimeFormat('id-ID', {
-                                weekday: 'short',
-                                day: 'numeric',
-                                month: 'short',
-                              }).format(parsedDate)
-                            : ev.date;
-
-                        return (
-                          <div
-                            key={ev.id}
-                            className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-1"
-                          >
-                            <div
-                              className="text-xs font-semibold font-mono-num"
-                              style={{ color: accentColor }}
+                        <div className="min-w-0">
+                          {group.season_label && (
+                            <p
+                              className="text-[11px] font-semibold tracking-[0.04em]"
+                              style={{ color: wijkGoldTint }}
                             >
-                              {formattedDate} &middot; {ev.start_time.slice(0, 5)} WIB
-                            </div>
-                            <p className="font-display font-bold text-[15px] text-[#0f172a] leading-snug">
-                              {ev.event_name}
+                              {group.season_label} &middot;{' '}
+                              <span className="font-mono-num">{group.items.length} kegiatan</span>
                             </p>
-                            {ev.location && (
-                              <p className="text-xs text-slate-600">{ev.location}</p>
-                            )}
-                          </div>
-                        );
-                      })}
+                          )}
+                          <h3 className="font-display text-[17px] sm:text-xl font-bold text-white leading-snug">
+                            {group.title}
+                          </h3>
+                        </div>
+                        <Link
+                          to="/jadwal-ibadah#kegiatan-musiman"
+                          className="inline-flex items-center min-h-[34px] sm:min-h-0 text-xs sm:text-sm font-semibold hover:underline shrink-0 whitespace-nowrap"
+                          style={{ color: wijkGoldTint }}
+                        >
+                          Daftar lengkap ({group.items.length}) &rarr;
+                        </Link>
+                      </div>
+
+                      {/* Mobile Padat tanpa Kotak Bersarang (< 768px) */}
+                      <div className="divide-y divide-slate-100 md:hidden">
+                        {visibleEvs.map((ev, idx) => {
+                          const dp = getDateTileParts(ev.date);
+                          const isFirst = idx === 0;
+                          return (
+                            <div
+                              key={ev.id}
+                              className="px-3.5 py-2.5 flex items-center gap-3"
+                              style={{
+                                backgroundColor: isFirst
+                                  ? highlightRowBg
+                                  : idx % 2 === 1
+                                  ? wijkZebraTint
+                                  : '#ffffff',
+                              }}
+                            >
+                              <div
+                                className="w-10 h-10 rounded-lg flex flex-col items-center justify-center shrink-0 border"
+                                style={
+                                  isFirst
+                                    ? {
+                                        backgroundColor: accentColor,
+                                        borderColor: accentColor,
+                                        color: '#ffffff',
+                                      }
+                                    : {
+                                        backgroundColor: primarySoftBg,
+                                        borderColor: wijkBorderTint,
+                                        color: primaryColor,
+                                      }
+                                }
+                              >
+                                <span className="font-mono-num text-[13px] font-bold leading-none">
+                                  {dp.dayNum}
+                                </span>
+                                <span className="text-[9px] font-bold tracking-[0.05em] mt-0.5 leading-none">
+                                  {dp.monthShort}
+                                </span>
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-[11.5px] font-mono-num flex items-center gap-1.5">
+                                  <span className="font-semibold text-slate-700 capitalize">
+                                    {dp.weekdayShort}
+                                  </span>
+                                  <span aria-hidden="true" className="text-slate-400">
+                                    &middot;
+                                  </span>
+                                  <span className="font-bold" style={{ color: accentColor }}>
+                                    {ev.start_time.slice(0, 5)} WIB
+                                  </span>
+                                </div>
+                                <p className="font-semibold text-[14px] text-[#0f172a] leading-snug line-clamp-1 mt-0.5">
+                                  {ev.event_name}
+                                </p>
+                                {ev.location && (
+                                  <p className="text-xs text-slate-600 truncate">
+                                    {ev.location}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Grid Matriks Desktop (>= 768px) */}
+                      <div className={`hidden md:grid ${getGridClass(section.columns, 4)} bg-slate-200 gap-px`}>
+                        {visibleEvs.map((ev, idx) => {
+                          const dp = getDateTileParts(ev.date);
+                          const isFirst = idx === 0;
+                          return (
+                            <div
+                              key={ev.id}
+                              className="p-3.5 sm:p-4 flex flex-col justify-between gap-2"
+                              style={{
+                                backgroundColor: isFirst
+                                  ? highlightRowBg
+                                  : idx % 2 === 1
+                                  ? wijkZebraTint
+                                  : '#ffffff',
+                              }}
+                            >
+                              <div className="flex items-start gap-2.5">
+                                <div
+                                  className="w-9 h-9 rounded-lg flex flex-col items-center justify-center shrink-0 border"
+                                  style={
+                                    isFirst
+                                      ? {
+                                          backgroundColor: accentColor,
+                                          borderColor: accentColor,
+                                          color: '#ffffff',
+                                        }
+                                      : {
+                                          backgroundColor: primarySoftBg,
+                                          borderColor: wijkBorderTint,
+                                          color: primaryColor,
+                                        }
+                                  }
+                                >
+                                  <span className="font-mono-num text-xs font-bold leading-none">
+                                    {dp.dayNum}
+                                  </span>
+                                  <span className="text-[8.5px] font-bold tracking-[0.05em] mt-0.5 leading-none">
+                                    {dp.monthShort}
+                                  </span>
+                                </div>
+                                <div className="min-w-0">
+                                  <div
+                                    className="text-[11.5px] font-semibold font-mono-num"
+                                    style={{ color: accentColor }}
+                                  >
+                                    {dp.weekdayShort} &middot; {ev.start_time.slice(0, 5)} WIB
+                                  </div>
+                                  <p className="font-display font-bold text-[14.5px] text-[#0f172a] leading-snug mt-0.5">
+                                    {ev.event_name}
+                                  </p>
+                                </div>
+                              </div>
+                              {ev.location && (
+                                <p className="text-xs text-slate-600 truncate">{ev.location}</p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </section>
@@ -824,80 +1138,151 @@ export function PublicHomePage() {
       case 'warta': {
         const displayedWarta = wartaList.slice(0, wartaLimit);
         return (
-          <section key="warta" className="py-8">
+          <section key="warta" className="py-6 sm:py-8">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.08em] text-slate-600 font-semibold mb-1">
+              <div className="flex items-end justify-between gap-3 mb-3.5 sm:mb-4">
+                <div className="min-w-0">
+                  <p
+                    className="text-[11px] uppercase tracking-[0.08em] font-semibold mb-0.5"
+                    style={{ color: accentColor }}
+                  >
                     {section.subtitle || 'Tingting Huria'}
                   </p>
-                  <h2 className="font-display heading-section font-bold text-[#0f172a]">
+                  <h2 className="font-display heading-section font-bold text-[#0f172a] leading-tight">
                     {section.title || 'Warta Jemaat Terbaru'}
                   </h2>
                 </div>
                 <Link
                   to="/warta"
-                  className="inline-flex items-center min-h-[44px] sm:min-h-0 text-[15px] font-semibold hover:underline"
+                  className="inline-flex items-center min-h-[38px] sm:min-h-0 text-xs sm:text-[14px] font-semibold hover:underline shrink-0 whitespace-nowrap"
                   style={{ color: primaryColor }}
                 >
                   Arsip Warta &rarr;
                 </Link>
               </div>
               {displayedWarta.length === 0 ? (
-                <div className="surface-card p-6 text-[15px] text-slate-600">
+                <div
+                  className="rounded-xl border px-4 py-3.5 text-sm text-slate-600"
+                  style={{
+                    backgroundColor: wijkZebraTint,
+                    borderColor: wijkBorderTint,
+                  }}
+                >
                   Warta jemaat mingguan akan tampil di sini setelah diterbitkan melalui dasbor admin.
                 </div>
               ) : (
-                <div className={`grid ${getGridClass(section.columns, 3)} gap-5`}>
-                  {displayedWarta.map((w) => {
-                    const pdfUrl = (w.meta?.warta_pdf_url as string) || '';
-                    return (
-                      <div key={w.id} className="surface-card p-5 flex flex-col justify-between">
-                        <div>
-                          <div className="flex items-center gap-2 text-xs text-slate-600 mb-1.5 font-mono-num">
-                            <FileText className="w-3.5 h-3.5 text-[#d97706]" />
-                            <span>
+                <>
+                  {/* Tampilan Daftar Padat Mobile (< 768px) */}
+                  <div
+                    className="rounded-xl border bg-white divide-y divide-slate-100 md:hidden"
+                    style={{
+                      borderColor: wijkBorderTint,
+                      borderTop: `3px solid ${primaryColor}`,
+                    }}
+                  >
+                    {displayedWarta.map((w, idx) => {
+                      const pdfUrl = (w.meta?.warta_pdf_url as string) || '';
+                      return (
+                        <div
+                          key={w.id}
+                          className="px-3.5 py-2.5 flex items-center justify-between gap-3"
+                          style={{
+                            backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
+                          }}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p
+                              className="text-[11px] font-semibold font-mono-num"
+                              style={{ color: accentColor }}
+                            >
                               {(w.meta?.warta_date as string) ||
                                 new Intl.DateTimeFormat('id-ID', {
                                   dateStyle: 'medium',
                                 }).format(new Date(w.published_at || w.created_at))}
-                            </span>
-                          </div>
-                          <Link
-                            to={`/warta/${w.slug}`}
-                            className="font-display text-lg font-bold text-[#0f172a] hover:text-[#0f294a] hover:underline block mb-1.5"
-                          >
-                            {w.title}
-                          </Link>
-                          {w.excerpt && (
-                            <p className="text-[15px] text-slate-600 line-clamp-2 mb-3">
-                              {w.excerpt}
                             </p>
-                          )}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4 text-[13px] font-semibold pt-2.5 border-t border-slate-100">
-                          <Link
-                            to={`/warta/${w.slug}`}
-                            className="inline-flex items-center min-h-[44px] sm:min-h-[32px] hover:underline"
-                            style={{ color: primaryColor }}
-                          >
-                            Baca Online &rarr;
-                          </Link>
-                          {pdfUrl && (
-                            <a
-                              href={pdfUrl}
-                              className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[32px] hover:underline"
-                              style={{ color: accentColor }}
+                            <Link
+                              to={`/warta/${w.slug}`}
+                              className="font-display text-[15px] font-bold text-[#0f172a] hover:underline line-clamp-1 mt-0.5 block"
                             >
-                              <Download className="w-3.5 h-3.5" />
-                              <span>Unduh PDF</span>
-                            </a>
-                          )}
+                              {w.title}
+                            </Link>
+                          </div>
+                          <div className="flex items-center gap-2.5 shrink-0 text-xs font-semibold">
+                            <Link
+                              to={`/warta/${w.slug}`}
+                              className="inline-flex items-center min-h-[38px] px-2.5 py-1 rounded-md text-white"
+                              style={{ backgroundColor: primaryColor }}
+                            >
+                              Baca
+                            </Link>
+                            {pdfUrl && (
+                              <a
+                                href={pdfUrl}
+                                aria-label={`Unduh PDF ${w.title}`}
+                                className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] rounded-md border"
+                                style={{ borderColor: wijkBorderTint, color: accentColor }}
+                              >
+                                <Download className="w-4 h-4" />
+                              </a>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Grid Desktop (>= 768px) */}
+                  <div className={`hidden md:grid ${getGridClass(section.columns, 3)} gap-4`}>
+                    {displayedWarta.map((w) => {
+                      const pdfUrl = (w.meta?.warta_pdf_url as string) || '';
+                      return (
+                        <div key={w.id} className="surface-card p-5 flex flex-col justify-between">
+                          <div>
+                            <div className="flex items-center gap-2 text-xs text-slate-600 mb-1.5 font-mono-num">
+                              <FileText className="w-3.5 h-3.5" style={{ color: accentColor }} />
+                              <span>
+                                {(w.meta?.warta_date as string) ||
+                                  new Intl.DateTimeFormat('id-ID', {
+                                    dateStyle: 'medium',
+                                  }).format(new Date(w.published_at || w.created_at))}
+                              </span>
+                            </div>
+                            <Link
+                              to={`/warta/${w.slug}`}
+                              className="font-display text-lg font-bold text-[#0f172a] hover:text-[#0f294a] hover:underline block mb-1.5"
+                            >
+                              {w.title}
+                            </Link>
+                            {w.excerpt && (
+                              <p className="text-[14px] text-slate-600 line-clamp-2 mb-3">
+                                {w.excerpt}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-4 text-[13px] font-semibold pt-2.5 border-t border-slate-100">
+                            <Link
+                              to={`/warta/${w.slug}`}
+                              className="inline-flex items-center min-h-[32px] hover:underline"
+                              style={{ color: primaryColor }}
+                            >
+                              Baca Online &rarr;
+                            </Link>
+                            {pdfUrl && (
+                              <a
+                                href={pdfUrl}
+                                className="inline-flex items-center gap-1 min-h-[32px] hover:underline"
+                                style={{ color: accentColor }}
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>Unduh PDF</span>
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
               )}
             </div>
           </section>
@@ -907,74 +1292,129 @@ export function PublicHomePage() {
       case 'news': {
         const displayedBerita = beritaList.slice(0, newsLimit);
         return (
-          <section key="news" className="py-10 border-t border-[#e2e8f0]/80">
+          <section key="news" className="py-6 sm:py-8 border-t border-[#e2e8f0]/80">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.08em] text-slate-600 font-semibold mb-1">
+              <div className="flex items-end justify-between gap-3 mb-3.5 sm:mb-4">
+                <div className="min-w-0">
+                  <p
+                    className="text-[11px] uppercase tracking-[0.08em] font-semibold mb-0.5"
+                    style={{ color: accentColor }}
+                  >
                     {section.subtitle || 'Publikasi & Renungan'}
                   </p>
-                  <h2 className="font-display heading-section font-bold text-[#0f172a]">
+                  <h2 className="font-display heading-section font-bold text-[#0f172a] leading-tight">
                     {section.title || 'Berita & Artikel Huria'}
                   </h2>
                 </div>
                 <Link
                   to="/berita"
-                  className="inline-flex items-center min-h-[44px] sm:min-h-0 text-[15px] font-semibold hover:underline"
+                  className="inline-flex items-center min-h-[38px] sm:min-h-0 text-xs sm:text-[14px] font-semibold hover:underline shrink-0 whitespace-nowrap"
                   style={{ color: primaryColor }}
                 >
                   Semua Berita &rarr;
                 </Link>
               </div>
               {displayedBerita.length === 0 ? (
-                <div className="surface-card p-6 text-[15px] text-slate-600">
+                <div
+                  className="rounded-xl border px-4 py-3.5 text-sm text-slate-600"
+                  style={{
+                    backgroundColor: wijkZebraTint,
+                    borderColor: wijkBorderTint,
+                  }}
+                >
                   Berita pelayanan dan renungan gereja akan tampil di sini setelah diterbitkan.
                 </div>
               ) : (
-                <div className={`grid ${getGridClass(section.columns, 4)} gap-5`}>
-                  {displayedBerita.map((post) => {
-                    const thumb = resolvePostFeaturedImage(post);
-                    const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
-                    return (
-                      <article
-                        key={post.id}
-                        className="surface-card overflow-hidden flex flex-col group"
-                      >
-                        <Link to={`/berita/${post.slug}`} className="block">
-                          <PostThumbnail
-                            src={thumb}
-                            alt={post.title}
-                            categoryLabel={categoryName}
-                            className="aspect-[16/9]"
-                          />
+                <>
+                  {/* Feed Horizontal Padat Mobile (< 640px) */}
+                  <div
+                    className="rounded-xl border bg-white divide-y divide-slate-100 sm:hidden"
+                    style={{
+                      borderColor: wijkBorderTint,
+                      borderTop: `3px solid ${primaryColor}`,
+                    }}
+                  >
+                    {displayedBerita.map((post, idx) => {
+                      const thumb = resolvePostFeaturedImage(post);
+                      const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
+                      return (
+                        <Link
+                          key={post.id}
+                          to={`/berita/${post.slug}`}
+                          className="p-3 flex items-center gap-3"
+                          style={{
+                            backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
+                          }}
+                        >
+                          <div className="w-20 h-16 rounded-lg overflow-hidden shrink-0 border border-slate-200">
+                            <PostThumbnail
+                              src={thumb}
+                              alt={post.title}
+                              className="w-full h-full"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[11px] font-mono-num text-slate-500 truncate">
+                              {new Intl.DateTimeFormat('id-ID', {
+                                dateStyle: 'medium',
+                              }).format(new Date(post.published_at || post.created_at))}
+                              {categoryName ? ` · ${categoryName}` : ''}
+                            </p>
+                            <h3 className="font-display text-[14.5px] font-bold text-[#0f172a] leading-snug line-clamp-2 mt-0.5">
+                              {post.title}
+                            </h3>
+                          </div>
                         </Link>
-                        <div className="p-5 flex-1 flex flex-col">
-                          <p className="text-xs text-slate-600 mb-1.5 font-mono-num">
-                            {new Intl.DateTimeFormat('id-ID', {
-                              dateStyle: 'medium',
-                            }).format(new Date(post.published_at || post.created_at))}
-                          </p>
-                          <Link
-                            to={`/berita/${post.slug}`}
-                            className="font-display text-lg font-bold text-[#0f172a] hover:text-[#0f294a] hover:underline mb-2 line-clamp-2"
-                          >
-                            {post.title}
+                      );
+                    })}
+                  </div>
+
+                  {/* Grid Editorial Desktop/Tablet (>= 640px) */}
+                  <div className={`hidden sm:grid ${getGridClass(section.columns, 4)} gap-4`}>
+                    {displayedBerita.map((post) => {
+                      const thumb = resolvePostFeaturedImage(post);
+                      const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
+                      return (
+                        <article
+                          key={post.id}
+                          className="surface-card overflow-hidden flex flex-col group"
+                        >
+                          <Link to={`/berita/${post.slug}`} className="block">
+                            <PostThumbnail
+                              src={thumb}
+                              alt={post.title}
+                              categoryLabel={categoryName}
+                              className="aspect-[16/9]"
+                            />
                           </Link>
-                          <p className="text-[15px] text-slate-600 line-clamp-2 flex-1 mb-3 leading-relaxed">
-                            {post.excerpt}
-                          </p>
-                          <Link
-                            to={`/berita/${post.slug}`}
-                            className="inline-flex items-center min-h-[44px] sm:min-h-[32px] text-[13px] font-semibold hover:underline"
-                            style={{ color: primaryColor }}
-                          >
-                            Baca selengkapnya &rarr;
-                          </Link>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
+                          <div className="p-4 flex-1 flex flex-col">
+                            <p className="text-xs text-slate-600 mb-1 font-mono-num">
+                              {new Intl.DateTimeFormat('id-ID', {
+                                dateStyle: 'medium',
+                              }).format(new Date(post.published_at || post.created_at))}
+                            </p>
+                            <Link
+                              to={`/berita/${post.slug}`}
+                              className="font-display text-[17px] font-bold text-[#0f172a] hover:text-[#0f294a] hover:underline mb-1.5 line-clamp-2 leading-snug"
+                            >
+                              {post.title}
+                            </Link>
+                            <p className="text-[13.5px] text-slate-600 line-clamp-2 flex-1 mb-2.5 leading-snug">
+                              {post.excerpt}
+                            </p>
+                            <Link
+                              to={`/berita/${post.slug}`}
+                              className="inline-flex items-center min-h-[32px] text-[13px] font-semibold hover:underline"
+                              style={{ color: primaryColor }}
+                            >
+                              Baca selengkapnya &rarr;
+                            </Link>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </>
               )}
             </div>
           </section>

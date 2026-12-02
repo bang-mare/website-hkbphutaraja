@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Calendar, ChevronDown, ChevronUp, Clock, Home, MapPin, Search, User } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clock, MapPin, Search } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import {
@@ -884,84 +884,125 @@ export function SchedulePublicPage() {
           )}
         </section>
 
-        {/* PHD 6 Lingkungan */}
+        {/* PHD 6 Lingkungan — Matriks Modern Padat Berwarna Tema */}
         <section className="space-y-4">
-          <div>
-            <p
-              className="text-xs uppercase tracking-[0.12em] font-semibold mb-1"
-              style={{ color: accentColor }}
+          <div
+            className="rounded-xl overflow-hidden border bg-white shadow-xs"
+            style={{ borderColor: dateTileTintBorder }}
+          >
+            {/* Header Banner Berwarna Tema */}
+            <div
+              className="px-4 py-3.5 sm:px-5 sm:py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              style={{
+                background: `linear-gradient(125deg, ${headerDarkBg} 0%, ${tableHeadBg} 72%, ${mixHex(
+                  tableHeadBg,
+                  accentColor,
+                  0.18
+                )} 100%)`,
+                borderBottom: `2px solid ${accentColor}`,
+              }}
             >
-              Partangiangan Lingkungan
-            </p>
-            <h2 className="heading-section font-display font-bold text-[#0f172a]">
-              Jadwal PHD 6 Lingkungan (Wijk)
-            </h2>
-            <p className="text-[15px] text-slate-600 mt-1">
-              Hari dan jam ibadah tetap setiap minggu; keluarga tuan rumah diperbarui mingguan oleh majelis gereja.
-            </p>
-          </div>
+              <div className="min-w-0">
+                <p
+                  className="text-[11px] uppercase tracking-[0.12em] font-semibold mb-0.5"
+                  style={{ color: headerGoldTint }}
+                >
+                  Partangiangan Lingkungan
+                </p>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
+                  Jadwal PHD {wijkList.length} Lingkungan (Wijk)
+                </h2>
+                <p className="text-xs sm:text-[13px] text-white/80 mt-0.5 leading-snug">
+                  Ibadah rutin mingguan &middot; Tuan rumah diperbarui berkala oleh majelis gereja.
+                </p>
+              </div>
+              <div className="text-xs font-mono-num text-white/85 shrink-0">
+                <strong className="text-white">{phdList.filter((p) => p.host_family).length}</strong> /{' '}
+                {wijkList.length} Wijk terjadwal
+              </div>
+            </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {wijkList.map((w) => {
-              const phd = phdList.find((p) => p.wijk_id === w.id);
-              return (
-                <div key={w.id} className="surface-card p-4 sm:p-5 space-y-2.5 min-w-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3
-                      className="font-display text-lg sm:text-xl font-bold"
-                      style={{ color: primaryColor }}
-                    >
-                      Wijk {w.name}
-                    </h3>
-                    <span
-                      className="text-xs font-semibold font-mono-num"
-                      style={{ color: accentColor }}
-                    >
-                      {phd
-                        ? `${phd.day_of_week}, ${phd.service_time.slice(0, 5)} WIB`
-                        : 'Rabu, 19.00 WIB'}
-                    </span>
-                  </div>
-
-                  {phd ? (
-                    <div className="space-y-1.5 text-[14.5px] text-slate-700 pt-2.5 border-t border-slate-100">
-                      <div className="flex items-start gap-2 min-w-0">
-                        <Home className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                        <div className="min-w-0 break-words">
-                          <p className="font-semibold text-[#0f172a]">
-                            Tuan Rumah: {phd.host_family || 'Menunggu konfirmasi'}
-                          </p>
-                          {phd.host_address && (
-                            <p className="text-xs text-slate-500 mt-0.5">{phd.host_address}</p>
-                          )}
-                        </div>
+            {/* Grid Matriks Padat 6 Lingkungan */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 bg-slate-200 gap-px">
+              {wijkList.map((w, idx) => {
+                const phd = phdList.find((p) => p.wijk_id === w.id);
+                const isAccentTile = idx % 2 === 1;
+                const formattedNextDate = phd?.next_date
+                  ? parseDateParts(phd.next_date).fullLabel
+                  : '';
+                return (
+                  <div
+                    key={w.id}
+                    className="px-4 py-3.5 min-w-0 flex flex-col justify-between gap-2 transition-colors"
+                    style={{
+                      backgroundColor: idx % 2 === 1 ? rowZebraTint : '#ffffff',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="w-7 h-7 rounded-md font-mono-num text-xs font-bold flex items-center justify-center shrink-0"
+                          style={
+                            isAccentTile
+                              ? {
+                                  backgroundColor: accentColor,
+                                  color: '#ffffff',
+                                }
+                              : {
+                                  backgroundColor: primaryColor,
+                                  color: '#ffffff',
+                                }
+                          }
+                        >
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <h3
+                          className="font-display text-[17px] font-bold truncate"
+                          style={{ color: primaryColor }}
+                        >
+                          Wijk {w.name}
+                        </h3>
                       </div>
-                      {phd.next_date && (
-                        <div className="flex items-center gap-2 text-xs text-slate-500 font-mono-num">
-                          <Calendar className="w-3.5 h-3.5 shrink-0" />
-                          <span>
-                            Tanggal:{' '}
-                            {new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
-                              new Date(`${phd.next_date}T00:00:00`)
-                            )}
-                          </span>
-                        </div>
-                      )}
-                      {phd.leader_name && (
-                        <div className="flex items-center gap-2 text-xs text-slate-500">
-                          <User className="w-3.5 h-3.5 shrink-0" />
-                          <span>Pembawa Renungan: {phd.leader_name}</span>
-                        </div>
-                      )}
+                      <span
+                        className="text-xs font-bold font-mono-num whitespace-nowrap shrink-0"
+                        style={{ color: accentColor }}
+                      >
+                        {phd
+                          ? `${phd.day_of_week}, ${phd.service_time.slice(0, 5)} WIB`
+                          : 'Rabu, 19.00 WIB'}
+                      </span>
                     </div>
-                  ) : (
-                    <p className="text-sm text-slate-500 pt-2.5 border-t border-slate-100">
-                      Jadwal tuan rumah minggu ini akan segera diperbarui oleh sekretariat huria.
-                    </p>
-                  )}
-                </div>
-              );
-            })}
+
+                    {phd ? (
+                      <div className="pt-2 border-t border-slate-100 space-y-1 text-[13.5px] leading-snug">
+                        <p className="font-semibold text-[#0f172a] break-words">
+                          Tuan Rumah: {phd.host_family || 'Menunggu konfirmasi'}
+                        </p>
+                        {phd.host_address && (
+                          <p className="text-xs text-slate-600 line-clamp-1">
+                            {phd.host_address}
+                          </p>
+                        )}
+                        {(formattedNextDate || phd.leader_name) && (
+                          <p className="text-xs text-slate-500 font-mono-num">
+                            {[
+                              formattedNextDate,
+                              phd.leader_name ? `Renungan: ${phd.leader_name}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="pt-2 border-t border-slate-100 text-xs text-slate-500 leading-snug">
+                        Tuan rumah minggu ini menunggu pembaruan sekretariat huria.
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
       </div>

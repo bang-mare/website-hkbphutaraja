@@ -4,9 +4,10 @@ import { Calendar, Plus, Trash2 } from 'lucide-react';
 import { useAdmin } from '../../contexts/AdminContext';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { DEFAULT_WIJK, fetchPublicWijk } from '../../lib/publicData';
+import { SeasonalScheduleManager } from '../../components/admin/SeasonalScheduleManager';
 import type { IbadahMinggu, PhdLingkungan, Wijk } from '../../types/cms';
 
-export function ScheduleAdminPage({ mode }: { mode: 'minggu' | 'phd' }) {
+export function ScheduleAdminPage({ mode }: { mode: 'minggu' | 'phd' | 'musiman' }) {
   const { addNotice } = useAdmin();
 
   const [wijkList, setWijkList] = useState<Wijk[]>(DEFAULT_WIJK);
@@ -53,6 +54,11 @@ export function ScheduleAdminPage({ mode }: { mode: 'minggu' | 'phd' }) {
         message:
           'Penyimpanan lokal dinonaktifkan. Hubungkan Supabase untuk memuat dan menyimpan jadwal ibadah.',
       });
+      return;
+    }
+
+    if (mode === 'musiman') {
+      setLoading(false);
       return;
     }
 
@@ -221,12 +227,16 @@ export function ScheduleAdminPage({ mode }: { mode: 'minggu' | 'phd' }) {
     <div className="pt-4 text-[13px]">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h1 className="text-[23px] font-normal text-[#1d2327]">
-          {mode === 'minggu' ? 'Jadwal Ibadah Minggu' : 'PHD Lingkungan (6 Wijk)'}
+          {mode === 'minggu'
+            ? 'Jadwal Ibadah Minggu'
+            : mode === 'phd'
+              ? 'PHD Lingkungan (6 Wijk)'
+              : 'Jadwal Kegiatan Musiman'}
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/admin/jadwal"
-            className={`px-3 py-1.5 border rounded-[3px] ${
+            className={`px-3 py-1.5 border rounded-[3px] whitespace-nowrap ${
               mode === 'minggu'
                 ? 'bg-[#2271b1] border-[#2271b1] text-white'
                 : 'bg-white border-[#c3c4c7] text-[#1d2327]'
@@ -236,7 +246,7 @@ export function ScheduleAdminPage({ mode }: { mode: 'minggu' | 'phd' }) {
           </Link>
           <Link
             to="/admin/jadwal/phd"
-            className={`px-3 py-1.5 border rounded-[3px] ${
+            className={`px-3 py-1.5 border rounded-[3px] whitespace-nowrap ${
               mode === 'phd'
                 ? 'bg-[#2271b1] border-[#2271b1] text-white'
                 : 'bg-white border-[#c3c4c7] text-[#1d2327]'
@@ -244,10 +254,22 @@ export function ScheduleAdminPage({ mode }: { mode: 'minggu' | 'phd' }) {
           >
             PHD Lingkungan
           </Link>
+          <Link
+            to="/admin/jadwal/musiman"
+            className={`px-3 py-1.5 border rounded-[3px] whitespace-nowrap ${
+              mode === 'musiman'
+                ? 'bg-[#2271b1] border-[#2271b1] text-white'
+                : 'bg-white border-[#c3c4c7] text-[#1d2327]'
+            }`}
+          >
+            Kegiatan Musiman
+          </Link>
         </div>
       </div>
 
-      {mode === 'minggu' ? (
+      {mode === 'musiman' ? (
+        <SeasonalScheduleManager />
+      ) : mode === 'minggu' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <form
             onSubmit={handleSaveIbadah}

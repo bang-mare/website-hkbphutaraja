@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ArrowLeft, Info } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { HkbpLogo } from '../../components/HkbpLogo';
 import { DEFAULT_SITE_OPTIONS, fetchSiteOptions } from '../../lib/publicData';
 import { hasCapability, ROLE_LABELS } from '../../lib/roles';
 import type { SiteOptionsMap } from '../../types/cms';
@@ -145,7 +144,7 @@ export function LoginPage() {
             className="inline-flex flex-col items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2271b1] rounded"
             title={loginTitle}
           >
-            {customLogoUrl && !logoImgError ? (
+            {customLogoUrl && !logoImgError && (
               <img
                 src={customLogoUrl}
                 alt={loginTitle}
@@ -153,8 +152,6 @@ export function LoginPage() {
                 onError={() => setLogoImgError(true)}
                 className="w-16 h-16 object-contain rounded"
               />
-            ) : (
-              <HkbpLogo className="w-16 h-16" variant="color" />
             )}
             <span className="text-base sm:text-sm font-semibold text-[#1d2327] tracking-tight">
               {loginTitle}

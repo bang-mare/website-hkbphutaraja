@@ -11,6 +11,8 @@ import type {
   PhdLingkungan,
   PostRecord,
   PostType,
+  SeasonalEventItem,
+  SeasonalScheduleGroup,
   SiteOptionsMap,
   Term,
   WidgetArea,
@@ -331,6 +333,7 @@ export const DEFAULT_SITE_OPTIONS: SiteOptionsMap = {
   },
   homepage_layout: DEFAULT_HOMEPAGE_LAYOUT,
   church_profile: DEFAULT_CHURCH_PROFILE,
+  seasonal_schedules: [],
 };
 
 export const DEFAULT_WIJK: Wijk[] = [
@@ -788,4 +791,310 @@ export async function fetchPublicPhdLingkungan(): Promise<PhdLingkungan[]> {
     .select('*, wijk:wijk(id, name, sort_order)')
     .order('day_of_week', { ascending: true });
   return (data as PhdLingkungan[]) || [];
+}
+
+// ==============================================================================
+// JADWAL KEGIATAN MUSIMAN (NATAL, PASKAH, PESTA HURIA, DLL.)
+// ==============================================================================
+export function sortSeasonalEventItems(items: SeasonalEventItem[]): SeasonalEventItem[] {
+  return [...items].sort((a, b) => {
+    const dateCompare = (a.date || '').localeCompare(b.date || '');
+    if (dateCompare !== 0) return dateCompare;
+    return (a.start_time || '').localeCompare(b.start_time || '');
+  });
+}
+
+export function normalizeSeasonalSchedules(raw?: unknown): SeasonalScheduleGroup[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+    .map((group, index) => {
+      const rawItems = Array.isArray(group.items) ? group.items : [];
+      const normalizedItems: SeasonalEventItem[] = rawItems
+        .filter((ev): ev is Record<string, unknown> => Boolean(ev) && typeof ev === 'object')
+        .map((ev, evIdx) => ({
+          id:
+            typeof ev.id === 'string' && ev.id.trim()
+              ? ev.id.trim()
+              : `ev-${index}-${evIdx}-${Date.now()}`,
+          date: typeof ev.date === 'string' ? ev.date.trim() : '',
+          start_time: typeof ev.start_time === 'string' ? ev.start_time.trim() : '10:00',
+          end_time: typeof ev.end_time === 'string' ? ev.end_time.trim() : '',
+          event_name:
+            typeof ev.event_name === 'string' && ev.event_name.trim()
+              ? ev.event_name.trim()
+              : 'Kegiatan Jemaat',
+          location: typeof ev.location === 'string' ? ev.location.trim() : '',
+          leader_or_pic: typeof ev.leader_or_pic === 'string' ? ev.leader_or_pic.trim() : '',
+          notes: typeof ev.notes === 'string' ? ev.notes.trim() : '',
+        }));
+
+      return {
+        id:
+          typeof group.id === 'string' && group.id.trim()
+            ? group.id.trim()
+            : `season-${index}-${Date.now()}`,
+        title:
+          typeof group.title === 'string' && group.title.trim()
+            ? group.title.trim()
+            : 'Jadwal Kegiatan Musiman',
+        season_label: typeof group.season_label === 'string' ? group.season_label.trim() : '',
+        description: typeof group.description === 'string' ? group.description.trim() : '',
+        is_active: typeof group.is_active === 'boolean' ? group.is_active : true,
+        show_on_home: typeof group.show_on_home === 'boolean' ? group.show_on_home : true,
+        sort_order:
+          typeof group.sort_order === 'number' && Number.isFinite(group.sort_order)
+            ? group.sort_order
+            : index + 1,
+        updated_at:
+          typeof group.updated_at === 'string' && group.updated_at.trim()
+            ? group.updated_at
+            : new Date().toISOString(),
+        items: sortSeasonalEventItems(normalizedItems),
+      };
+    })
+    .sort((a, b) => a.sort_order - b.sort_order);
+}
+
+export type SeasonalPresetKey = 'natal' | 'paskah' | 'pesta_huria' | 'blank';
+
+export interface SeasonalPresetMeta {
+  key: SeasonalPresetKey;
+  label: string;
+  description: string;
+}
+
+export const SEASONAL_PRESET_LIST: SeasonalPresetMeta[] = [
+  {
+    key: 'natal',
+    label: 'Template Perayaan Natal (Desember)',
+    description: 'Berisi daftar Natal Sekolah Minggu, Remaja/NHKBP, Ama-Ina, Malam Kudus, Natal I & II, serta Tahun Baru.',
+  },
+  {
+    key: 'paskah',
+    label: 'Template Pekan Suci & Paskah',
+    description: 'Berisi daftar Minggu Palmarum, Kamis Putih, Jumat Agung, Subuh Paskah (Buha-buha Ijuk), dan Paskah I-II.',
+  },
+  {
+    key: 'pesta_huria',
+    label: 'Template Pesta Huria / Parheheon',
+    description: 'Berisi rangkaian pembukaan, perlombaan koor/kategorial, dan puncak ibadah syukur Pesta Huria.',
+  },
+  {
+    key: 'blank',
+    label: 'Agenda Kosong (Buat Dari Awal)',
+    description: 'Mulai dengan daftar kosong untuk kegiatan khusus jemaat atau panitia sewaktu-waktu.',
+  },
+];
+
+export function buildSeasonalPresetGroup(
+  presetKey: SeasonalPresetKey,
+  nextSortOrder: number
+): SeasonalScheduleGroup {
+  const now = new Date();
+  const year = now.getFullYear();
+  const nextYear = year + 1;
+  const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+  if (presetKey === 'natal') {
+    return {
+      id: `season-natal-${uid()}`,
+      title: `Jadwal Perayaan Natal & Tahun Baru ${year}/${nextYear}`,
+      season_label: `Desember ${year}`,
+      description:
+        'Rangkaian ibadah dan perayaan Natal kategorial, Malam Kudus, Natal Umum, hingga Ibadah Tutup Tahun dan Tahun Baru di lingkungan HKBP Ressort Hutaraja.',
+      is_active: true,
+      show_on_home: true,
+      sort_order: nextSortOrder,
+      updated_at: now.toISOString(),
+      items: sortSeasonalEventItems([
+        {
+          id: `ev-${uid()}`,
+          date: `${year}-12-13`,
+          start_time: '16:00',
+          end_time: '19:00',
+          event_name: 'Perayaan Natal Sekolah Minggu',
+          location: 'Gereja Induk HKBP Hutaraja',
+          leader_or_pic: 'Seksi Sekolah Minggu & Guru Sekolah Minggu',
+          notes: 'Litani anak, koor kelas kecil/besar, dan bingkisan Natal.',
+        },
+        {
+          id: `ev-${uid()}`,
+          date: `${year}-12-19`,
+          start_time: '17:00',
+          end_time: '20:30',
+          event_name: 'Perayaan Natal Remaja & Naposobulung (NHKBP)',
+          location: 'Gereja Induk HKBP Hutaraja',
+          leader_or_pic: 'Seksi Remaja / NHKBP & Panitia Natal Muda-mudi',
+          notes: 'Ibadah penyalaan lilin, fragmen Natal, dan pujian koor remaja.',
+        },
+        {
+          id: `ev-${uid()}`,
+          date: `${year}-12-20`,
+          start_time: '15:00',
+          end_time: '18:30',
+          event_name: 'Perayaan Natal Punguan Ama, Ina & Lansia',
+          location: 'Gereja Induk HKBP Hutaraja',
+          leader_or_pic: 'Seksi Parompuan, Seksi Ama & Panitia Natal Huria',
+          notes: 'Diikuti seluruh punguan kategorial dari enam lingkungan (Wijk).',
+        },
+        {
+          id: `ev-${uid()}`,
+          date: `${year}-12-24`,
+          start_time: '18:00',
+          end_time: '20:30',
+          event_name: 'Ibadah Malam Kudus (Malam Natal)',
+          location: 'Gereja Induk & Gereja Pagaran',
+          leader_or_pic: 'Pdt. Ressort & Majelis Parhalado',
+          notes: 'Penyalaan lilin Malam Kudus bersama seluruh keluarga jemaat.',
+        },
+        {
+          id: `ev-${uid()}`,
+          date: `${year}-12-25`,
+          start_time: '10:00',
+          end_time: '12:30',
+          event_name: 'Kebaktian Natal Pertama (Natal I)',
+          location: 'Gereja Induk HKBP Hutaraja',
+          leader_or_pic: 'Pdt. Ressort & Guru Huria',
+          notes: 'Ibadah Raya Kelahiran Tuhan Yesus Kristus & Perjamuan Kudus.',
+        },
+        {
+          id: `ev-${uid()}`,
+          date: `${year}-12-26`,
+          start_time: '10:00',
+          end_time: '12:00',
+          event_name: 'Kebaktian Natal Kedua (Natal II) & Baptisan Kudus',
+          location: 'Gereja Induk HKBP Hutaraja',
+          leader_or_pic: 'Pdt. Ressort & Sintua Lingkungan',
+          notes: 'Pelayanan Sakramen Baptisan Kudus (Tardidi) bagi anak jemaat.',
+        },
+        {
+          id: `ev-${uid()}`,
+          date: `${year}-12-31`,
+          start_time: '18:00',
+          end_time: '20:00',
+          event_name: 'Ibadah Akhir Tahun (Parpunguan Bodari)',
+          location: 'Gereja Induk & Gereja Pagaran',
+          leader_or_pic: 'Majelis Parhalado Huria',
+          notes: 'Ibadah syukur menutup tahun pelayanan.',
+        },
+        {
+          id: `ev-${uid()}`,
+          date: `${nextYear}-01-01`,
+          start_time: '10:00',
+          end_time: '12:30',
+          event_name: 'Kebaktian Tahun Baru (Bona ni Taon)',
+          location: 'Gereja Induk HKBP Hutaraja',
+          leader_or_pic: 'Pdt. Ressort & Seluruh Parhalado',
+          notes: 'Ibadah awal tahun & mandok hata selamat Tahun Baru bersama.',
+        },
+      ]),
+    };
+  }
+
+  if (presetKey === 'paskah') {
+    const targetYear = now.getMonth() > 4 ? nextYear : year;
+    return {
+      id: `season-paskah-${uid()}`,
+      title: `Rangkaian Ibadah Pekan Suci & Paskah ${targetYear}`,
+      season_label: `Paskah ${targetYear}`,
+      description:
+        'Jadwal ibadah Pekan Suci mengenang sengsara, kematian, dan kebangkitan Tuhan Yesus Kristus.',
+      is_active: true,
+      show_on_home: true,
+      sort_order: nextSortOrder,
+      updated_at: now.toISOString(),
+      items: sortSeasonalEventItems([
+        {
+          id: `ev-${uid()}`,
+          date: `${targetYear}-03-29`,
+          start_time: '10:00',
+          end_time: '12:00',
+          event_name: 'Minggu Palmarum & Ibadah Pembukaan Pekan Suci',
+          location: 'Gereja Induk HKBP Hutaraja',
+          leader_or_pic: 'Pdt. Ressort',
+          notes: 'Penyesuaian tanggal mengikuti Almanak HKBP tahun berjalan.',
+        },
+        {
+          id: `ev-${uid()}`,
+          date: `${targetYear}-04-02`,
+          start_time: '18:00',
+          end_time: '19:30',
+          event_name: 'Ibadah Kamis Putih',
+          location: 'Gereja Induk HKBP Hutaraja',
+          leader_or_pic: 'Pdt. Ressort & Parhalado',
+          notes: 'Peringatan penetapan Perjamuan Malam Terakhir.',
+        },
+        {
+          id: `ev-${uid()}`,
+          date: `${targetYear}-04-03`,
+          start_time: '09:30',
+          end_time: '12:00',
+          event_name: 'Kebaktian Jumat Agung & Perjamuan Kudus',
+          location: 'Gereja Induk & Gereja Pagaran',
+          leader_or_pic: 'Pdt. Ressort & Majelis Parhalado',
+          notes: 'Peringatan Kematian Tuhan Yesus Kristus (Ulaon na Badia).',
+        },
+        {
+          id: `ev-${uid()}`,
+          date: `${targetYear}-04-05`,
+          start_time: '05:00',
+          end_time: '06:30',
+          event_name: 'Ibadah Subuh Paskah (Buha-buha Ijuk)',
+          location: 'Halaman & Gereja Induk HKBP Hutaraja',
+          leader_or_pic: 'Seksi Sekolah Minggu, NHKBP & Parhalado',
+          notes: 'Pawai obor subuh dan ibadah fajar kebangkitan Tuhan.',
+        },
+        {
+          id: `ev-${uid()}`,
+          date: `${targetYear}-04-05`,
+          start_time: '10:00',
+          end_time: '12:30',
+          event_name: 'Kebaktian Paskah Pertama (Paskah I)',
+          location: 'Gereja Induk HKBP Hutaraja',
+          leader_or_pic: 'Pdt. Ressort & Guru Huria',
+          notes: 'Ibadah Raya Paskah disertai paduan suara kategorial.',
+        },
+      ]),
+    };
+  }
+
+  if (presetKey === 'pesta_huria') {
+    const todayStr = now.toISOString().slice(0, 10);
+    return {
+      id: `season-pesta-${uid()}`,
+      title: `Jadwal Pesta Huria / Parheheon ${year}`,
+      season_label: `Tahun ${year}`,
+      description:
+        'Agenda pelaksanaan Pesta Huria, Parheheon kategorial, atau penggalangan dana pelayanan gereja.',
+      is_active: true,
+      show_on_home: true,
+      sort_order: nextSortOrder,
+      updated_at: now.toISOString(),
+      items: [
+        {
+          id: `ev-${uid()}`,
+          date: todayStr,
+          start_time: '09:30',
+          end_time: '14:00',
+          event_name: 'Ibadah Syukur & Puncak Pesta Huria',
+          location: 'Gereja Induk HKBP Hutaraja',
+          leader_or_pic: 'Panitia Pesta Huria & Majelis Parhalado',
+          notes: 'Diikuti seluruh Wijk (Letare s.d. Jeremia) dan Gereja Pagaran.',
+        },
+      ],
+    };
+  }
+
+  return {
+    id: `season-custom-${uid()}`,
+    title: 'Agenda Kegiatan Musiman Baru',
+    season_label: now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }),
+    description: '',
+    is_active: true,
+    show_on_home: true,
+    sort_order: nextSortOrder,
+    updated_at: now.toISOString(),
+    items: [],
+  };
 }

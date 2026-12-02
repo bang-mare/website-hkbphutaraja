@@ -25,11 +25,12 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronUp,
+  LayoutGrid,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useAdmin } from '../contexts/AdminContext';
 import { getAdminMenuForRole, hasCapability, ROLE_LABELS } from '../lib/roles';
-import { HkbpLogo } from '../components/HkbpLogo';
+import { fetchSiteOptions } from '../lib/publicData';
 import type { AdminMenuEntry } from '../types/cms';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -81,6 +82,22 @@ export function AdminLayout() {
   // Screen Options & Help drawers
   const [openDrawer, setOpenDrawer] = useState<'screen' | 'help' | null>(null);
   const [activeHelpTabId, setActiveHelpTabId] = useState<string>('');
+  const [siteLogoUrl, setSiteLogoUrl] = useState('');
+  const [siteTitle, setSiteTitle] = useState('HKBP Ressort Hutaraja');
+  const [logoError, setLogoError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchSiteOptions().then((opts) => {
+      if (!active) return;
+      setSiteLogoUrl((opts.theme_logo_url || '').trim());
+      setSiteTitle(opts.site_title || 'HKBP Ressort Hutaraja');
+      setLogoError(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [location.pathname]);
 
   const cancelCloseFlyout = () => {
     if (closeFlyoutTimerRef.current !== null) {
@@ -218,7 +235,17 @@ export function AdminLayout() {
                 openDropdown === 'brand' ? 'bg-[#2c3338] text-[#72aee6]' : ''
               }`}
             >
-              <HkbpLogo className="w-5 h-5" variant="monochrome-light" />
+              {siteLogoUrl && !logoError ? (
+                <img
+                  src={siteLogoUrl}
+                  alt={siteTitle}
+                  referrerPolicy="no-referrer"
+                  onError={() => setLogoError(true)}
+                  className="w-5 h-5 rounded-sm object-contain"
+                />
+              ) : (
+                <LayoutGrid className="w-4 h-4" />
+              )}
             </button>
             {openDropdown === 'brand' && (
               <div className="absolute left-0 top-full w-48 bg-[#2c3338] text-[#f0f0f1] shadow-lg py-1.5 border border-[#1d2327] z-50">
@@ -260,7 +287,7 @@ export function AdminLayout() {
             >
               <Home className="w-4 h-4 shrink-0" />
               <span className="font-medium truncate max-w-[140px] sm:max-w-none">
-                HKBP Ressort Hutaraja
+                {siteTitle}
               </span>
             </Link>
             {openDropdown === 'site' && (

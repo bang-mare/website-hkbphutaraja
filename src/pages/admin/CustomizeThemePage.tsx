@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAdmin } from '../../contexts/AdminContext';
 import { MediaPickerModal } from '../../components/admin/MediaPickerModal';
-import { HkbpLogo } from '../../components/HkbpLogo';
 import { getMediaProxyUrl } from '../../lib/mediaClient';
 import {
   DEFAULT_SITE_OPTIONS,
@@ -136,7 +135,7 @@ export function CustomizeThemePage() {
 
           <div>
             <label className="block font-medium text-[#1d2327] mb-1">
-              Logo Kustom Situs (Kosongkan untuk Logo HKBP Bawaan)
+              Logo Situs (Tampil di Header, Footer, &amp; Dasbor)
             </label>
             <div className="flex flex-wrap sm:flex-nowrap gap-2">
               <input
@@ -153,6 +152,15 @@ export function CustomizeThemePage() {
               >
                 Pilih
               </button>
+              {logoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setLogoUrl('')}
+                  className="px-2.5 h-9 sm:h-8 border border-[#c3c4c7] text-[#50575e] bg-white hover:bg-[#f6f7f7] rounded-[2px] cursor-pointer shrink-0"
+                >
+                  Hapus
+                </button>
+              )}
             </div>
           </div>
 
@@ -204,7 +212,7 @@ export function CustomizeThemePage() {
             <h2 className="font-semibold text-[#1d2327]">Halaman Login (Masuk Admin)</h2>
             <div>
               <label className="block text-[#50575e] mb-1">
-                Logo Halaman Login (Kosongkan untuk pakai Logo Situs / HKBP Bawaan)
+                Logo Halaman Login (Opsional — kosongkan untuk memakai Logo Situs)
               </label>
               <div className="flex flex-wrap sm:flex-nowrap gap-2">
                 <input
@@ -283,8 +291,16 @@ export function CustomizeThemePage() {
             <p className="font-semibold text-[#1d2327]">Pratinjau Tampilan Publik</p>
             <div className="border border-slate-200 rounded-lg overflow-hidden bg-[#f8fafc]">
               <div className="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between">
-                <span className="font-display font-bold text-sm" style={{ color: primaryColor }}>
-                  HKBP Ressort Hutaraja
+                <span className="inline-flex items-center gap-2 font-display font-bold text-sm" style={{ color: primaryColor }}>
+                  {logoUrl.trim() && (
+                    <img
+                      src={logoUrl.trim()}
+                      alt="Pratinjau Logo Situs"
+                      referrerPolicy="no-referrer"
+                      className="w-5 h-5 object-contain rounded-sm"
+                    />
+                  )}
+                  <span>HKBP Ressort Hutaraja</span>
                 </span>
                 <span className="text-[11px] text-slate-600">Beranda · Jadwal · Warta · Berita</span>
               </div>
@@ -341,15 +357,13 @@ export function CustomizeThemePage() {
             <div className="border border-[#c3c4c7] bg-[#f0f0f1] p-6 flex flex-col items-center">
               <div className="w-full max-w-[260px]">
                 <div className="flex flex-col items-center text-center mb-3">
-                  {effectiveLoginLogo ? (
+                  {effectiveLoginLogo && (
                     <img
                       src={effectiveLoginLogo}
                       alt={loginTitle || 'Logo Login'}
                       referrerPolicy="no-referrer"
                       className="w-12 h-12 object-contain mb-1.5"
                     />
-                  ) : (
-                    <HkbpLogo className="w-12 h-12 mb-1.5" variant="color" />
                   )}
                   <span className="text-[13px] font-semibold text-[#1d2327]">
                     {loginTitle || 'HKBP Ressort Hutaraja'}

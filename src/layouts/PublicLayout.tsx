@@ -13,7 +13,6 @@ import {
   X,
   Youtube,
 } from 'lucide-react';
-import { HkbpLogo } from '../components/HkbpLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { hasCapability } from '../lib/roles';
 import {
@@ -65,6 +64,11 @@ export function PublicLayout() {
   const [widgets, setWidgets] = useState<WidgetRecord[]>(DEFAULT_WIDGETS);
   const [wijkList, setWijkList] = useState<Wijk[]>(DEFAULT_WIJK);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoError, setLogoError] = useState(false);
+
+  useEffect(() => {
+    setLogoError(false);
+  }, [options.theme_logo_url]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -259,15 +263,14 @@ export function PublicLayout() {
               className="inline-flex items-center gap-2 sm:gap-2.5 min-h-[44px] font-display font-bold tracking-[-0.01em] min-w-0"
               style={{ color: primaryColor }}
             >
-              {options.theme_logo_url ? (
+              {options.theme_logo_url && !logoError && (
                 <img
                   src={options.theme_logo_url}
                   alt={options.site_title}
                   referrerPolicy="no-referrer"
+                  onError={() => setLogoError(true)}
                   className="w-8 h-8 rounded object-contain shrink-0"
                 />
-              ) : (
-                <HkbpLogo className="w-8 h-8 shrink-0" variant="color" />
               )}
               <span className="text-[14px] sm:text-[17px] leading-tight line-clamp-2 sm:line-clamp-none sm:whitespace-nowrap">
                 {options.site_title}
@@ -462,15 +465,14 @@ export function PublicLayout() {
             {/* KOLOM 1: Identitas Gereja */}
             <div className="space-y-4 md:col-span-2 lg:col-span-1">
               <div className="flex items-center gap-3.5">
-                {options.theme_logo_url ? (
+                {options.theme_logo_url && !logoError && (
                   <img
                     src={options.theme_logo_url}
                     alt={`Logo ${options.site_title}`}
                     referrerPolicy="no-referrer"
+                    onError={() => setLogoError(true)}
                     className="w-12 h-12 rounded-md object-contain shrink-0"
                   />
-                ) : (
-                  <HkbpLogo className="w-12 h-12 shrink-0" variant="color" />
                 )}
                 <h2
                   className="font-display text-lg sm:text-xl font-bold leading-snug"

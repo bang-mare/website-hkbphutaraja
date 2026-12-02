@@ -217,6 +217,14 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="jadwal/musiman"
+                element={
+                  <ProtectedRoute requiredCapability="manage_jadwal">
+                    <ScheduleAdminPage mode="musiman" />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Jemaat */}
               <Route

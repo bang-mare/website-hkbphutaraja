@@ -315,6 +315,29 @@ export interface ChurchProfileData {
   pagaran: HuriaPagaranItem[];
 }
 
+export interface SeasonalEventItem {
+  id: string;
+  date: string;
+  start_time: string;
+  end_time?: string;
+  event_name: string;
+  location: string;
+  leader_or_pic: string;
+  notes?: string;
+}
+
+export interface SeasonalScheduleGroup {
+  id: string;
+  title: string;
+  season_label: string;
+  description: string;
+  is_active: boolean;
+  show_on_home: boolean;
+  sort_order: number;
+  updated_at: string;
+  items: SeasonalEventItem[];
+}
+
 export interface SiteOptionsMap {
   site_title: string;
   site_tagline: string;
@@ -341,6 +364,7 @@ export interface SiteOptionsMap {
   daily_verse: { reference: string; text: string };
   homepage_layout?: HomepageSectionConfig[];
   church_profile?: ChurchProfileData;
+  seasonal_schedules?: SeasonalScheduleGroup[];
 }
 
 export interface JemaatRecord {

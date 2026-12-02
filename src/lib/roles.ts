@@ -190,6 +190,7 @@ export function getAdminMenuForRole(role: UserRole | undefined | null): AdminMen
       submenus: [
         { label: 'Ibadah Minggu', path: '/admin/jadwal' },
         { label: 'PHD Lingkungan', path: '/admin/jadwal/phd' },
+        { label: 'Kegiatan Musiman', path: '/admin/jadwal/musiman' },
       ],
     },
     {

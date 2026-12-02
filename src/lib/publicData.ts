@@ -54,6 +54,14 @@ export const DEFAULT_HOMEPAGE_LAYOUT: HomepageSectionConfig[] = [
     limit: 3,
   },
   {
+    id: 'seasonal_schedule',
+    enabled: true,
+    subtitle: 'Agenda Khusus & Perayaan Huria',
+    title: 'Jadwal Kegiatan Musiman',
+    columns: 4,
+    limit: 4,
+  },
+  {
     id: 'warta',
     enabled: true,
     subtitle: 'Tingting Huria',
@@ -131,6 +139,13 @@ export function normalizeHomepageLayout(
 
   for (const base of DEFAULT_HOMEPAGE_LAYOUT) {
     if (!seen.has(base.id)) {
+      if (base.id === 'seasonal_schedule') {
+        const scheduleIdx = result.findIndex((item) => item.id === 'schedule');
+        if (scheduleIdx >= 0) {
+          result.splice(scheduleIdx + 1, 0, { ...base });
+          continue;
+        }
+      }
       result.push({ ...base });
     }
   }

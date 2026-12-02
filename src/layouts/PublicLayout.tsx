@@ -26,6 +26,7 @@ import {
   fetchSiteOptions,
   fetchWidgets,
 } from '../lib/publicData';
+import { PublicWidgetCard } from '../components/PublicWidgetCard';
 import type {
   MenuItemRecord,
   SiteOptionsMap,
@@ -508,6 +509,17 @@ export function PublicLayout() {
                   <ExternalLink className="w-3 h-3 shrink-0 text-slate-600" aria-hidden="true" />
                 </a>
               </div>
+
+              {widgets
+                .filter(
+                  (w) =>
+                    w.area === 'footer_1' &&
+                    w.is_active &&
+                    w.widget_type === 'seasonal_schedule'
+                )
+                .map((w) => (
+                  <PublicWidgetCard key={w.id} widget={w} options={options} compact />
+                ))}
             </div>
 
             {/* KOLOM 2: Peta Situs HKBP */}
@@ -529,6 +541,17 @@ export function PublicLayout() {
                   ))}
                 </ul>
               </nav>
+
+              {widgets
+                .filter(
+                  (w) =>
+                    w.area === 'footer_2' &&
+                    w.is_active &&
+                    w.widget_type === 'seasonal_schedule'
+                )
+                .map((w) => (
+                  <PublicWidgetCard key={w.id} widget={w} options={options} compact />
+                ))}
             </div>
 
             {/* KOLOM 3: Media Sosial & Kontak Singkat */}

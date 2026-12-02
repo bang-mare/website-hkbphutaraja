@@ -336,6 +336,26 @@ export function PublicHomePage() {
                       )}
                     </div>
 
+                    {featuredSeasonalGroups.length > 0 && (
+                      <div className="pt-3 border-t border-slate-200 space-y-1">
+                        <p className="text-[11px] uppercase tracking-[0.08em] font-semibold" style={{ color: accentColor }}>
+                          Kegiatan Musiman Aktif
+                        </p>
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-[#0f172a] truncate">
+                            {featuredSeasonalGroups[0].title}
+                          </span>
+                          <Link
+                            to="/jadwal-ibadah#kegiatan-musiman"
+                            className="font-semibold hover:underline shrink-0"
+                            style={{ color: primaryColor }}
+                          >
+                            Daftar ({featuredSeasonalGroups[0].items.length}) &rarr;
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2 text-xs">
                       <span className="text-slate-600">Jadwal lengkap &amp; petugas</span>
                       <Link
@@ -550,74 +570,94 @@ export function PublicHomePage() {
                   </div>
                 </div>
               )}
+            </div>
+          </section>
+        );
+      }
 
-              {featuredSeasonalGroups.length > 0 && (
-                <div className="mt-6 space-y-4">
-                  {featuredSeasonalGroups.slice(0, 2).map((group) => (
-                    <div key={group.id} className="surface-card p-5 sm:p-6">
-                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-slate-200">
-                        <div>
-                          <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
-                            <span className="font-semibold" style={{ color: accentColor }}>
-                              Agenda Musiman
-                            </span>
-                            {group.season_label && (
-                              <>
-                                <span aria-hidden="true">&middot;</span>
-                                <span>{group.season_label}</span>
-                              </>
+      case 'seasonal_schedule': {
+        if (featuredSeasonalGroups.length === 0) return null;
+        const itemLimit = Math.max(1, section.limit ?? 4);
+        return (
+          <section key="seasonal_schedule" className="py-8 border-t border-[#e2e8f0]/80">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.08em] font-semibold mb-1" style={{ color: accentColor }}>
+                    {section.subtitle || 'Agenda Khusus & Perayaan Huria'}
+                  </p>
+                  <h2 className="font-display heading-section font-bold text-[#0f172a]">
+                    {section.title || 'Jadwal Kegiatan Musiman'}
+                  </h2>
+                </div>
+                <Link
+                  to="/jadwal-ibadah#kegiatan-musiman"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-0 text-[15px] font-semibold hover:underline"
+                  style={{ color: primaryColor }}
+                >
+                  Lihat semua jadwal musiman &rarr;
+                </Link>
+              </div>
+
+              <div className="space-y-4">
+                {featuredSeasonalGroups.slice(0, 2).map((group) => (
+                  <div key={group.id} className="surface-card p-5 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-slate-200">
+                      <div>
+                        {group.season_label && (
+                          <p className="text-xs font-semibold mb-1" style={{ color: accentColor }}>
+                            {group.season_label}
+                          </p>
+                        )}
+                        <h3 className="font-display text-xl font-bold text-[#0f172a]">
+                          {group.title}
+                        </h3>
+                      </div>
+                      <Link
+                        to="/jadwal-ibadah#kegiatan-musiman"
+                        className="inline-flex items-center min-h-[44px] sm:min-h-0 text-sm font-semibold hover:underline shrink-0"
+                        style={{ color: primaryColor }}
+                      >
+                        Lihat daftar lengkap ({group.items.length}) &rarr;
+                      </Link>
+                    </div>
+
+                    <div className={`grid ${getGridClass(section.columns, 4)} gap-4 pt-4`}>
+                      {group.items.slice(0, itemLimit).map((ev) => {
+                        const parsedDate = ev.date ? new Date(`${ev.date}T00:00:00`) : null;
+                        const formattedDate =
+                          parsedDate && !Number.isNaN(parsedDate.getTime())
+                            ? new Intl.DateTimeFormat('id-ID', {
+                                weekday: 'short',
+                                day: 'numeric',
+                                month: 'short',
+                              }).format(parsedDate)
+                            : ev.date;
+
+                        return (
+                          <div
+                            key={ev.id}
+                            className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-1"
+                          >
+                            <div
+                              className="text-xs font-semibold font-mono-num"
+                              style={{ color: accentColor }}
+                            >
+                              {formattedDate} &middot; {ev.start_time.slice(0, 5)} WIB
+                            </div>
+                            <p className="font-display font-bold text-[15px] text-[#0f172a] leading-snug">
+                              {ev.event_name}
+                            </p>
+                            {ev.location && (
+                              <p className="text-xs text-slate-600">{ev.location}</p>
                             )}
                           </div>
-                          <h3 className="font-display text-xl font-bold text-[#0f172a]">
-                            {group.title}
-                          </h3>
-                        </div>
-                        <Link
-                          to="/jadwal-ibadah#kegiatan-musiman"
-                          className="inline-flex items-center min-h-[44px] sm:min-h-0 text-sm font-semibold hover:underline shrink-0"
-                          style={{ color: primaryColor }}
-                        >
-                          Lihat daftar lengkap ({group.items.length}) &rarr;
-                        </Link>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
-                        {group.items.slice(0, 4).map((ev) => {
-                          const parsedDate = ev.date ? new Date(`${ev.date}T00:00:00`) : null;
-                          const formattedDate =
-                            parsedDate && !Number.isNaN(parsedDate.getTime())
-                              ? new Intl.DateTimeFormat('id-ID', {
-                                  weekday: 'short',
-                                  day: 'numeric',
-                                  month: 'short',
-                                }).format(parsedDate)
-                              : ev.date;
-
-                          return (
-                            <div
-                              key={ev.id}
-                              className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-1"
-                            >
-                              <div
-                                className="text-xs font-semibold font-mono-num"
-                                style={{ color: accentColor }}
-                              >
-                                {formattedDate} &middot; {ev.start_time.slice(0, 5)} WIB
-                              </div>
-                              <p className="font-display font-bold text-[15px] text-[#0f172a] leading-snug">
-                                {ev.event_name}
-                              </p>
-                              {ev.location && (
-                                <p className="text-xs text-slate-600">{ev.location}</p>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
+                        );
+                      })}
                     </div>
-                  ))}
-                </div>
-              )}
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
         );

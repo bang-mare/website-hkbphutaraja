@@ -11,6 +11,7 @@ import {
   resolvePostFeaturedImage,
 } from '../../lib/publicData';
 import { PostThumbnail } from '../../components/PostThumbnail';
+import { PublicWidgetCard } from '../../components/PublicWidgetCard';
 import type { PostRecord, Term } from '../../types/cms';
 
 function normalizeMediaRef(url: string): string {
@@ -460,14 +461,7 @@ export function BlogPublicPage({
             )}
 
             {sidebarWidgets.map((w) => (
-              <div key={w.id} className="surface-card p-5">
-                <h2 className="font-display text-lg font-bold text-[#0f172a] mb-2">
-                  {w.title}
-                </h2>
-                <p className="text-[15px] text-slate-600 whitespace-pre-line break-words">
-                  {String(w.config?.body || '')}
-                </p>
-              </div>
+              <PublicWidgetCard key={w.id} widget={w} options={options} />
             ))}
           </aside>
         </div>

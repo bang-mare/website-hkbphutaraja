@@ -12,8 +12,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useAdmin } from '../../contexts/AdminContext';
 import { supabase } from '../../lib/supabase';
 import { hasCapability } from '../../lib/roles';
+import { fetchSiteOptions, normalizeSeasonalSchedules } from '../../lib/publicData';
 import { WpPostbox } from '../../components/admin/WpPostbox';
-import type { PostSummary } from '../../types/cms';
+import type { PostSummary, SeasonalScheduleGroup } from '../../types/cms';
 
 interface WijkStat {
   id: string;
@@ -50,6 +51,7 @@ export function DashboardPage() {
   const [recentPosts, setRecentPosts] = useState<PostSummary[]>([]);
   const [wijkStats, setWijkStats] = useState<WijkStat[]>(DEFAULT_WIJK_LIST);
   const [birthdays, setBirthdays] = useState<BirthdayPerson[]>([]);
+  const [activeSeasonal, setActiveSeasonal] = useState<SeasonalScheduleGroup[]>([]);
   const [loadingStats, setLoadingStats] = useState(false);
 
   // Quick Draft State
@@ -104,6 +106,7 @@ export function DashboardPage() {
           jemaatRes,
           recentRes,
           wijkRes,
+          siteOpts,
         ] = await Promise.all([
           supabase!
             .from('posts')
@@ -134,9 +137,14 @@ export function DashboardPage() {
             .from('wijk')
             .select('id, name, sort_order')
             .order('sort_order', { ascending: true }),
+          fetchSiteOptions(),
         ]);
 
         if (!active) return;
+
+        setActiveSeasonal(
+          normalizeSeasonalSchedules(siteOpts.seasonal_schedules).filter((g) => g.is_active)
+        );
 
         setCounts({
           posts: postsRes.count ?? 0,
@@ -626,7 +634,7 @@ export function DashboardPage() {
                     </p>
                   </div>
                 </div>
-                <div>
+                <div className="pb-3 border-b border-[#f0f0f1]">
                   <p className="font-medium text-[#1d2327] mb-1">
                     Pelayanan PHD Lingkungan (Wijk)
                   </p>
@@ -637,6 +645,38 @@ export function DashboardPage() {
                     </Link>
                     .
                   </p>
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                    <p className="font-medium text-[#1d2327]">
+                      Jadwal Kegiatan Musiman ({activeSeasonal.length} aktif)
+                    </p>
+                    <Link to="/admin/jadwal/musiman" className="text-[#2271b1] hover:underline">
+                      Kelola Musiman &rarr;
+                    </Link>
+                  </div>
+                  {activeSeasonal.length === 0 ? (
+                    <p className="text-[#50575e]">
+                      Belum ada agenda musiman aktif. Buat daftar kegiatan Natal, Paskah, atau Pesta Huria sewaktu-waktu di menu{' '}
+                      <Link to="/admin/jadwal/musiman" className="text-[#2271b1] hover:underline">
+                        Kegiatan Musiman
+                      </Link>
+                      .
+                    </p>
+                  ) : (
+                    <ul className="space-y-1.5 text-[#50575e]">
+                      {activeSeasonal.slice(0, 3).map((group) => (
+                        <li key={group.id} className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-[#1d2327] truncate">
+                            {group.title}
+                          </span>
+                          <span className="text-[12px] tabular-nums shrink-0">
+                            {group.items.length} acara
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             </WpPostbox>

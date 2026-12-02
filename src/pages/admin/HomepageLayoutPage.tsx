@@ -67,6 +67,14 @@ const SECTION_META: Record<HomepageSectionId, SectionDescriptor> = {
     columnOptions: [1, 2, 3],
     limitRange: { min: 1, max: 6, label: 'Jumlah jadwal tampil' },
   },
+  seasonal_schedule: {
+    name: 'Jadwal Kegiatan Musiman',
+    description: 'Daftar agenda khusus & perayaan aktif yang disorot (misalnya Perayaan Natal, Pekan Paskah, Pesta Huria).',
+    hasSubtitle: true,
+    hasTitle: true,
+    columnOptions: [1, 2, 3, 4],
+    limitRange: { min: 1, max: 12, label: 'Jumlah acara tampil per agenda' },
+  },
   warta: {
     name: 'Warta Jemaat Terbaru',
     description: 'Baris khusus Tingting Huria dengan tautan baca daring dan unduh PDF.',

@@ -5,11 +5,13 @@ import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import { sanitizeHtml } from '../../lib/blocks';
 import { fetchPublishedPostBySlug, fetchPublishedPosts } from '../../lib/publicData';
+import { PublicWidgetCard } from '../../components/PublicWidgetCard';
 import type { PostRecord } from '../../types/cms';
 
 export function WartaPublicPage() {
   const { slug } = useParams<{ slug?: string }>();
-  const { options } = usePublicSite();
+  const { options, widgets } = usePublicSite();
+  const sidebarWidgets = widgets.filter((w) => w.area === 'sidebar' && w.is_active);
 
   const [list, setList] = useState<PostRecord[]>([]);
   const [detail, setDetail] = useState<PostRecord | null>(null);
@@ -139,63 +141,89 @@ export function WartaPublicPage() {
 
         {loading ? (
           <p className="text-[15px] text-slate-500">Memuat arsip warta...</p>
-        ) : list.length === 0 ? (
-          <div className="surface-card p-8 text-center text-[15px] text-slate-600">
-            Belum ada Warta Jemaat yang diterbitkan.
-          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {list.map((item) => {
-              const pdfUrl = (item.meta?.warta_pdf_url as string) || '';
-              const wartaDate = (item.meta?.warta_date as string) || '';
-              return (
-                <div
-                  key={item.id}
-                  className="surface-card p-6 flex flex-col justify-between hover:border-[#d97706] transition-colors min-w-0"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-xs text-slate-500 mb-2 font-mono-num">
-                      <FileText className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
-                      <span>
-                        {wartaDate ||
-                          new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
-                            new Date(item.published_at || item.created_at)
-                          )}
-                      </span>
-                    </div>
-                    <Link
-                      to={`/warta/${item.slug}`}
-                      className="font-display text-xl font-bold text-[#0f172a] hover:text-[#0f294a] hover:underline block mb-2 break-words"
-                    >
-                      {item.title}
-                    </Link>
-                    <p className="text-[15px] text-slate-600 line-clamp-3 mb-4 break-words">
-                      {item.excerpt}
-                    </p>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-sm font-semibold">
-                    <Link
-                      to={`/warta/${item.slug}`}
-                      className="btn-navy inline-flex items-center justify-center px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-md"
-                      style={{ backgroundColor: primaryColor, borderColor: primaryColor }}
-                    >
-                      Baca Online
-                    </Link>
-                    {pdfUrl && (
-                      <a
-                        href={pdfUrl}
-                        className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] hover:underline"
-                        style={{ color: accentColor }}
-                      >
-                        <Download className="w-4 h-4 shrink-0" />
-                        <span>Unduh PDF</span>
-                      </a>
-                    )}
-                  </div>
+          <div
+            className={
+              sidebarWidgets.length > 0
+                ? 'grid grid-cols-1 lg:grid-cols-12 gap-8 items-start'
+                : undefined
+            }
+          >
+            <div className={sidebarWidgets.length > 0 ? 'lg:col-span-8 min-w-0' : undefined}>
+              {list.length === 0 ? (
+                <div className="surface-card p-8 text-center text-[15px] text-slate-600">
+                  Belum ada Warta Jemaat yang diterbitkan.
                 </div>
-              );
-            })}
+              ) : (
+                <div
+                  className={
+                    sidebarWidgets.length > 0
+                      ? 'grid grid-cols-1 md:grid-cols-2 gap-5'
+                      : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'
+                  }
+                >
+                  {list.map((item) => {
+                    const pdfUrl = (item.meta?.warta_pdf_url as string) || '';
+                    const wartaDate = (item.meta?.warta_date as string) || '';
+                    return (
+                      <div
+                        key={item.id}
+                        className="surface-card p-6 flex flex-col justify-between hover:border-[#d97706] transition-colors min-w-0"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 text-xs text-slate-500 mb-2 font-mono-num">
+                            <FileText className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
+                            <span>
+                              {wartaDate ||
+                                new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
+                                  new Date(item.published_at || item.created_at)
+                                )}
+                            </span>
+                          </div>
+                          <Link
+                            to={`/warta/${item.slug}`}
+                            className="font-display text-xl font-bold text-[#0f172a] hover:text-[#0f294a] hover:underline block mb-2 break-words"
+                          >
+                            {item.title}
+                          </Link>
+                          <p className="text-[15px] text-slate-600 line-clamp-3 mb-4 break-words">
+                            {item.excerpt}
+                          </p>
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-sm font-semibold">
+                          <Link
+                            to={`/warta/${item.slug}`}
+                            className="btn-navy inline-flex items-center justify-center px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-md"
+                            style={{ backgroundColor: primaryColor, borderColor: primaryColor }}
+                          >
+                            Baca Online
+                          </Link>
+                          {pdfUrl && (
+                            <a
+                              href={pdfUrl}
+                              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] hover:underline"
+                              style={{ color: accentColor }}
+                            >
+                              <Download className="w-4 h-4 shrink-0" />
+                              <span>Unduh PDF</span>
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {sidebarWidgets.length > 0 && (
+              <aside className="lg:col-span-4 space-y-6 min-w-0">
+                {sidebarWidgets.map((w) => (
+                  <PublicWidgetCard key={w.id} widget={w} options={options} />
+                ))}
+              </aside>
+            )}
           </div>
         )}
       </div>

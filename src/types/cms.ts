@@ -241,7 +241,7 @@ export type WidgetArea = 'footer_1' | 'footer_2' | 'sidebar';
 export interface WidgetRecord {
   id: string;
   area: WidgetArea;
-  widget_type: 'text' | 'schedule' | 'recent_posts' | 'contact';
+  widget_type: 'text' | 'schedule' | 'seasonal_schedule' | 'recent_posts' | 'contact';
   title: string;
   config: Record<string, unknown>;
   sort_order: number;
@@ -256,6 +256,7 @@ export type HomepageSectionId =
   | 'announcements'
   | 'jemaat_stats'
   | 'schedule'
+  | 'seasonal_schedule'
   | 'warta'
   | 'news'
   | 'wijk'

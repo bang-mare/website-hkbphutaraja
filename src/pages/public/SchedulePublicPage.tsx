@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Calendar, Clock, Home, MapPin, User } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronUp, Clock, Home, MapPin, Search, User } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import {
@@ -9,17 +9,89 @@ import {
 } from '../../lib/publicData';
 import type { IbadahMinggu, PhdLingkungan } from '../../types/cms';
 
-function formatSeasonalDate(dateStr: string): string {
-  if (!dateStr) return '-';
+const BULAN_SINGKAT = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MEI',
+  'JUN',
+  'JUL',
+  'AGU',
+  'SEP',
+  'OKT',
+  'NOV',
+  'DES',
+];
+
+function parseDateParts(dateStr: string): {
+  dayNum: string;
+  monthShort: string;
+  weekday: string;
+  year: string;
+  fullLabel: string;
+} {
+  if (!dateStr) {
+    return { dayNum: '--', monthShort: '---', weekday: '-', year: '', fullLabel: '-' };
+  }
   const parsed = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return dateStr;
-  return new Intl.DateTimeFormat('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(parsed);
+  if (Number.isNaN(parsed.getTime())) {
+    return { dayNum: '--', monthShort: '---', weekday: dateStr, year: '', fullLabel: dateStr };
+  }
+  return {
+    dayNum: String(parsed.getDate()).padStart(2, '0'),
+    monthShort: BULAN_SINGKAT[parsed.getMonth()] || '---',
+    weekday: new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(parsed),
+    year: String(parsed.getFullYear()),
+    fullLabel: new Intl.DateTimeFormat('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(parsed),
+  };
 }
+
+function parseHexRgb(hex: string): [number, number, number] | null {
+  const clean = String(hex || '').trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    return [
+      parseInt(clean[0] + clean[0], 16),
+      parseInt(clean[1] + clean[1], 16),
+      parseInt(clean[2] + clean[2], 16),
+    ];
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16),
+    ];
+  }
+  return null;
+}
+
+function mixHex(hexA: string, hexB: string, ratioB: number): string {
+  const a = parseHexRgb(hexA) || [15, 41, 74];
+  const b = parseHexRgb(hexB) || [217, 119, 6];
+  const t = Math.max(0, Math.min(1, ratioB));
+  const r = Math.round(a[0] * (1 - t) + b[0] * t);
+  const g = Math.round(a[1] * (1 - t) + b[1] * t);
+  const bl = Math.round(a[2] * (1 - t) + b[2] * t);
+  return `#${[r, g, bl].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function getRelativeLuminance(hex: string): number {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return 0.1;
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+const COMPACT_ROW_LIMIT = 6;
 
 export function SchedulePublicPage() {
   const { options, wijkList } = usePublicSite();
@@ -33,6 +105,8 @@ export function SchedulePublicPage() {
   const [phdList, setPhdList] = useState<PhdLingkungan[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedSeasonId, setSelectedSeasonId] = useState<string>('all');
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [groupFilters, setGroupFilters] = useState<Record<string, string>>({});
 
   const activeSeasonalGroups = useMemo(
     () => normalizeSeasonalSchedules(options.seasonal_schedules).filter((g) => g.is_active),
@@ -54,30 +128,59 @@ export function SchedulePublicPage() {
     );
   }, []);
 
-  const primaryColor = options.theme_primary_color || '#0f294a';
-  const accentColor = options.theme_accent_color || '#d97706';
+  const todayWibStr = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+    } catch {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }, []);
+
+  const rawPrimary = options.theme_primary_color || '#0f294a';
+  const rawAccent = options.theme_accent_color || '#d97706';
+  const primaryColor = parseHexRgb(rawPrimary) ? rawPrimary : '#0f294a';
+  const accentColor = parseHexRgb(rawAccent) ? rawAccent : '#d97706';
+
+  // Turunan warna tema untuk tabel modern berwarna & kontras tinggi
+  const isPrimaryDark = getRelativeLuminance(primaryColor) < 0.36;
+  const headerDarkBg = isPrimaryDark
+    ? mixHex(primaryColor, '#050d1a', 0.35)
+    : mixHex('#0f294a', primaryColor, 0.2);
+  const tableHeadBg = isPrimaryDark ? primaryColor : '#0f294a';
+  const headerGoldTint = mixHex(accentColor, '#fde68a', 0.45);
+  const rowZebraTint = mixHex(primaryColor, '#ffffff', 0.97);
+  const rowHighlightTint = mixHex(accentColor, '#ffffff', 0.92);
+  const dateTileTintBg = mixHex(primaryColor, '#ffffff', 0.90);
+  const dateTileTintBorder = mixHex(primaryColor, '#ffffff', 0.74);
+
+  const nextIbadahId = useMemo(() => {
+    const upcoming = ibadahList
+      .filter((i) => i.service_date >= todayWibStr)
+      .sort((a, b) => a.service_date.localeCompare(b.service_date));
+    return upcoming[0]?.id || null;
+  }, [ibadahList, todayWibStr]);
 
   return (
     <div className="bg-[#f8fafc]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-10 sm:space-y-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8 sm:space-y-10">
         <header>
           <p
-            className="text-xs uppercase tracking-[0.12em] font-semibold mb-2"
+            className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
             style={{ color: accentColor }}
           >
             Pelayanan Kebaktian
           </p>
-          <h1 className="heading-page font-display font-bold text-[#0f172a] mb-3 [text-wrap:balance]">
+          <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2 [text-wrap:balance]">
             Jadwal Ibadah &amp; Kegiatan Gereja
           </h1>
-          <p className="text-[15px] sm:text-base text-slate-600 max-w-2xl leading-relaxed">
-            Informasi lengkap jam kebaktian Minggu beserta petugas pelayan ibadah, agenda kegiatan musiman huria, serta jadwal tuan rumah Partangiangan (PHD) di enam lingkungan (Wijk).
+          <p className="text-[15px] text-slate-600 max-w-2xl leading-relaxed">
+            Informasi jam kebaktian Minggu beserta pelayan ibadah, agenda kegiatan musiman huria, serta jadwal tuan rumah Partangiangan (PHD) enam lingkungan.
           </p>
         </header>
 
         {/* Kegiatan Musiman (Natal, Paskah, Pesta Huria, dll.) */}
         {activeSeasonalGroups.length > 0 && (
-          <section id="kegiatan-musiman" className="space-y-5 scroll-mt-24">
+          <section id="kegiatan-musiman" className="space-y-4 scroll-mt-24">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
               <div>
                 <p
@@ -122,135 +225,443 @@ export function SchedulePublicPage() {
               )}
             </div>
 
-            <div className="space-y-6">
-              {visibleSeasonalGroups.map((group) => (
-                <div key={group.id} className="surface-card overflow-hidden">
-                  <div className="p-5 sm:p-6 border-b border-slate-200 bg-white">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-1.5">
-                      {group.season_label && (
-                        <>
-                          <span className="font-semibold" style={{ color: accentColor }}>
-                            {group.season_label}
-                          </span>
-                          <span aria-hidden="true">&middot;</span>
-                        </>
-                      )}
-                      <span className="font-mono-num">
-                        {group.items.length} rangkaian kegiatan
-                      </span>
-                    </div>
-                    <h3 className="font-display text-xl sm:text-2xl font-bold text-[#0f172a]">
-                      {group.title}
-                    </h3>
-                    {group.description && (
-                      <p className="text-[15px] text-slate-600 mt-1.5 max-w-3xl leading-relaxed">
-                        {group.description}
-                      </p>
-                    )}
-                  </div>
+            <div className="space-y-5">
+              {visibleSeasonalGroups.map((group) => {
+                const query = (groupFilters[group.id] || '').trim().toLowerCase();
+                const isExpanded = Boolean(expandedGroups[group.id]);
 
-                  {group.items.length === 0 ? (
-                    <div className="p-6 text-[15px] text-slate-600">
-                      Daftar rincian acara untuk agenda ini akan segera diperbarui oleh majelis gereja.
-                    </div>
-                  ) : (
-                    <>
-                      {/* Kartu Ponsel (< 768px) */}
-                      <div className="divide-y divide-slate-200 md:hidden">
-                        {group.items.map((item) => (
-                          <article key={item.id} className="p-4 space-y-2 bg-white">
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-num">
-                              <span className="font-semibold text-[#0f172a]">
-                                {formatSeasonalDate(item.date)}
+                const filteredItems = query
+                  ? group.items.filter((it) =>
+                      [it.event_name, it.location, it.leader_or_pic, it.notes]
+                        .filter((field): field is string => Boolean(field))
+                        .some((field) => field.toLowerCase().includes(query))
+                    )
+                  : group.items;
+
+                const upcomingOnly = filteredItems.filter(
+                  (it) => !it.date || it.date >= todayWibStr
+                );
+                const nextEventId = upcomingOnly[0]?.id || null;
+
+                // Secara default tampilkan ringkas (6 baris mulai agenda terdekat) agar halaman tidak terlalu panjang
+                const hasMoreThanCompact = filteredItems.length > COMPACT_ROW_LIMIT;
+                const displayedItems =
+                  isExpanded || query || !hasMoreThanCompact
+                    ? filteredItems
+                    : upcomingOnly.length > 0
+                    ? upcomingOnly.slice(0, COMPACT_ROW_LIMIT)
+                    : filteredItems.slice(0, COMPACT_ROW_LIMIT);
+
+                return (
+                  <div
+                    key={group.id}
+                    className="rounded-xl overflow-hidden border bg-white shadow-xs"
+                    style={{ borderColor: dateTileTintBorder }}
+                  >
+                    {/* Header Kartu Berwarna Tema */}
+                    <div
+                      className="px-4 py-4 sm:px-5 sm:py-4 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                      style={{
+                        background: `linear-gradient(125deg, ${headerDarkBg} 0%, ${tableHeadBg} 72%, ${mixHex(
+                          tableHeadBg,
+                          accentColor,
+                          0.18
+                        )} 100%)`,
+                      }}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs mb-1">
+                          {group.season_label && (
+                            <>
+                              <span
+                                className="font-semibold tracking-[0.04em]"
+                                style={{ color: headerGoldTint }}
+                              >
+                                {group.season_label}
                               </span>
-                              <span className="font-semibold" style={{ color: accentColor }}>
-                                {item.start_time.slice(0, 5)}
-                                {item.end_time ? `–${item.end_time.slice(0, 5)}` : ''} WIB
+                              <span aria-hidden="true" className="text-white/40">
+                                &middot;
                               </span>
-                            </div>
-                            <h4 className="font-display text-lg font-bold text-[#0f172a]">
-                              {item.event_name}
-                            </h4>
-                            <div className="text-sm text-slate-600 space-y-1">
-                              {item.location && (
-                                <p className="flex items-start gap-1.5">
-                                  <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                                  <span>{item.location}</span>
-                                </p>
-                              )}
-                              {item.leader_or_pic && (
-                                <p className="flex items-start gap-1.5">
-                                  <User className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                                  <span>Pelayan / Panitia: {item.leader_or_pic}</span>
-                                </p>
-                              )}
-                              {item.notes && (
-                                <p className="text-slate-600 pt-1">{item.notes}</p>
-                              )}
-                            </div>
-                          </article>
-                        ))}
+                            </>
+                          )}
+                          <span className="font-mono-num text-white/80">
+                            {group.items.length} rangkaian kegiatan
+                          </span>
+                        </div>
+                        <h3 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
+                          {group.title}
+                        </h3>
+                        {group.description && (
+                          <p className="text-[13.5px] text-white/80 mt-1 max-w-3xl leading-snug line-clamp-2">
+                            {group.description}
+                          </p>
+                        )}
                       </div>
 
-                      {/* Tabel Desktop (>= 768px) */}
-                      <div className="hidden md:block overflow-x-auto">
-                        <table className="w-full border-collapse text-[15px]">
-                          <thead>
-                            <tr className="border-b border-[#e2e8f0] bg-slate-50 text-left text-slate-700">
-                              <th className="p-3.5 font-semibold">Tanggal &amp; Jam</th>
-                              <th className="p-3.5 font-semibold">Nama Kegiatan</th>
-                              <th className="p-3.5 font-semibold">Tempat / Lokasi</th>
-                              <th className="p-3.5 font-semibold">Pelayan / Panitia</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 bg-white">
-                            {group.items.map((item) => (
-                              <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                                <td className="p-3.5 font-mono-num whitespace-nowrap align-top">
-                                  <p className="font-semibold text-[#0f172a]">
-                                    {formatSeasonalDate(item.date)}
+                      {group.items.length > COMPACT_ROW_LIMIT && (
+                        <div className="flex items-center gap-2 shrink-0 w-full lg:w-auto">
+                          <div className="relative flex-1 lg:w-56">
+                            <Search
+                              className="w-3.5 h-3.5 text-white/65 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                              aria-hidden="true"
+                            />
+                            <input
+                              type="search"
+                              value={groupFilters[group.id] || ''}
+                              onChange={(e) =>
+                                setGroupFilters((prev) => ({
+                                  ...prev,
+                                  [group.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="Cari kegiatan / lokasi..."
+                              aria-label={`Cari kegiatan pada ${group.title}`}
+                              className="w-full min-h-[38px] pl-8 pr-3 py-1.5 rounded-lg text-xs text-white placeholder:text-white/60 bg-white/12 border border-white/25 focus:outline-none focus:bg-white/18"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {group.items.length === 0 ? (
+                      <div className="p-5 text-[15px] text-slate-600">
+                        Daftar rincian acara untuk agenda ini akan segera diperbarui oleh majelis gereja.
+                      </div>
+                    ) : displayedItems.length === 0 ? (
+                      <div className="p-5 text-sm text-slate-600 flex items-center justify-between gap-3">
+                        <span>Tidak ada kegiatan yang cocok dengan pencarian &ldquo;{groupFilters[group.id]}&rdquo;.</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGroupFilters((prev) => ({ ...prev, [group.id]: '' }))
+                          }
+                          className="text-xs font-semibold hover:underline cursor-pointer shrink-0"
+                          style={{ color: primaryColor }}
+                        >
+                          Reset pencarian
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Tampilan Ponsel Padat (< 768px) */}
+                        <div
+                          className={`divide-y divide-slate-100 md:hidden ${
+                            isExpanded ? 'max-h-[460px] overflow-y-auto' : ''
+                          }`}
+                        >
+                          {displayedItems.map((item, idx) => {
+                            const dp = parseDateParts(item.date);
+                            const isPast = Boolean(item.date && item.date < todayWibStr);
+                            const isNext = item.id === nextEventId;
+                            return (
+                              <article
+                                key={item.id}
+                                className="px-3.5 py-2.5 flex items-start gap-3 transition-colors"
+                                style={{
+                                  backgroundColor: isNext
+                                    ? rowHighlightTint
+                                    : idx % 2 === 1
+                                    ? rowZebraTint
+                                    : '#ffffff',
+                                  opacity: isPast ? 0.72 : 1,
+                                }}
+                              >
+                                <div
+                                  className="w-11 h-11 rounded-lg flex flex-col items-center justify-center shrink-0 border"
+                                  style={
+                                    isNext
+                                      ? {
+                                          backgroundColor: accentColor,
+                                          borderColor: accentColor,
+                                          color: '#ffffff',
+                                        }
+                                      : isPast
+                                      ? {
+                                          backgroundColor: '#f1f5f9',
+                                          borderColor: '#cbd5e1',
+                                          color: '#64748b',
+                                        }
+                                      : {
+                                          backgroundColor: dateTileTintBg,
+                                          borderColor: dateTileTintBorder,
+                                          color: primaryColor,
+                                        }
+                                  }
+                                >
+                                  <span className="font-mono-num text-sm font-bold leading-none">
+                                    {dp.dayNum}
+                                  </span>
+                                  <span className="text-[9.5px] font-bold tracking-[0.06em] mt-0.5 leading-none">
+                                    {dp.monthShort}
+                                  </span>
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-mono-num">
+                                    <span className="font-semibold text-slate-700 capitalize">
+                                      {dp.weekday}
+                                    </span>
+                                    <span aria-hidden="true" className="text-slate-400">
+                                      &middot;
+                                    </span>
+                                    <span
+                                      className="font-bold"
+                                      style={{ color: accentColor }}
+                                    >
+                                      {item.start_time.slice(0, 5)}
+                                      {item.end_time ? `–${item.end_time.slice(0, 5)}` : ''} WIB
+                                    </span>
+                                    {isNext && (
+                                      <>
+                                        <span aria-hidden="true" className="text-slate-400">
+                                          &middot;
+                                        </span>
+                                        <span
+                                          className="font-sans font-bold"
+                                          style={{ color: accentColor }}
+                                        >
+                                          Terdekat
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
+                                  <h4 className="font-semibold text-[14.5px] text-[#0f172a] leading-snug mt-0.5">
+                                    {item.event_name}
+                                  </h4>
+                                  <p className="text-xs text-slate-600 mt-0.5 truncate">
+                                    {[item.location, item.leader_or_pic].filter(Boolean).join(' · ')}
                                   </p>
-                                  <p className="text-xs font-semibold mt-0.5" style={{ color: accentColor }}>
-                                    {item.start_time.slice(0, 5)}
-                                    {item.end_time ? `–${item.end_time.slice(0, 5)}` : ''} WIB
-                                  </p>
-                                </td>
-                                <td className="p-3.5 align-top">
-                                  <p className="font-semibold text-[#0f172a]">{item.event_name}</p>
                                   {item.notes && (
-                                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
                                       {item.notes}
                                     </p>
                                   )}
-                                </td>
-                                <td className="p-3.5 text-slate-700 align-top">
-                                  {item.location || '-'}
-                                </td>
-                                <td className="p-3.5 text-slate-700 align-top">
-                                  {item.leader_or_pic || '-'}
-                                </td>
+                                </div>
+                              </article>
+                            );
+                          })}
+                        </div>
+
+                        {/* Tabel Modern Berwarna Desktop (>= 768px) */}
+                        <div
+                          className={`hidden md:block overflow-x-auto ${
+                            isExpanded ? 'max-h-[440px] overflow-y-auto' : ''
+                          }`}
+                        >
+                          <table className="w-full border-collapse text-[14px]">
+                            <thead className={isExpanded ? 'sticky top-0 z-10' : undefined}>
+                              <tr
+                                className="text-left text-white border-b-2"
+                                style={{
+                                  backgroundColor: tableHeadBg,
+                                  borderBottomColor: accentColor,
+                                }}
+                              >
+                                <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold whitespace-nowrap">
+                                  Tanggal &amp; Jam
+                                </th>
+                                <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold">
+                                  Nama Kegiatan
+                                </th>
+                                <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold whitespace-nowrap">
+                                  Tempat / Lokasi
+                                </th>
+                                <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold">
+                                  Pelayan / Panitia
+                                </th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </>
-                  )}
-                </div>
-              ))}
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {displayedItems.map((item, idx) => {
+                                const dp = parseDateParts(item.date);
+                                const isPast = Boolean(item.date && item.date < todayWibStr);
+                                const isNext = item.id === nextEventId;
+                                return (
+                                  <tr
+                                    key={item.id}
+                                    className="transition-colors hover:bg-amber-50/45"
+                                    style={{
+                                      backgroundColor: isNext
+                                        ? rowHighlightTint
+                                        : idx % 2 === 1
+                                        ? rowZebraTint
+                                        : '#ffffff',
+                                      opacity: isPast ? 0.72 : 1,
+                                    }}
+                                  >
+                                    <td className="py-2.5 px-3.5 whitespace-nowrap align-middle">
+                                      <div className="flex items-center gap-2.5">
+                                        <div
+                                          className="w-10 h-10 rounded-lg flex flex-col items-center justify-center shrink-0 border"
+                                          style={
+                                            isNext
+                                              ? {
+                                                  backgroundColor: accentColor,
+                                                  borderColor: accentColor,
+                                                  color: '#ffffff',
+                                                }
+                                              : isPast
+                                              ? {
+                                                  backgroundColor: '#f1f5f9',
+                                                  borderColor: '#cbd5e1',
+                                                  color: '#64748b',
+                                                }
+                                              : {
+                                                  backgroundColor: dateTileTintBg,
+                                                  borderColor: dateTileTintBorder,
+                                                  color: primaryColor,
+                                                }
+                                          }
+                                        >
+                                          <span className="font-mono-num text-[13px] font-bold leading-none">
+                                            {dp.dayNum}
+                                          </span>
+                                          <span className="text-[9px] font-bold tracking-[0.05em] mt-0.5 leading-none">
+                                            {dp.monthShort}
+                                          </span>
+                                        </div>
+                                        <div className="font-mono-num leading-tight">
+                                          <div className="text-[13px] font-semibold text-[#0f172a] capitalize">
+                                            {dp.weekday}
+                                            {dp.year ? (
+                                              <span className="text-slate-500 font-normal">
+                                                {' '}
+                                                &middot; {dp.year}
+                                              </span>
+                                            ) : null}
+                                          </div>
+                                          <div className="flex items-center gap-1.5 text-xs mt-0.5">
+                                            <span
+                                              className="font-bold"
+                                              style={{ color: accentColor }}
+                                            >
+                                              {item.start_time.slice(0, 5)}
+                                              {item.end_time
+                                                ? `–${item.end_time.slice(0, 5)}`
+                                                : ''}{' '}
+                                              WIB
+                                            </span>
+                                            {isNext && (
+                                              <span
+                                                className="font-sans font-bold"
+                                                style={{ color: accentColor }}
+                                              >
+                                                &middot; Terdekat
+                                              </span>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </td>
+                                    <td className="py-2.5 px-3.5 align-middle">
+                                      <p className="font-semibold text-[#0f172a] leading-snug">
+                                        {item.event_name}
+                                      </p>
+                                      {item.notes && (
+                                        <p className="text-xs text-slate-600 mt-0.5 leading-snug">
+                                          {item.notes}
+                                        </p>
+                                      )}
+                                    </td>
+                                    <td className="py-2.5 px-3.5 align-middle text-[13.5px] text-slate-700">
+                                      <span className="inline-flex items-center gap-1.5">
+                                        <MapPin
+                                          className="w-3.5 h-3.5 shrink-0"
+                                          style={{ color: primaryColor }}
+                                          aria-hidden="true"
+                                        />
+                                        <span>{item.location || '-'}</span>
+                                      </span>
+                                    </td>
+                                    <td className="py-2.5 px-3.5 align-middle text-[13.5px] text-slate-700">
+                                      {item.leader_or_pic || '-'}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {/* Footer Kontrol Ringkas / Perluas */}
+                        {(hasMoreThanCompact || isExpanded) && !query && (
+                          <div
+                            className="px-4 py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs"
+                            style={{ backgroundColor: rowZebraTint }}
+                          >
+                            <span className="text-slate-600">
+                              Menampilkan{' '}
+                              <strong className="font-mono-num text-[#0f172a]">
+                                {displayedItems.length}
+                              </strong>{' '}
+                              dari{' '}
+                              <strong className="font-mono-num text-[#0f172a]">
+                                {group.items.length}
+                              </strong>{' '}
+                              kegiatan
+                              {!isExpanded && upcomingOnly.length > 0
+                                ? ' (mulai agenda terdekat)'
+                                : ''}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedGroups((prev) => ({
+                                  ...prev,
+                                  [group.id]: !isExpanded,
+                                }))
+                              }
+                              className="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-0 px-3 py-1 rounded-md font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
+                              style={{ backgroundColor: primaryColor }}
+                            >
+                              {isExpanded ? (
+                                <>
+                                  <span>Ringkas (6 baris)</span>
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                </>
+                              ) : (
+                                <>
+                                  <span>Lihat semua {group.items.length} kegiatan</span>
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
         )}
 
         {/* Ibadah Minggu */}
         <section className="space-y-4">
-          <h2 className="heading-section font-display font-bold text-[#0f172a]">
-            Jadwal Ibadah Minggu
-          </h2>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <p
+                className="text-xs uppercase tracking-[0.12em] font-semibold mb-1"
+                style={{ color: accentColor }}
+              >
+                Kebaktian Rutin Mingguan
+              </p>
+              <h2 className="heading-section font-display font-bold text-[#0f172a]">
+                Jadwal Ibadah Minggu
+              </h2>
+            </div>
+            {ibadahList.length > 0 && (
+              <span className="text-xs font-mono-num text-slate-600">
+                {ibadahList.length} jadwal tercatat
+              </span>
+            )}
+          </div>
+
           {loading ? (
             <p className="text-[15px] text-slate-500">Memuat jadwal ibadah...</p>
           ) : ibadahList.length === 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="surface-card p-5">
                 <div
                   className="flex items-center gap-2 text-xs font-semibold mb-1.5 font-mono-num"
@@ -283,106 +694,205 @@ export function SchedulePublicPage() {
               </div>
             </div>
           ) : (
-            <>
-              {/* Tampilan Kartu Bertumpuk untuk Ponsel (< 768px) */}
-              <div className="grid grid-cols-1 gap-4 md:hidden">
-                {ibadahList.map((row) => (
-                  <article key={row.id} className="surface-card p-4 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
-                      <span className="font-mono-num text-sm font-semibold text-[#0f172a]">
-                        {new Intl.DateTimeFormat('id-ID', {
-                          dateStyle: 'medium',
-                        }).format(new Date(row.service_date))}
-                      </span>
-                      <span
-                        className="font-mono-num text-xs font-bold px-2 py-0.5 rounded bg-amber-50"
-                        style={{ color: accentColor }}
+            <div
+              className="rounded-xl overflow-hidden border bg-white shadow-xs"
+              style={{ borderColor: dateTileTintBorder }}
+            >
+              {/* Tampilan Kartu Padat untuk Ponsel (< 768px) */}
+              <div className="divide-y divide-slate-100 md:hidden">
+                {ibadahList.map((row, idx) => {
+                  const dp = parseDateParts(row.service_date);
+                  const isNext = row.id === nextIbadahId;
+                  return (
+                    <article
+                      key={row.id}
+                      className="px-3.5 py-2.5 flex items-start gap-3"
+                      style={{
+                        backgroundColor: isNext
+                          ? rowHighlightTint
+                          : idx % 2 === 1
+                          ? rowZebraTint
+                          : '#ffffff',
+                      }}
+                    >
+                      <div
+                        className="w-11 h-11 rounded-lg flex flex-col items-center justify-center shrink-0 border"
+                        style={
+                          isNext
+                            ? {
+                                backgroundColor: accentColor,
+                                borderColor: accentColor,
+                                color: '#ffffff',
+                              }
+                            : {
+                                backgroundColor: dateTileTintBg,
+                                borderColor: dateTileTintBorder,
+                                color: primaryColor,
+                              }
+                        }
                       >
-                        {row.service_time.slice(0, 5)} WIB
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="font-display text-lg font-bold text-[#0f172a]">
-                        {row.title}
-                      </h3>
-                      {row.liturgical_week && (
-                        <p className="text-xs text-slate-500 mt-0.5">{row.liturgical_week}</p>
-                      )}
-                    </div>
-                    {(row.preacher || row.liturgist) && (
-                      <div className="text-[15px] text-slate-700 space-y-0.5">
-                        {row.preacher && <p>Khotbah: {row.preacher}</p>}
-                        {row.liturgist && (
-                          <p className="text-sm text-slate-500">Agenda: {row.liturgist}</p>
+                        <span className="font-mono-num text-sm font-bold leading-none">
+                          {dp.dayNum}
+                        </span>
+                        <span className="text-[9.5px] font-bold tracking-[0.06em] mt-0.5 leading-none">
+                          {dp.monthShort}
+                        </span>
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-mono-num">
+                          <span className="font-semibold text-slate-700 capitalize">
+                            {dp.weekday}
+                          </span>
+                          <span aria-hidden="true" className="text-slate-400">
+                            &middot;
+                          </span>
+                          <span className="font-bold" style={{ color: accentColor }}>
+                            {row.service_time.slice(0, 5)} WIB
+                          </span>
+                        </div>
+                        <h3 className="font-semibold text-[15px] text-[#0f172a] leading-snug mt-0.5">
+                          {row.title}
+                        </h3>
+                        {row.liturgical_week && (
+                          <p className="text-xs text-slate-500">{row.liturgical_week}</p>
+                        )}
+                        {(row.preacher || row.bible_reading) && (
+                          <p className="text-xs text-slate-600 mt-1">
+                            {[
+                              row.preacher ? `Khotbah: ${row.preacher}` : '',
+                              row.bible_reading,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
                         )}
                       </div>
-                    )}
-                    {(row.bible_reading || row.theme) && (
-                      <div className="pt-2 border-t border-slate-100 text-sm text-slate-600">
-                        {row.bible_reading && (
-                          <p className="font-semibold text-slate-800">{row.bible_reading}</p>
-                        )}
-                        {row.theme && <p className="mt-0.5">{row.theme}</p>}
-                      </div>
-                    )}
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
 
-              {/* Tampilan Tabel untuk Tablet & Desktop (>= 768px) */}
-              <div className="hidden md:block surface-card overflow-x-auto">
-                <table className="w-full border-collapse text-[15px]">
+              {/* Tabel Modern Berwarna untuk Tablet & Desktop (>= 768px) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full border-collapse text-[14px]">
                   <thead>
-                    <tr className="border-b border-[#e2e8f0] bg-slate-50 text-left text-slate-700">
-                      <th className="p-3.5 font-semibold">Tanggal &amp; Jam</th>
-                      <th className="p-3.5 font-semibold">Kebaktian &amp; Minggu Liturgi</th>
-                      <th className="p-3.5 font-semibold">Pengkhotbah &amp; Liturgis</th>
-                      <th className="p-3.5 font-semibold">Nats / Tema</th>
+                    <tr
+                      className="text-left text-white border-b-2"
+                      style={{
+                        backgroundColor: tableHeadBg,
+                        borderBottomColor: accentColor,
+                      }}
+                    >
+                      <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold whitespace-nowrap">
+                        Tanggal &amp; Jam
+                      </th>
+                      <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold">
+                        Kebaktian &amp; Minggu Liturgi
+                      </th>
+                      <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold">
+                        Pengkhotbah &amp; Liturgis
+                      </th>
+                      <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold">
+                        Nats / Tema
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {ibadahList.map((row) => (
-                      <tr key={row.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="p-3.5 font-mono-num whitespace-nowrap">
-                          <p className="font-semibold text-[#0f172a]">
-                            {new Intl.DateTimeFormat('id-ID', {
-                              dateStyle: 'medium',
-                            }).format(new Date(row.service_date))}
-                          </p>
-                          <p className="text-xs font-semibold" style={{ color: accentColor }}>
-                            {row.service_time.slice(0, 5)} WIB
-                          </p>
-                        </td>
-                        <td className="p-3.5">
-                          <p className="font-semibold text-[#0f172a]">{row.title}</p>
-                          {row.liturgical_week && (
-                            <p className="text-xs text-slate-500">{row.liturgical_week}</p>
-                          )}
-                        </td>
-                        <td className="p-3.5 text-slate-700">
-                          {row.preacher && <p>Khotbah: {row.preacher}</p>}
-                          {row.liturgist && (
-                            <p className="text-xs text-slate-500">Agenda: {row.liturgist}</p>
-                          )}
-                        </td>
-                        <td className="p-3.5 text-slate-600">
-                          {row.bible_reading && (
-                            <p className="font-medium text-slate-800">{row.bible_reading}</p>
-                          )}
-                          {row.theme && <p className="text-xs">{row.theme}</p>}
-                        </td>
-                      </tr>
-                    ))}
+                    {ibadahList.map((row, idx) => {
+                      const dp = parseDateParts(row.service_date);
+                      const isNext = row.id === nextIbadahId;
+                      return (
+                        <tr
+                          key={row.id}
+                          className="transition-colors hover:bg-amber-50/45"
+                          style={{
+                            backgroundColor: isNext
+                              ? rowHighlightTint
+                              : idx % 2 === 1
+                              ? rowZebraTint
+                              : '#ffffff',
+                          }}
+                        >
+                          <td className="py-2.5 px-3.5 whitespace-nowrap align-middle">
+                            <div className="flex items-center gap-2.5">
+                              <div
+                                className="w-10 h-10 rounded-lg flex flex-col items-center justify-center shrink-0 border"
+                                style={
+                                  isNext
+                                    ? {
+                                        backgroundColor: accentColor,
+                                        borderColor: accentColor,
+                                        color: '#ffffff',
+                                      }
+                                    : {
+                                        backgroundColor: dateTileTintBg,
+                                        borderColor: dateTileTintBorder,
+                                        color: primaryColor,
+                                      }
+                                }
+                              >
+                                <span className="font-mono-num text-[13px] font-bold leading-none">
+                                  {dp.dayNum}
+                                </span>
+                                <span className="text-[9px] font-bold tracking-[0.05em] mt-0.5 leading-none">
+                                  {dp.monthShort}
+                                </span>
+                              </div>
+                              <div className="font-mono-num leading-tight">
+                                <div className="text-[13px] font-semibold text-[#0f172a] capitalize">
+                                  {dp.weekday}
+                                  {dp.year ? (
+                                    <span className="text-slate-500 font-normal">
+                                      {' '}
+                                      &middot; {dp.year}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <div className="text-xs font-bold mt-0.5" style={{ color: accentColor }}>
+                                  {row.service_time.slice(0, 5)} WIB
+                                  {isNext ? ' · Terdekat' : ''}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3.5 align-middle">
+                            <p className="font-semibold text-[#0f172a]">{row.title}</p>
+                            {row.liturgical_week && (
+                              <p className="text-xs text-slate-500">{row.liturgical_week}</p>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3.5 align-middle text-[13.5px] text-slate-700">
+                            {row.preacher && <p>Khotbah: {row.preacher}</p>}
+                            {row.liturgist && (
+                              <p className="text-xs text-slate-500">Agenda: {row.liturgist}</p>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3.5 align-middle text-[13.5px] text-slate-600">
+                            {row.bible_reading && (
+                              <p className="font-medium text-slate-800">{row.bible_reading}</p>
+                            )}
+                            {row.theme && <p className="text-xs">{row.theme}</p>}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
-            </>
+            </div>
           )}
         </section>
 
         {/* PHD 6 Lingkungan */}
         <section className="space-y-4">
           <div>
+            <p
+              className="text-xs uppercase tracking-[0.12em] font-semibold mb-1"
+              style={{ color: accentColor }}
+            >
+              Partangiangan Lingkungan
+            </p>
             <h2 className="heading-section font-display font-bold text-[#0f172a]">
               Jadwal PHD 6 Lingkungan (Wijk)
             </h2>
@@ -391,14 +901,14 @@ export function SchedulePublicPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {wijkList.map((w) => {
               const phd = phdList.find((p) => p.wijk_id === w.id);
               return (
-                <div key={w.id} className="surface-card p-5 space-y-3 min-w-0">
+                <div key={w.id} className="surface-card p-4 sm:p-5 space-y-2.5 min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3
-                      className="font-display text-xl font-bold"
+                      className="font-display text-lg sm:text-xl font-bold"
                       style={{ color: primaryColor }}
                     >
                       Wijk {w.name}
@@ -414,38 +924,38 @@ export function SchedulePublicPage() {
                   </div>
 
                   {phd ? (
-                    <div className="space-y-2 text-[15px] text-slate-700 pt-3 border-t border-slate-100">
+                    <div className="space-y-1.5 text-[14.5px] text-slate-700 pt-2.5 border-t border-slate-100">
                       <div className="flex items-start gap-2 min-w-0">
-                        <Home className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                        <Home className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                         <div className="min-w-0 break-words">
                           <p className="font-semibold text-[#0f172a]">
                             Tuan Rumah: {phd.host_family || 'Menunggu konfirmasi'}
                           </p>
                           {phd.host_address && (
-                            <p className="text-sm text-slate-500 mt-0.5">{phd.host_address}</p>
+                            <p className="text-xs text-slate-500 mt-0.5">{phd.host_address}</p>
                           )}
                         </div>
                       </div>
                       {phd.next_date && (
-                        <div className="flex items-center gap-2 text-sm text-slate-500 font-mono-num">
+                        <div className="flex items-center gap-2 text-xs text-slate-500 font-mono-num">
                           <Calendar className="w-3.5 h-3.5 shrink-0" />
                           <span>
                             Tanggal:{' '}
                             {new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
-                              new Date(phd.next_date)
+                              new Date(`${phd.next_date}T00:00:00`)
                             )}
                           </span>
                         </div>
                       )}
                       {phd.leader_name && (
-                        <div className="flex items-center gap-2 text-sm text-slate-500">
+                        <div className="flex items-center gap-2 text-xs text-slate-500">
                           <User className="w-3.5 h-3.5 shrink-0" />
                           <span>Pembawa Renungan: {phd.leader_name}</span>
                         </div>
                       )}
                     </div>
                   ) : (
-                    <p className="text-[15px] text-slate-500 pt-3 border-t border-slate-100">
+                    <p className="text-sm text-slate-500 pt-2.5 border-t border-slate-100">
                       Jadwal tuan rumah minggu ini akan segera diperbarui oleh sekretariat huria.
                     </p>
                   )}

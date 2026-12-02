@@ -214,7 +214,7 @@ export function PublicHomePage() {
     });
   }, [ibadahList, activeSeasonalGroups, phdList, todayWibStr]);
 
-  const displayedUpcomingEvents = upcomingChurchEvents.slice(0, 2);
+  const displayedUpcomingEvents = upcomingChurchEvents.slice(0, 1);
   const nextService =
     ibadahList
       .filter((i) => i.service_date >= todayWibStr)

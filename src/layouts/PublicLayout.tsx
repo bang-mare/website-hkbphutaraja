@@ -100,8 +100,52 @@ export function PublicLayout() {
     });
   }, []);
 
-  const primaryColor = options.theme_primary_color || '#0f294a';
-  const accentColor = options.theme_accent_color || '#d97706';
+  const rawPrimary = options.theme_primary_color || '#0f294a';
+  const rawAccent = options.theme_accent_color || '#d97706';
+  const parseHex = (hex: string): [number, number, number] | null => {
+    const clean = String(hex || '').trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+      return [
+        parseInt(clean[0] + clean[0], 16),
+        parseInt(clean[1] + clean[1], 16),
+        parseInt(clean[2] + clean[2], 16),
+      ];
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16),
+      ];
+    }
+    return null;
+  };
+  const mixHex = (hexA: string, hexB: string, ratioB: number): string => {
+    const a = parseHex(hexA) || [15, 41, 74];
+    const b = parseHex(hexB) || [217, 119, 6];
+    const t = Math.max(0, Math.min(1, ratioB));
+    const r = Math.round(a[0] * (1 - t) + b[0] * t);
+    const g = Math.round(a[1] * (1 - t) + b[1] * t);
+    const bl = Math.round(a[2] * (1 - t) + b[2] * t);
+    return `#${[r, g, bl].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  };
+  const primaryColor = parseHex(rawPrimary) ? rawPrimary : '#0f294a';
+  const accentColor = parseHex(rawAccent) ? rawAccent : '#d97706';
+  const primaryLum = (() => {
+    const rgb = parseHex(primaryColor);
+    if (!rgb) return 0.05;
+    const [r, g, b] = rgb.map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  })();
+  const footerBgStart =
+    primaryLum < 0.36
+      ? mixHex(primaryColor, '#040b16', 0.45)
+      : mixHex('#0f294a', primaryColor, 0.2);
+  const footerBgEnd = primaryLum < 0.36 ? primaryColor : '#163864';
+  const footerGoldTint = mixHex(accentColor, '#fde68a', 0.48);
 
   // Pastikan menu Profil (/tentang-kami atau /profil) selalu memiliki 4 anak menu tab bila belum dikustomisasi di DB
   const resolvedHeaderItems = React.useMemo(() => {
@@ -460,53 +504,62 @@ export function PublicLayout() {
           <Outlet />
         </main>
 
-        {/* Footer Responsif: 1 kolom ponsel, 2 kolom tablet, 3 kolom desktop */}
-        <footer className="bg-white border-t border-[#e2e8f0] pt-12 pb-[calc(2rem+env(safe-area-inset-bottom))] mt-14 text-[15px] text-slate-700 font-sans">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 lg:gap-12 pb-10">
-            {/* KOLOM 1: Identitas Gereja */}
-            <div className="space-y-4 md:col-span-2 lg:col-span-1">
-              <div className="flex items-center gap-3.5">
+        {/* Footer Modern Padat Berwarna Tema */}
+        <footer
+          className="mt-10 text-sm text-white/85 font-sans"
+          style={{
+            borderTop: `3px solid ${accentColor}`,
+            background: `linear-gradient(135deg, ${footerBgStart} 0%, ${footerBgEnd} 70%, ${mixHex(
+              footerBgEnd,
+              accentColor,
+              0.14
+            )} 100%)`,
+          }}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7 grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8">
+            {/* KOLOM 1: Identitas & Lokasi Ringkas */}
+            <div className="md:col-span-12 lg:col-span-5 space-y-2.5 min-w-0">
+              <div className="flex items-center gap-3">
                 {options.theme_logo_url && !logoError && (
                   <img
                     src={options.theme_logo_url}
                     alt={`Logo ${options.site_title}`}
                     referrerPolicy="no-referrer"
                     onError={() => setLogoError(true)}
-                    className="w-12 h-12 rounded-md object-contain shrink-0"
+                    className="w-10 h-10 rounded-lg bg-white p-1 object-contain shrink-0"
                   />
                 )}
-                <h2
-                  className="font-display text-lg sm:text-xl font-bold leading-snug"
-                  style={{ color: primaryColor }}
-                >
-                  {options.site_title} &mdash; Distrik VI Dairi
-                </h2>
+                <div className="min-w-0">
+                  <h2 className="font-display text-base sm:text-lg font-bold text-white leading-tight">
+                    {options.site_title} &mdash; Distrik VI Dairi
+                  </h2>
+                  <p
+                    className="text-xs font-medium mt-0.5"
+                    style={{ color: footerGoldTint }}
+                  >
+                    {FOOTER_CONFIG.tagline}
+                  </p>
+                </div>
               </div>
 
-              <p className="text-base font-medium text-slate-800 leading-relaxed">
-                {FOOTER_CONFIG.tagline}
-              </p>
-
-              <p className="text-[15px] text-slate-700 leading-relaxed flex items-start gap-2">
-                <MapPin
-                  className="w-4 h-4 shrink-0 mt-1"
-                  style={{ color: accentColor }}
-                  aria-hidden="true"
-                />
-                <span>{FOOTER_CONFIG.address}</span>
-              </p>
-
-              <div className="pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-1 text-[13.5px] text-white/80">
+                <p className="flex items-start gap-2 min-w-0">
+                  <MapPin
+                    className="w-3.5 h-3.5 shrink-0 mt-1"
+                    style={{ color: footerGoldTint }}
+                    aria-hidden="true"
+                  />
+                  <span className="leading-snug">{FOOTER_CONFIG.address}</span>
+                </p>
                 <a
                   href={FOOTER_CONFIG.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Lihat lokasi HKBP Ressort Hutaraja di Google Maps (buka di tab baru)"
-                  className="inline-flex items-center gap-2 min-h-[44px] lg:min-h-[38px] px-3.5 py-2 text-[13px] font-semibold rounded-lg border border-slate-300 bg-[#f8fafc] text-slate-800 hover:border-[#0f294a] hover:bg-slate-100 hover:text-[#0f294a] transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] lg:min-h-[30px] px-3 py-1 text-xs font-semibold rounded-md bg-white/10 border border-white/20 text-white hover:bg-white/18 transition-colors shrink-0 whitespace-nowrap"
                 >
-                  <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Lihat di Google Maps</span>
-                  <ExternalLink className="w-3 h-3 shrink-0 text-slate-600" aria-hidden="true" />
+                  <span>Google Maps</span>
+                  <ExternalLink className="w-3 h-3 shrink-0 text-white/75" aria-hidden="true" />
                 </a>
               </div>
 
@@ -522,18 +575,21 @@ export function PublicLayout() {
                 ))}
             </div>
 
-            {/* KOLOM 2: Peta Situs HKBP */}
-            <div className="space-y-4">
-              <h3 className="font-bold text-[#0f172a] uppercase tracking-[0.08em] text-xs">
+            {/* KOLOM 2: Peta Situs HKBP (Padat 2 Kolom) */}
+            <div className="md:col-span-6 lg:col-span-4 space-y-2 min-w-0">
+              <h3
+                className="font-semibold uppercase tracking-[0.1em] text-[11px]"
+                style={{ color: footerGoldTint }}
+              >
                 Peta Situs HKBP
               </h3>
               <nav aria-label="Peta Situs HKBP">
-                <ul className="grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-1 text-[15px]">
+                <ul className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-[13.5px]">
                   {sitemapLinks.map((item) => (
                     <li key={item.id}>
                       <Link
                         to={item.url}
-                        className="inline-flex items-center min-h-[44px] lg:min-h-[34px] text-slate-700 hover:text-[#0f294a] hover:underline decoration-[#d97706] decoration-1 underline-offset-4 transition-colors"
+                        className="inline-flex items-center min-h-[40px] lg:min-h-[28px] text-white/80 hover:text-white hover:underline decoration-1 underline-offset-4 transition-colors"
                       >
                         {item.title}
                       </Link>
@@ -555,51 +611,48 @@ export function PublicLayout() {
             </div>
 
             {/* KOLOM 3: Media Sosial & Kontak Singkat */}
-            <div className="space-y-4">
-              <h3 className="font-bold text-[#0f172a] uppercase tracking-[0.08em] text-xs">
-                Media Sosial
+            <div className="md:col-span-6 lg:col-span-3 space-y-2 min-w-0">
+              <h3
+                className="font-semibold uppercase tracking-[0.1em] text-[11px]"
+                style={{ color: footerGoldTint }}
+              >
+                Kontak &amp; Media Sosial
               </h3>
 
-              {socialLinks.length > 0 && (
-                <ul className="space-y-1">
-                  {socialLinks.map((social) => {
-                    const SocialIcon = social.icon;
-                    return (
-                      <li key={social.key}>
-                        <a
-                          href={social.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={social.ariaLabel}
-                          className="inline-flex items-center gap-2.5 min-h-[44px] lg:min-h-[36px] text-[15px] text-slate-700 hover:text-[#0f294a] hover:underline decoration-[#d97706] underline-offset-4 transition-colors"
-                        >
-                          <SocialIcon
-                            className="w-4 h-4 shrink-0"
-                            style={{ color: primaryColor }}
-                            aria-hidden="true"
-                          />
-                          <span>{social.label}</span>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-
-              {/* Info Kontak Singkat */}
-              <div className="pt-2 border-t border-slate-100 space-y-1 text-[15px] text-slate-700">
+              <div className="space-y-1 text-[13.5px] text-white/80">
+                {socialLinks.map((social) => {
+                  const SocialIcon = social.icon;
+                  return (
+                    <div key={social.key}>
+                      <a
+                        href={social.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={social.ariaLabel}
+                        className="inline-flex items-center gap-2 min-h-[40px] lg:min-h-[28px] text-white/85 hover:text-white hover:underline underline-offset-4 transition-colors"
+                      >
+                        <SocialIcon
+                          className="w-3.5 h-3.5 shrink-0"
+                          style={{ color: footerGoldTint }}
+                          aria-hidden="true"
+                        />
+                        <span>{social.label}</span>
+                      </a>
+                    </div>
+                  );
+                })}
                 {options.admin_email && (
                   <div>
                     <a
                       href={`mailto:${options.admin_email}`}
-                      className="inline-flex items-center gap-2 min-h-[44px] lg:min-h-[32px] hover:text-[#0f294a] hover:underline underline-offset-4 transition-colors break-all"
+                      className="inline-flex items-center gap-2 min-h-[40px] lg:min-h-[28px] hover:text-white hover:underline underline-offset-4 transition-colors break-all"
                     >
                       <Mail
-                        className="w-4 h-4 shrink-0"
-                        style={{ color: accentColor }}
+                        className="w-3.5 h-3.5 shrink-0"
+                        style={{ color: footerGoldTint }}
                         aria-hidden="true"
                       />
-                      <span>Email: {options.admin_email}</span>
+                      <span>{options.admin_email}</span>
                     </a>
                   </div>
                 )}
@@ -607,14 +660,14 @@ export function PublicLayout() {
                   <div>
                     <a
                       href={`tel:${options.church_phone.replace(/[^+\d]/g, '')}`}
-                      className="inline-flex items-center gap-2 min-h-[44px] lg:min-h-[32px] hover:text-[#0f294a] hover:underline underline-offset-4 transition-colors"
+                      className="inline-flex items-center gap-2 min-h-[40px] lg:min-h-[28px] hover:text-white hover:underline underline-offset-4 transition-colors font-mono-num"
                     >
                       <Phone
-                        className="w-4 h-4 shrink-0"
-                        style={{ color: accentColor }}
+                        className="w-3.5 h-3.5 shrink-0"
+                        style={{ color: footerGoldTint }}
                         aria-hidden="true"
                       />
-                      <span>Telepon/WA: {options.church_phone}</span>
+                      <span>{options.church_phone}</span>
                     </a>
                   </div>
                 )}
@@ -622,23 +675,23 @@ export function PublicLayout() {
             </div>
           </div>
 
-          {/* Baris Bawah (Bottom Bar) dengan Garis Pemisah Tipis */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-[#e2e8f0]">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
-              <p className="text-[13px] sm:text-sm text-slate-700">
+          {/* Baris Bawah Padat */}
+          <div className="border-t border-white/12 bg-black/15 pb-[env(safe-area-inset-bottom)]">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+              <p className="text-xs text-white/75">
                 &copy; {new Date().getFullYear()} {options.site_title}, Distrik VI Dairi
               </p>
 
               <p
-                className="text-sm sm:text-[15px] font-semibold tracking-[0.06em]"
-                style={{ color: primaryColor }}
+                className="text-xs font-semibold tracking-[0.08em]"
+                style={{ color: footerGoldTint }}
               >
                 Koinonia &nbsp;&middot;&nbsp; Marturia &nbsp;&middot;&nbsp; Diakonia
               </p>
 
               <Link
                 to={isStaff ? '/admin' : '/login'}
-                className="inline-flex items-center min-h-[44px] lg:min-h-0 px-2 text-xs text-slate-600 hover:text-[#0f294a] hover:underline underline-offset-4 transition-colors"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[28px] px-2 text-xs font-medium text-white/80 hover:text-white hover:underline underline-offset-4 transition-colors"
               >
                 Login Admin
               </Link>

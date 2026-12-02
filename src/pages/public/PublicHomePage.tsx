@@ -128,8 +128,41 @@ export function PublicHomePage() {
     };
   }, [showJemaatStats, wijkList]);
 
-  const primaryColor = options.theme_primary_color || '#0f294a';
-  const accentColor = options.theme_accent_color || '#d97706';
+  const rawPrimary = options.theme_primary_color || '#0f294a';
+  const rawAccent = options.theme_accent_color || '#d97706';
+  const parseHex = (hex: string): [number, number, number] | null => {
+    const clean = String(hex || '').trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+      return [
+        parseInt(clean[0] + clean[0], 16),
+        parseInt(clean[1] + clean[1], 16),
+        parseInt(clean[2] + clean[2], 16),
+      ];
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16),
+      ];
+    }
+    return null;
+  };
+  const mixHex = (hexA: string, hexB: string, ratioB: number): string => {
+    const a = parseHex(hexA) || [15, 41, 74];
+    const b = parseHex(hexB) || [217, 119, 6];
+    const t = Math.max(0, Math.min(1, ratioB));
+    const r = Math.round(a[0] * (1 - t) + b[0] * t);
+    const g = Math.round(a[1] * (1 - t) + b[1] * t);
+    const bl = Math.round(a[2] * (1 - t) + b[2] * t);
+    return `#${[r, g, bl].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  };
+  const primaryColor = parseHex(rawPrimary) ? rawPrimary : '#0f294a';
+  const accentColor = parseHex(rawAccent) ? rawAccent : '#d97706';
+  const wijkHeaderDark = mixHex(primaryColor, '#050d1a', 0.35);
+  const wijkGoldTint = mixHex(accentColor, '#fde68a', 0.45);
+  const wijkZebraTint = mixHex(primaryColor, '#ffffff', 0.965);
+  const wijkBorderTint = mixHex(primaryColor, '#ffffff', 0.76);
   const heroImage =
     options.theme_hero_image_url ||
     '/src/assets/images/church_hero_sanctuary_1795501235668.jpg';
@@ -950,50 +983,99 @@ export function PublicHomePage() {
 
       case 'wijk':
         return (
-          <section key="wijk" className="py-10 border-t border-[#e2e8f0] bg-white">
+          <section key="wijk" className="py-6 sm:py-7 border-t border-[#e2e8f0] bg-white">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
-                <div className="max-w-2xl">
-                  <p className="text-xs uppercase tracking-[0.08em] text-slate-600 font-semibold mb-1">
-                    {section.subtitle || 'Persekutuan Jemaat'}
-                  </p>
-                  <h2 className="font-display heading-section font-bold text-[#0f172a]">
-                    {section.title || 'Enam Lingkungan (Wijk) Pelayanan'}
-                  </h2>
-                </div>
-                <Link
-                  to="/tentang-kami?tab=pimpinan"
-                  className="inline-flex items-center min-h-[44px] sm:min-h-0 text-[15px] font-semibold hover:underline"
-                  style={{ color: primaryColor }}
+              <div
+                className="rounded-xl overflow-hidden border bg-white shadow-xs"
+                style={{ borderColor: wijkBorderTint }}
+              >
+                {/* Header Strip Berwarna Tema */}
+                <div
+                  className="px-4 py-3 sm:px-5 sm:py-3.5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  style={{
+                    background: `linear-gradient(125deg, ${wijkHeaderDark} 0%, ${primaryColor} 72%, ${mixHex(
+                      primaryColor,
+                      accentColor,
+                      0.18
+                    )} 100%)`,
+                    borderBottom: `2px solid ${accentColor}`,
+                  }}
                 >
-                  Profil lengkap &amp; pelayan &rarr;
-                </Link>
-              </div>
-
-              <div className={`grid ${getGridClass(section.columns, 3)} gap-4`}>
-                {wijkList.map((wijk, index) => (
-                  <div key={wijk.id} className="surface-card p-4 sm:p-5 space-y-2">
-                    <div className="flex items-center justify-between text-xs text-slate-600 font-mono-num">
-                      <span>0{index + 1}. Lingkungan</span>
-                      <span>Wijk {index + 1}/6</span>
-                    </div>
-                    <h3
-                      className="font-display text-xl font-bold"
-                      style={{ color: primaryColor }}
+                  <div className="min-w-0">
+                    <p
+                      className="text-[11px] uppercase tracking-[0.12em] font-semibold"
+                      style={{ color: wijkGoldTint }}
                     >
-                      Wijk {wijk.name}
-                    </h3>
-                    <div className="progress-thin">
-                      <div
-                        className="progress-thin-bar"
-                        style={{
-                          width: '100%',
-                          backgroundColor: index % 2 === 0 ? primaryColor : accentColor,
-                        }}
-                      />
-                    </div>
+                      {section.subtitle || 'Persekutuan Jemaat'}
+                    </p>
+                    <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
+                      {section.title || 'Enam Lingkungan (Wijk) Pelayanan'}
+                    </h2>
                   </div>
-                ))}
+                  <Link
+                    to="/tentang-kami?tab=pimpinan"
+                    className="inline-flex items-center min-h-[38px] sm:min-h-0 text-xs sm:text-sm font-semibold hover:underline shrink-0 whitespace-nowrap"
+                    style={{ color: wijkGoldTint }}
+                  >
+                    Profil lengkap &amp; pelayan &rarr;
+                  </Link>
+                </div>
+
+                {/* Strip 6 Wijk Padat dalam 1 Baris Desktop */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 bg-slate-200 gap-px">
+                  {wijkList.map((wijk, index) => {
+                    const phd = phdList.find((p) => p.wijk_id === wijk.id);
+                    const wStat = jemaatStats.per_wijk.find((s) => s.id === wijk.id);
+                    const isAccent = index % 2 === 1;
+                    const tileColor = isAccent ? accentColor : primaryColor;
+                    return (
+                      <Link
+                        key={wijk.id}
+                        to="/jadwal-ibadah"
+                        className="group px-3.5 py-3 min-w-0 flex flex-col justify-between gap-2 transition-colors hover:bg-amber-50/45"
+                        style={{
+                          backgroundColor: isAccent ? wijkZebraTint : '#ffffff',
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="w-6 h-6 rounded-md font-mono-num text-[11px] font-bold flex items-center justify-center shrink-0 text-white"
+                            style={{ backgroundColor: tileColor }}
+                          >
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <span className="text-[11px] font-mono-num text-slate-500">
+                            {index + 1}/{wijkList.length}
+                          </span>
+                        </div>
+
+                        <div className="min-w-0">
+                          <h3
+                            className="font-display text-base font-bold leading-snug truncate group-hover:underline"
+                            style={{ color: primaryColor }}
+                          >
+                            Wijk {wijk.name}
+                          </h3>
+                          <p
+                            className="text-[11.5px] font-mono-num mt-0.5 truncate"
+                            style={{ color: phd ? accentColor : '#64748b' }}
+                          >
+                            {phd
+                              ? `${phd.day_of_week}, ${phd.service_time.slice(0, 5)} WIB`
+                              : wStat && wStat.jiwa > 0
+                              ? `${wStat.jiwa} jiwa · ${wStat.kk} KK`
+                              : 'PHD Mingguan'}
+                          </p>
+                        </div>
+
+                        <div
+                          className="h-[3px] w-full rounded-full"
+                          style={{ backgroundColor: tileColor }}
+                        />
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </section>

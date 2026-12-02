@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -1135,291 +1135,9 @@ export function PublicHomePage() {
         );
       }
 
-      case 'warta': {
-        const displayedWarta = wartaList.slice(0, wartaLimit);
-        return (
-          <section key="warta" className="py-6 sm:py-8">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex items-end justify-between gap-3 mb-3.5 sm:mb-4">
-                <div className="min-w-0">
-                  <p
-                    className="text-[11px] uppercase tracking-[0.08em] font-semibold mb-0.5"
-                    style={{ color: accentColor }}
-                  >
-                    {section.subtitle || 'Tingting Huria'}
-                  </p>
-                  <h2 className="font-display heading-section font-bold text-[#0f172a] leading-tight">
-                    {section.title || 'Warta Jemaat Terbaru'}
-                  </h2>
-                </div>
-                <Link
-                  to="/warta"
-                  className="inline-flex items-center min-h-[38px] sm:min-h-0 text-xs sm:text-[14px] font-semibold hover:underline shrink-0 whitespace-nowrap"
-                  style={{ color: primaryColor }}
-                >
-                  Arsip Warta &rarr;
-                </Link>
-              </div>
-              {displayedWarta.length === 0 ? (
-                <div
-                  className="rounded-xl border px-4 py-3.5 text-sm text-slate-600"
-                  style={{
-                    backgroundColor: wijkZebraTint,
-                    borderColor: wijkBorderTint,
-                  }}
-                >
-                  Warta jemaat mingguan akan tampil di sini setelah diterbitkan melalui dasbor admin.
-                </div>
-              ) : (
-                <>
-                  {/* Tampilan Daftar Padat Mobile (< 768px) */}
-                  <div
-                    className="rounded-xl border bg-white divide-y divide-slate-100 md:hidden"
-                    style={{
-                      borderColor: wijkBorderTint,
-                      borderTop: `3px solid ${primaryColor}`,
-                    }}
-                  >
-                    {displayedWarta.map((w, idx) => {
-                      const pdfUrl = (w.meta?.warta_pdf_url as string) || '';
-                      return (
-                        <div
-                          key={w.id}
-                          className="px-3.5 py-2.5 flex items-center justify-between gap-3"
-                          style={{
-                            backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
-                          }}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p
-                              className="text-[11px] font-semibold font-mono-num"
-                              style={{ color: accentColor }}
-                            >
-                              {(w.meta?.warta_date as string) ||
-                                new Intl.DateTimeFormat('id-ID', {
-                                  dateStyle: 'medium',
-                                }).format(new Date(w.published_at || w.created_at))}
-                            </p>
-                            <Link
-                              to={`/warta/${w.slug}`}
-                              className="font-display text-[15px] font-bold text-[#0f172a] hover:underline line-clamp-1 mt-0.5 block"
-                            >
-                              {w.title}
-                            </Link>
-                          </div>
-                          <div className="flex items-center gap-2.5 shrink-0 text-xs font-semibold">
-                            <Link
-                              to={`/warta/${w.slug}`}
-                              className="inline-flex items-center min-h-[38px] px-2.5 py-1 rounded-md text-white"
-                              style={{ backgroundColor: primaryColor }}
-                            >
-                              Baca
-                            </Link>
-                            {pdfUrl && (
-                              <a
-                                href={pdfUrl}
-                                aria-label={`Unduh PDF ${w.title}`}
-                                className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] rounded-md border"
-                                style={{ borderColor: wijkBorderTint, color: accentColor }}
-                              >
-                                <Download className="w-4 h-4" />
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Grid Desktop (>= 768px) */}
-                  <div className={`hidden md:grid ${getGridClass(section.columns, 3)} gap-4`}>
-                    {displayedWarta.map((w) => {
-                      const pdfUrl = (w.meta?.warta_pdf_url as string) || '';
-                      return (
-                        <div key={w.id} className="surface-card p-5 flex flex-col justify-between">
-                          <div>
-                            <div className="flex items-center gap-2 text-xs text-slate-600 mb-1.5 font-mono-num">
-                              <FileText className="w-3.5 h-3.5" style={{ color: accentColor }} />
-                              <span>
-                                {(w.meta?.warta_date as string) ||
-                                  new Intl.DateTimeFormat('id-ID', {
-                                    dateStyle: 'medium',
-                                  }).format(new Date(w.published_at || w.created_at))}
-                              </span>
-                            </div>
-                            <Link
-                              to={`/warta/${w.slug}`}
-                              className="font-display text-lg font-bold text-[#0f172a] hover:text-[#0f294a] hover:underline block mb-1.5"
-                            >
-                              {w.title}
-                            </Link>
-                            {w.excerpt && (
-                              <p className="text-[14px] text-slate-600 line-clamp-2 mb-3">
-                                {w.excerpt}
-                              </p>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-4 text-[13px] font-semibold pt-2.5 border-t border-slate-100">
-                            <Link
-                              to={`/warta/${w.slug}`}
-                              className="inline-flex items-center min-h-[32px] hover:underline"
-                              style={{ color: primaryColor }}
-                            >
-                              Baca Online &rarr;
-                            </Link>
-                            {pdfUrl && (
-                              <a
-                                href={pdfUrl}
-                                className="inline-flex items-center gap-1 min-h-[32px] hover:underline"
-                                style={{ color: accentColor }}
-                              >
-                                <Download className="w-3.5 h-3.5" />
-                                <span>Unduh PDF</span>
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
-          </section>
-        );
-      }
-
-      case 'news': {
-        const displayedBerita = beritaList.slice(0, newsLimit);
-        return (
-          <section key="news" className="py-6 sm:py-8 border-t border-[#e2e8f0]/80">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex items-end justify-between gap-3 mb-3.5 sm:mb-4">
-                <div className="min-w-0">
-                  <p
-                    className="text-[11px] uppercase tracking-[0.08em] font-semibold mb-0.5"
-                    style={{ color: accentColor }}
-                  >
-                    {section.subtitle || 'Publikasi & Renungan'}
-                  </p>
-                  <h2 className="font-display heading-section font-bold text-[#0f172a] leading-tight">
-                    {section.title || 'Berita & Artikel Huria'}
-                  </h2>
-                </div>
-                <Link
-                  to="/berita"
-                  className="inline-flex items-center min-h-[38px] sm:min-h-0 text-xs sm:text-[14px] font-semibold hover:underline shrink-0 whitespace-nowrap"
-                  style={{ color: primaryColor }}
-                >
-                  Semua Berita &rarr;
-                </Link>
-              </div>
-              {displayedBerita.length === 0 ? (
-                <div
-                  className="rounded-xl border px-4 py-3.5 text-sm text-slate-600"
-                  style={{
-                    backgroundColor: wijkZebraTint,
-                    borderColor: wijkBorderTint,
-                  }}
-                >
-                  Berita pelayanan dan renungan gereja akan tampil di sini setelah diterbitkan.
-                </div>
-              ) : (
-                <>
-                  {/* Feed Horizontal Padat Mobile (< 640px) */}
-                  <div
-                    className="rounded-xl border bg-white divide-y divide-slate-100 sm:hidden"
-                    style={{
-                      borderColor: wijkBorderTint,
-                      borderTop: `3px solid ${primaryColor}`,
-                    }}
-                  >
-                    {displayedBerita.map((post, idx) => {
-                      const thumb = resolvePostFeaturedImage(post);
-                      const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
-                      return (
-                        <Link
-                          key={post.id}
-                          to={`/berita/${post.slug}`}
-                          className="p-3 flex items-center gap-3"
-                          style={{
-                            backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
-                          }}
-                        >
-                          <div className="w-20 h-16 rounded-lg overflow-hidden shrink-0 border border-slate-200">
-                            <PostThumbnail
-                              src={thumb}
-                              alt={post.title}
-                              className="w-full h-full"
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[11px] font-mono-num text-slate-500 truncate">
-                              {new Intl.DateTimeFormat('id-ID', {
-                                dateStyle: 'medium',
-                              }).format(new Date(post.published_at || post.created_at))}
-                              {categoryName ? ` · ${categoryName}` : ''}
-                            </p>
-                            <h3 className="font-display text-[14.5px] font-bold text-[#0f172a] leading-snug line-clamp-2 mt-0.5">
-                              {post.title}
-                            </h3>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-
-                  {/* Grid Editorial Desktop/Tablet (>= 640px) */}
-                  <div className={`hidden sm:grid ${getGridClass(section.columns, 4)} gap-4`}>
-                    {displayedBerita.map((post) => {
-                      const thumb = resolvePostFeaturedImage(post);
-                      const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
-                      return (
-                        <article
-                          key={post.id}
-                          className="surface-card overflow-hidden flex flex-col group"
-                        >
-                          <Link to={`/berita/${post.slug}`} className="block">
-                            <PostThumbnail
-                              src={thumb}
-                              alt={post.title}
-                              categoryLabel={categoryName}
-                              className="aspect-[16/9]"
-                            />
-                          </Link>
-                          <div className="p-4 flex-1 flex flex-col">
-                            <p className="text-xs text-slate-600 mb-1 font-mono-num">
-                              {new Intl.DateTimeFormat('id-ID', {
-                                dateStyle: 'medium',
-                              }).format(new Date(post.published_at || post.created_at))}
-                            </p>
-                            <Link
-                              to={`/berita/${post.slug}`}
-                              className="font-display text-[17px] font-bold text-[#0f172a] hover:text-[#0f294a] hover:underline mb-1.5 line-clamp-2 leading-snug"
-                            >
-                              {post.title}
-                            </Link>
-                            <p className="text-[13.5px] text-slate-600 line-clamp-2 flex-1 mb-2.5 leading-snug">
-                              {post.excerpt}
-                            </p>
-                            <Link
-                              to={`/berita/${post.slug}`}
-                              className="inline-flex items-center min-h-[32px] text-[13px] font-semibold hover:underline"
-                              style={{ color: primaryColor }}
-                            >
-                              Baca selengkapnya &rarr;
-                            </Link>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
-          </section>
-        );
-      }
+      case 'warta':
+      case 'news':
+        return null;
 
       case 'wijk':
         return (
@@ -1563,9 +1281,389 @@ export function PublicHomePage() {
     }
   };
 
-  return (
-    <div className="bg-[#f8fafc]">
-      {layoutSections.map((section) => renderSection(section))}
-    </div>
-  );
+  const renderWartaCard = (section: HomepageSectionConfig) => {
+    const displayedWarta = wartaList.slice(0, wartaLimit);
+    return (
+      <div
+        className="rounded-xl overflow-hidden border bg-white shadow-xs flex flex-col h-full"
+        style={{ borderColor: wijkBorderTint }}
+      >
+        <div
+          className="px-4 py-3 sm:px-5 sm:py-3.5 text-white flex items-center justify-between gap-3"
+          style={{
+            background: `linear-gradient(125deg, ${wijkHeaderDark} 0%, ${primaryColor} 72%, ${mixHex(
+              primaryColor,
+              accentColor,
+              0.18
+            )} 100%)`,
+            borderBottom: `2px solid ${accentColor}`,
+          }}
+        >
+          <div className="min-w-0">
+            <p
+              className="text-[11px] uppercase tracking-[0.12em] font-semibold"
+              style={{ color: wijkGoldTint }}
+            >
+              {section.subtitle || 'Tingting Huria'}
+            </p>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug truncate">
+              {section.title || 'Warta Jemaat Terbaru'}
+            </h2>
+          </div>
+          <Link
+            to="/warta"
+            className="inline-flex items-center min-h-[36px] sm:min-h-0 text-xs sm:text-sm font-semibold hover:underline shrink-0 whitespace-nowrap"
+            style={{ color: wijkGoldTint }}
+          >
+            Arsip Warta &rarr;
+          </Link>
+        </div>
+
+        {displayedWarta.length === 0 ? (
+          <div
+            className="p-4 sm:p-5 flex-1 flex items-center gap-3.5"
+            style={{ backgroundColor: wijkZebraTint }}
+          >
+            <span
+              className="w-10 h-10 rounded-lg inline-flex items-center justify-center shrink-0"
+              style={{ backgroundColor: accentSoftBg, color: accentColor }}
+            >
+              <FileText className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-semibold text-sm text-[#0f172a]">
+                Warta Jemaat Mingguan
+              </p>
+              <p className="text-xs sm:text-[13px] text-slate-600 mt-0.5 leading-snug">
+                Tingting mingguan &amp; berkas PDF akan tampil di sini setelah diterbitkan melalui dasbor admin.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100 flex-1">
+            {displayedWarta.map((w, idx) => {
+              const pdfUrl = (w.meta?.warta_pdf_url as string) || '';
+              return (
+                <div
+                  key={w.id}
+                  className="px-4 py-3 flex items-center justify-between gap-3"
+                  style={{
+                    backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
+                  }}
+                >
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                    <span
+                      className="w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0 mt-0.5"
+                      style={{ backgroundColor: accentSoftBg, color: accentColor }}
+                    >
+                      <FileText className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className="text-[11px] font-semibold font-mono-num"
+                        style={{ color: accentColor }}
+                      >
+                        {(w.meta?.warta_date as string) ||
+                          new Intl.DateTimeFormat('id-ID', {
+                            dateStyle: 'medium',
+                          }).format(new Date(w.published_at || w.created_at))}
+                      </p>
+                      <Link
+                        to={`/warta/${w.slug}`}
+                        className="font-display text-[15px] font-bold text-[#0f172a] hover:underline line-clamp-1 mt-0.5 block"
+                      >
+                        {w.title}
+                      </Link>
+                      {w.excerpt && (
+                        <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
+                          {w.excerpt}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 text-xs font-semibold">
+                    <Link
+                      to={`/warta/${w.slug}`}
+                      className="inline-flex items-center min-h-[36px] sm:min-h-[30px] px-2.5 py-1 rounded-md text-white hover:opacity-90"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      Baca
+                    </Link>
+                    {pdfUrl && (
+                      <a
+                        href={pdfUrl}
+                        aria-label={`Unduh PDF ${w.title}`}
+                        className="inline-flex items-center justify-center min-w-[36px] min-h-[36px] sm:min-w-[30px] sm:min-h-[30px] rounded-md border hover:bg-amber-50"
+                        style={{ borderColor: wijkBorderTint, color: accentColor }}
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderNewsCard = (section: HomepageSectionConfig, isPaired: boolean) => {
+    const displayedBerita = beritaList.slice(0, newsLimit);
+    return (
+      <div
+        className="rounded-xl overflow-hidden border bg-white shadow-xs flex flex-col h-full"
+        style={{ borderColor: wijkBorderTint }}
+      >
+        <div
+          className="px-4 py-3 sm:px-5 sm:py-3.5 text-white flex items-center justify-between gap-3"
+          style={{
+            background: `linear-gradient(125deg, ${wijkHeaderDark} 0%, ${primaryColor} 72%, ${mixHex(
+              primaryColor,
+              accentColor,
+              0.18
+            )} 100%)`,
+            borderBottom: `2px solid ${accentColor}`,
+          }}
+        >
+          <div className="min-w-0">
+            <p
+              className="text-[11px] uppercase tracking-[0.12em] font-semibold"
+              style={{ color: wijkGoldTint }}
+            >
+              {section.subtitle || 'Publikasi & Renungan'}
+            </p>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug truncate">
+              {section.title || 'Berita & Artikel Huria'}
+            </h2>
+          </div>
+          <Link
+            to="/berita"
+            className="inline-flex items-center min-h-[36px] sm:min-h-0 text-xs sm:text-sm font-semibold hover:underline shrink-0 whitespace-nowrap"
+            style={{ color: wijkGoldTint }}
+          >
+            Semua Berita &rarr;
+          </Link>
+        </div>
+
+        {displayedBerita.length === 0 ? (
+          <div
+            className="p-4 sm:p-5 flex-1 flex items-center gap-3.5"
+            style={{ backgroundColor: wijkZebraTint }}
+          >
+            <span
+              className="w-10 h-10 rounded-lg inline-flex items-center justify-center shrink-0"
+              style={{ backgroundColor: primarySoftBg, color: primaryColor }}
+            >
+              <BookOpen className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-semibold text-sm text-[#0f172a]">
+                Publikasi &amp; Renungan Jemaat
+              </p>
+              <p className="text-xs sm:text-[13px] text-slate-600 mt-0.5 leading-snug">
+                Berita pelayanan, dokumentasi kegiatan, dan renungan gereja akan tampil di sini setelah diterbitkan.
+              </p>
+            </div>
+          </div>
+        ) : isPaired ? (
+          <div className="divide-y divide-slate-100 flex-1">
+            {displayedBerita.map((post, idx) => {
+              const thumb = resolvePostFeaturedImage(post);
+              const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
+              return (
+                <Link
+                  key={post.id}
+                  to={`/berita/${post.slug}`}
+                  className="px-4 py-3 flex items-center gap-3.5 transition-colors hover:bg-amber-50/35"
+                  style={{
+                    backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
+                  }}
+                >
+                  <div className="w-20 h-16 sm:w-24 sm:h-[68px] rounded-lg overflow-hidden shrink-0 border border-slate-200">
+                    <PostThumbnail
+                      src={thumb}
+                      alt={post.title}
+                      className="w-full h-full"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-mono-num text-slate-500 truncate">
+                      {new Intl.DateTimeFormat('id-ID', {
+                        dateStyle: 'medium',
+                      }).format(new Date(post.published_at || post.created_at))}
+                      {categoryName ? ` · ${categoryName}` : ''}
+                    </p>
+                    <h3 className="font-display text-[15px] font-bold text-[#0f172a] leading-snug line-clamp-2 mt-0.5">
+                      {post.title}
+                    </h3>
+                    {post.excerpt && (
+                      <p className="text-xs text-slate-600 line-clamp-1 mt-0.5 hidden sm:block">
+                        {post.excerpt}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            <div className="divide-y divide-slate-100 sm:hidden">
+              {displayedBerita.map((post, idx) => {
+                const thumb = resolvePostFeaturedImage(post);
+                const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
+                return (
+                  <Link
+                    key={post.id}
+                    to={`/berita/${post.slug}`}
+                    className="p-3 flex items-center gap-3"
+                    style={{
+                      backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
+                    }}
+                  >
+                    <div className="w-20 h-16 rounded-lg overflow-hidden shrink-0 border border-slate-200">
+                      <PostThumbnail
+                        src={thumb}
+                        alt={post.title}
+                        className="w-full h-full"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-mono-num text-slate-500 truncate">
+                        {new Intl.DateTimeFormat('id-ID', {
+                          dateStyle: 'medium',
+                        }).format(new Date(post.published_at || post.created_at))}
+                        {categoryName ? ` · ${categoryName}` : ''}
+                      </p>
+                      <h3 className="font-display text-[14.5px] font-bold text-[#0f172a] leading-snug line-clamp-2 mt-0.5">
+                        {post.title}
+                      </h3>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className={`hidden sm:grid ${getGridClass(section.columns, 4)} bg-slate-200 gap-px`}>
+              {displayedBerita.map((post, idx) => {
+                const thumb = resolvePostFeaturedImage(post);
+                const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
+                return (
+                  <article
+                    key={post.id}
+                    className="flex flex-col group"
+                    style={{
+                      backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
+                    }}
+                  >
+                    <Link to={`/berita/${post.slug}`} className="block">
+                      <PostThumbnail
+                        src={thumb}
+                        alt={post.title}
+                        categoryLabel={categoryName}
+                        className="aspect-[16/9]"
+                      />
+                    </Link>
+                    <div className="p-3.5 flex-1 flex flex-col">
+                      <p className="text-[11px] text-slate-500 mb-1 font-mono-num">
+                        {new Intl.DateTimeFormat('id-ID', {
+                          dateStyle: 'medium',
+                        }).format(new Date(post.published_at || post.created_at))}
+                      </p>
+                      <Link
+                        to={`/berita/${post.slug}`}
+                        className="font-display text-[15.5px] font-bold text-[#0f172a] hover:underline mb-1 line-clamp-2 leading-snug"
+                      >
+                        {post.title}
+                      </Link>
+                      <p className="text-xs text-slate-600 line-clamp-2 flex-1 mb-2 leading-snug">
+                        {post.excerpt}
+                      </p>
+                      <Link
+                        to={`/berita/${post.slug}`}
+                        className="inline-flex items-center text-xs font-semibold hover:underline"
+                        style={{ color: primaryColor }}
+                      >
+                        Baca selengkapnya &rarr;
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const renderedSections: ReactNode[] = [];
+  for (let i = 0; i < layoutSections.length; i++) {
+    const current = layoutSections[i];
+    if (!current.enabled) continue;
+
+    if (current.id === 'news' || current.id === 'warta') {
+      const next = layoutSections[i + 1];
+      const nextIsPair =
+        next &&
+        next.enabled &&
+        (next.id === 'news' || next.id === 'warta') &&
+        next.id !== current.id;
+
+      if (nextIsPair) {
+        const newsSec = current.id === 'news' ? current : next;
+        const wartaSec = current.id === 'warta' ? current : next;
+        const newsFirst = current.id === 'news';
+        renderedSections.push(
+          <section
+            key={`paired-${current.id}-${next.id}`}
+            className="py-6 sm:py-8 border-t border-[#e2e8f0]/80"
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              {newsFirst ? (
+                <>
+                  <div className="lg:col-span-7 min-w-0">
+                    {renderNewsCard(newsSec, true)}
+                  </div>
+                  <div className="lg:col-span-5 min-w-0">
+                    {renderWartaCard(wartaSec)}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="lg:col-span-5 min-w-0">
+                    {renderWartaCard(wartaSec)}
+                  </div>
+                  <div className="lg:col-span-7 min-w-0">
+                    {renderNewsCard(newsSec, true)}
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
+        );
+        i++; // Lewati section berikutnya karena sudah digabung berdampingan
+        continue;
+      }
+
+      renderedSections.push(
+        <section key={current.id} className="py-6 sm:py-8 border-t border-[#e2e8f0]/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            {current.id === 'news'
+              ? renderNewsCard(current, false)
+              : renderWartaCard(current)}
+          </div>
+        </section>
+      );
+      continue;
+    }
+
+    const node = renderSection(current);
+    if (node) renderedSections.push(node);
+  }
+
+  return <div className="bg-[#f8fafc]">{renderedSections}</div>;
 }

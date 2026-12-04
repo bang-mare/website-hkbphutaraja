@@ -19,6 +19,12 @@ import { BlogPublicPage } from './pages/public/BlogPublicPage';
 import { GalleryPublicPage } from './pages/public/GalleryPublicPage';
 import { ContactPublicPage } from './pages/public/ContactPublicPage';
 import { DataJemaatPublicPage } from './pages/public/DataJemaatPublicPage';
+import { DewanPublicPage } from './pages/public/DewanPublicPage';
+import { WijkPublicPage } from './pages/public/WijkPublicPage';
+import { PublikasiPublicPage } from './pages/public/PublikasiPublicPage';
+import { TataIbadahPublicPage } from './pages/public/TataIbadahPublicPage';
+import { RenunganPublicPage } from './pages/public/RenunganPublicPage';
+import { LayananPublicPage } from './pages/public/LayananPublicPage';
 import { StaticPagePublic } from './pages/public/StaticPagePublic';
 
 // Admin Pages
@@ -71,6 +77,12 @@ export default function App() {
               <Route path="/galeri" element={<GalleryPublicPage />} />
               <Route path="/galeri/:slug" element={<GalleryPublicPage />} />
               <Route path="/data-jemaat" element={<DataJemaatPublicPage />} />
+              <Route path="/dewan" element={<DewanPublicPage />} />
+              <Route path="/wijk" element={<WijkPublicPage />} />
+              <Route path="/publikasi" element={<PublikasiPublicPage />} />
+              <Route path="/tata-ibadah" element={<TataIbadahPublicPage />} />
+              <Route path="/renungan" element={<RenunganPublicPage />} />
+              <Route path="/layanan" element={<LayananPublicPage />} />
               <Route path="/kontak" element={<ContactPublicPage />} />
               {/* Halaman Statis Dinamis (Page) */}
               <Route path="/:slug" element={<StaticPagePublic />} />

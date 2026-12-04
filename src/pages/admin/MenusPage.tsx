@@ -12,6 +12,7 @@ import { useAdmin } from '../../contexts/AdminContext';
 import { fetchPostsByType, fetchTerms } from '../../lib/cmsData';
 import {
   createMenuRecord,
+  DEFAULT_HEADER_MENU_ITEMS,
   fetchMenusAndItems,
   saveMenuStructure,
 } from '../../lib/publicData';
@@ -243,17 +244,44 @@ export function MenusPage() {
     addNotice({ type: 'success', message: `Menu "${menu.name}" dibuat.` });
   };
 
+  const handleApplyDefaultHkbpMenu = () => {
+    setEditableItems(
+      DEFAULT_HEADER_MENU_ITEMS.map((m) => ({
+        localId: m.id,
+        parentLocalId: m.parent_id,
+        title: m.title,
+        item_type: m.item_type,
+        object_id: m.object_id,
+        url: m.url,
+        target: m.target || '_self',
+      }))
+    );
+    addNotice({
+      type: 'info',
+      message: 'Template Menu & Submenu HKBP berhasil dimuat. Klik "Simpan Menu" untuk menerapkannya ke database.',
+    });
+  };
+
   return (
     <div className="pt-4 text-[13px]">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h1 className="text-[23px] font-normal text-[#1d2327]">Menu Navigasi</h1>
-        <button
-          type="button"
-          onClick={() => setShowNewMenu((v) => !v)}
-          className="px-3 py-1 text-[13px] text-[#2271b1] border border-[#2271b1] bg-[#f6f7f7] rounded-[3px] cursor-pointer"
-        >
-          + Buat Menu Baru
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleApplyDefaultHkbpMenu}
+            className="px-3 py-1 text-[13px] text-[#1d2327] border border-[#8c8f94] bg-white hover:bg-[#f6f7f7] rounded-[3px] cursor-pointer"
+          >
+            Muat Template Menu HKBP Lengkap
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowNewMenu((v) => !v)}
+            className="px-3 py-1 text-[13px] text-[#2271b1] border border-[#2271b1] bg-[#f6f7f7] rounded-[3px] cursor-pointer"
+          >
+            + Buat Menu Baru
+          </button>
+        </div>
       </div>
 
       {/* Pemilih Menu ala WordPress */}

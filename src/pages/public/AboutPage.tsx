@@ -13,21 +13,23 @@ import type {
   HuriaPagaranItem,
 } from '../../types/cms';
 
-export type ProfileTabKey = 'sejarah' | 'visi-misi' | 'pimpinan' | 'huria-pagaran';
+export type ProfileTabKey = 'sejarah' | 'visi-misi' | 'parhalado' | 'fungsionaris';
 
 const PROFILE_TABS: Array<{ key: ProfileTabKey; label: string }> = [
   { key: 'sejarah', label: 'Sejarah' },
-  { key: 'visi-misi', label: 'Visi, Misi & Konfesi' },
-  { key: 'pimpinan', label: 'Pimpinan, Sintua & Fungsionaris' },
-  { key: 'huria-pagaran', label: 'Huria Pagaran' },
+  { key: 'visi-misi', label: 'Visi, Misi & Pengajaran' },
+  { key: 'parhalado', label: 'Parhalado (Fulltimer dan Sintua)' },
+  { key: 'fungsionaris', label: 'Fungsionaris Gereja' },
 ];
 
 function resolveValidTab(raw: string | null): ProfileTabKey {
+  if (raw === 'pimpinan') return 'parhalado';
+  if (raw === 'huria-pagaran') return 'fungsionaris';
   if (
     raw === 'sejarah' ||
     raw === 'visi-misi' ||
-    raw === 'pimpinan' ||
-    raw === 'huria-pagaran'
+    raw === 'parhalado' ||
+    raw === 'fungsionaris'
   ) {
     return raw;
   }
@@ -417,26 +419,26 @@ export function AboutPage() {
           </section>
         )}
 
-        {/* TAB 3: PIMPINAN, SINTUA & FUNGSIONARIS */}
-        {activeTab === 'pimpinan' && (
+        {/* TAB 3: PARHALADO (FULLTIMER DAN SINTUA) */}
+        {activeTab === 'parhalado' && (
           <section
-            id="profile-panel-pimpinan"
+            id="profile-panel-parhalado"
             role="tabpanel"
-            aria-labelledby="profile-tab-pimpinan"
+            aria-labelledby="profile-tab-parhalado"
             className="space-y-10"
           >
-            {/* Bagian A: Pimpinan & Pelayan Penuh Waktu */}
+            {/* Bagian A: Pimpinan & Pelayan Penuh Waktu (Fulltimer) */}
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500 mb-1">
-                    Parhalado Ressort
+                    Fulltimer Huria &amp; Ressort
                   </p>
                   <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                    Pimpinan &amp; Pelayan Penuh Waktu
+                    Pelayan Penuh Waktu (Fulltimer)
                   </h2>
                 </div>
-                {renderEditButton('leaders', 'Sunting Daftar Pimpinan Ressort')}
+                {renderEditButton('leaders', 'Sunting Daftar Pelayan Penuh Waktu')}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -464,69 +466,23 @@ export function AboutPage() {
               </div>
             </div>
 
-            {/* Bagian B: Dewan & Fungsionaris Gereja */}
-            <div className="space-y-4">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500 mb-1">
-                    Struktur Fungsionaris
-                  </p>
-                  <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                    Dewan Pelayanan &amp; Fungsionaris Huria
-                  </h2>
-                </div>
-                {renderEditButton(
-                  'functionaries',
-                  'Sunting Dewan & Fungsionaris Gereja'
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {churchProfile.functionaries.map((fn) => (
-                  <article key={fn.id} className="surface-card p-5 sm:p-6 space-y-2.5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3
-                        className="font-display text-xl font-bold"
-                        style={{ color: primaryColor }}
-                      >
-                        {fn.unit}
-                      </h3>
-                      {fn.chairperson && (
-                        <span className="text-xs font-semibold text-slate-600">
-                          {fn.chairperson}
-                        </span>
-                      )}
-                    </div>
-                    {fn.members && (
-                      <p className="text-sm font-medium text-slate-700">
-                        Bidang / Seksi: {fn.members}
-                      </p>
-                    )}
-                    <p className="text-[15px] text-slate-600 leading-relaxed pt-1 border-t border-slate-100">
-                      {fn.desc}
-                    </p>
-                  </article>
-                ))}
-              </div>
-            </div>
-
-            {/* Bagian C: Majelis Sintua & 6 Lingkungan (Wijk) */}
+            {/* Bagian B: Majelis Sintua & 6 Lingkungan (Wijk) */}
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                 <div>
                   <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500 mb-1">
-                    Direktori Sintua Lingkungan
+                    Majelis Sintua Lingkungan
                   </p>
                   <h2 className="heading-section font-display font-bold text-[#0f172a]">
                     Koordinator Sintua &amp; Enam Wijk Pelayanan
                   </h2>
                 </div>
                 <Link
-                  to="/jadwal-ibadah"
+                  to="/wijk"
                   className="inline-flex items-center min-h-[44px] sm:min-h-0 text-[15px] font-semibold hover:underline"
                   style={{ color: primaryColor }}
                 >
-                  Lihat jadwal PHD Lingkungan &rarr;
+                  Lihat wilayah &amp; Partangiangan Wijk &rarr;
                 </Link>
               </div>
 
@@ -570,82 +526,141 @@ export function AboutPage() {
           </section>
         )}
 
-        {/* TAB 4: HURIA PAGARAN */}
-        {activeTab === 'huria-pagaran' && (
+        {/* TAB 4: FUNGSIONARIS GEREJA & HURIA PAGARAN */}
+        {activeTab === 'fungsionaris' && (
           <section
-            id="profile-panel-huria-pagaran"
+            id="profile-panel-fungsionaris"
             role="tabpanel"
-            aria-labelledby="profile-tab-huria-pagaran"
-            className="space-y-5"
+            aria-labelledby="profile-tab-fungsionaris"
+            className="space-y-10"
           >
-            <div className="flex items-start justify-between gap-4">
-              <div className="max-w-3xl">
-                <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500 mb-1">
-                  Jaringan Gereja Seressort
-                </p>
-                <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                  Daftar Huria Induk &amp; Huria Pagaran
-                </h2>
-                <p className="text-[15px] text-slate-600 mt-1">
-                  Gereja-gereja yang terhimpun dan dilayani bersama dalam kesatuan{' '}
-                  {options.site_title}, Distrik VI Dairi.
-                </p>
+            {/* Bagian A: Fungsionaris Gereja & Dewan Pelayanan */}
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500 mb-1">
+                    Struktur Fungsionaris
+                  </p>
+                  <h2 className="heading-section font-display font-bold text-[#0f172a]">
+                    Fungsionaris Gereja &amp; Dewan Pelayanan
+                  </h2>
+                </div>
+                {renderEditButton(
+                  'functionaries',
+                  'Sunting Fungsionaris & Dewan Gereja'
+                )}
               </div>
-              {renderEditButton('pagaran', 'Sunting Daftar Huria Pagaran')}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {churchProfile.functionaries.map((fn) => (
+                  <article key={fn.id} className="surface-card p-5 sm:p-6 space-y-2.5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3
+                        className="font-display text-xl font-bold"
+                        style={{ color: primaryColor }}
+                      >
+                        {fn.unit}
+                      </h3>
+                      {fn.chairperson && (
+                        <span className="text-xs font-semibold text-slate-600">
+                          {fn.chairperson}
+                        </span>
+                      )}
+                    </div>
+                    {fn.members && (
+                      <p className="text-sm font-medium text-slate-700">
+                        Bidang / Seksi: {fn.members}
+                      </p>
+                    )}
+                    <p className="text-[15px] text-slate-600 leading-relaxed pt-1 border-t border-slate-100">
+                      {fn.desc}
+                    </p>
+                  </article>
+                ))}
+              </div>
+
+              <div className="pt-1">
+                <Link
+                  to="/dewan"
+                  className="inline-flex items-center min-h-[40px] text-[14.5px] font-semibold hover:underline"
+                  style={{ color: primaryColor }}
+                >
+                  Lihat rincian program Dewan Koinonia, Marturia &amp; Diakonia &rarr;
+                </Link>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {churchProfile.pagaran.map((pg, idx) => (
-                <article
-                  key={pg.id}
-                  className="surface-card p-6 flex flex-col justify-between space-y-4"
-                >
-                  <div className="space-y-3">
-                    <p className="text-xs font-mono-num text-slate-500">
-                      0{idx + 1}. {idx === 0 ? 'Huria Sabungan' : 'Huria Pagaran'}
-                    </p>
-                    <h3
-                      className="font-display text-xl font-bold leading-snug"
-                      style={{ color: primaryColor }}
-                    >
-                      {pg.name}
-                    </h3>
-                    <p className="text-[15px] text-slate-600 leading-relaxed">
-                      {pg.notes}
-                    </p>
-                  </div>
+            {/* Bagian B: Huria Induk & Huria Pagaran Seressort */}
+            <div className="space-y-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="max-w-3xl">
+                  <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500 mb-1">
+                    Jaringan Gereja Seressort
+                  </p>
+                  <h2 className="heading-section font-display font-bold text-[#0f172a]">
+                    Huria Induk &amp; Huria Pagaran
+                  </h2>
+                  <p className="text-[15px] text-slate-600 mt-1">
+                    Gereja-gereja yang terhimpun dan dilayani bersama dalam kesatuan{' '}
+                    {options.site_title}, Distrik VI Dairi.
+                  </p>
+                </div>
+                {renderEditButton('pagaran', 'Sunting Daftar Huria Pagaran')}
+              </div>
 
-                  <dl className="pt-3 border-t border-slate-100 space-y-2 text-sm text-slate-700">
-                    {pg.location && (
-                      <div className="flex items-start gap-2">
-                        <MapPin
-                          className="w-4 h-4 shrink-0 mt-0.5 text-slate-500"
-                          aria-hidden="true"
-                        />
-                        <dd>{pg.location}</dd>
-                      </div>
-                    )}
-                    {pg.leader && (
-                      <div className="flex items-start gap-2">
-                        <Users
-                          className="w-4 h-4 shrink-0 mt-0.5 text-slate-500"
-                          aria-hidden="true"
-                        />
-                        <dd>{pg.leader}</dd>
-                      </div>
-                    )}
-                    {pg.service_time && (
-                      <div className="flex items-start gap-2">
-                        <Clock
-                          className="w-4 h-4 shrink-0 mt-0.5 text-slate-500"
-                          aria-hidden="true"
-                        />
-                        <dd className="tabular-nums">{pg.service_time}</dd>
-                      </div>
-                    )}
-                  </dl>
-                </article>
-              ))}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {churchProfile.pagaran.map((pg, idx) => (
+                  <article
+                    key={pg.id}
+                    className="surface-card p-6 flex flex-col justify-between space-y-4"
+                  >
+                    <div className="space-y-3">
+                      <p className="text-xs font-mono-num text-slate-500">
+                        0{idx + 1}. {idx === 0 ? 'Huria Sabungan' : 'Huria Pagaran'}
+                      </p>
+                      <h3
+                        className="font-display text-xl font-bold leading-snug"
+                        style={{ color: primaryColor }}
+                      >
+                        {pg.name}
+                      </h3>
+                      <p className="text-[15px] text-slate-600 leading-relaxed">
+                        {pg.notes}
+                      </p>
+                    </div>
+
+                    <dl className="pt-3 border-t border-slate-100 space-y-2 text-sm text-slate-700">
+                      {pg.location && (
+                        <div className="flex items-start gap-2">
+                          <MapPin
+                            className="w-4 h-4 shrink-0 mt-0.5 text-slate-500"
+                            aria-hidden="true"
+                          />
+                          <dd>{pg.location}</dd>
+                        </div>
+                      )}
+                      {pg.leader && (
+                        <div className="flex items-start gap-2">
+                          <Users
+                            className="w-4 h-4 shrink-0 mt-0.5 text-slate-500"
+                            aria-hidden="true"
+                          />
+                          <dd>{pg.leader}</dd>
+                        </div>
+                      )}
+                      {pg.service_time && (
+                        <div className="flex items-start gap-2">
+                          <Clock
+                            className="w-4 h-4 shrink-0 mt-0.5 text-slate-500"
+                            aria-hidden="true"
+                          />
+                          <dd className="tabular-nums">{pg.service_time}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </article>
+                ))}
+              </div>
             </div>
           </section>
         )}

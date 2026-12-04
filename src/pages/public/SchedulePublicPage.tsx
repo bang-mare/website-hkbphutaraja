@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Clock, MapPin, Search } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { BookOpen, Calendar, ChevronDown, ChevronUp, Clock, MapPin, Music, Search, Users } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import {
@@ -93,11 +94,35 @@ function getRelativeLuminance(hex: string): number {
 
 const COMPACT_ROW_LIMIT = 6;
 
+type ScheduleSectionKey = 'semua' | 'minggu' | 'petugas' | 'kegiatan-rutin';
+
+const SCHEDULE_TABS: Array<{ key: ScheduleSectionKey; label: string }> = [
+  { key: 'semua', label: 'Semua Jadwal' },
+  { key: 'minggu', label: 'Jadwal Ibadah Minggu' },
+  { key: 'petugas', label: 'Petugas / Pelayan Ibadah' },
+  { key: 'kegiatan-rutin', label: 'Kegiatan Rutin (Sermon, Katekisasi, PHD)' },
+];
+
+function resolveScheduleSection(raw: string | null): ScheduleSectionKey {
+  if (raw === 'minggu' || raw === 'petugas' || raw === 'kegiatan-rutin') {
+    return raw;
+  }
+  return 'semua';
+}
+
 export function SchedulePublicPage() {
   const { options, wijkList } = usePublicSite();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSection = resolveScheduleSection(searchParams.get('bagian'));
+
   usePageSeo({
-    title: 'Jadwal Ibadah, Kegiatan Musiman & PHD Lingkungan',
-    description: `Jadwal ibadah Minggu, kegiatan musiman gereja, dan PHD enam lingkungan (Wijk) ${options.site_title}.`,
+    title:
+      activeSection === 'petugas'
+        ? 'Jadwal Petugas & Pelayan Ibadah'
+        : activeSection === 'kegiatan-rutin'
+        ? 'Kegiatan Rutin (Sermon, Katekisasi, PHD)'
+        : 'Jadwal Ibadah, Pelayan & Kegiatan Rutin',
+    description: `Jadwal ibadah Minggu, petugas/pelayan kebaktian, kegiatan musiman, serta kegiatan rutin Sermon, Katekisasi Sidi, dan PHD 6 Wijk ${options.site_title}.`,
     siteTitle: options.site_title,
   });
 
@@ -160,26 +185,71 @@ export function SchedulePublicPage() {
     return upcoming[0]?.id || null;
   }, [ibadahList, todayWibStr]);
 
+  const handleSelectSection = (section: ScheduleSectionKey) => {
+    if (section === 'semua') {
+      setSearchParams({}, { replace: false });
+    } else {
+      setSearchParams({ bagian: section }, { replace: false });
+    }
+  };
+
+  const showMinggu = activeSection === 'semua' || activeSection === 'minggu';
+  const showPetugas = activeSection === 'semua' || activeSection === 'petugas';
+  const showRutin = activeSection === 'semua' || activeSection === 'kegiatan-rutin';
+
   return (
     <div className="bg-[#f8fafc]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8 sm:space-y-10">
-        <header>
-          <p
-            className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
-            style={{ color: accentColor }}
+        <header className="space-y-4">
+          <div>
+            <p
+              className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
+              style={{ color: accentColor }}
+            >
+              Pelayanan Kebaktian
+            </p>
+            <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2 [text-wrap:balance]">
+              Jadwal Ibadah, Pelayan &amp; Kegiatan Rutin
+            </h1>
+            <p className="text-[15px] text-slate-600 max-w-2xl leading-relaxed">
+              Informasi jam kebaktian Minggu beserta daftar petugas/pelayan ibadah, agenda kegiatan musiman, serta kegiatan rutin Sermon, Katekisasi Sidi, dan PHD enam lingkungan.
+            </p>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Kategori Jadwal Ibadah"
+            className="flex flex-wrap items-center gap-2"
           >
-            Pelayanan Kebaktian
-          </p>
-          <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2 [text-wrap:balance]">
-            Jadwal Ibadah &amp; Kegiatan Gereja
-          </h1>
-          <p className="text-[15px] text-slate-600 max-w-2xl leading-relaxed">
-            Informasi jam kebaktian Minggu beserta pelayan ibadah, agenda kegiatan musiman huria, serta jadwal tuan rumah Partangiangan (PHD) enam lingkungan.
-          </p>
+            {SCHEDULE_TABS.map((tab) => {
+              const isActive = activeSection === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleSelectSection(tab.key)}
+                  style={
+                    isActive
+                      ? { backgroundColor: primaryColor, borderColor: primaryColor }
+                      : undefined
+                  }
+                  className={`inline-flex items-center justify-center min-h-[42px] px-4 py-2 rounded-lg text-[13.5px] sm:text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? 'text-white shadow-xs'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </header>
 
         {/* Kegiatan Musiman (Natal, Paskah, Pesta Huria, dll.) */}
-        {activeSeasonalGroups.length > 0 && (
+        {showMinggu && activeSeasonalGroups.length > 0 && (
           <section id="kegiatan-musiman" className="space-y-4 scroll-mt-24">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
               <div>
@@ -638,7 +708,8 @@ export function SchedulePublicPage() {
         )}
 
         {/* Ibadah Minggu */}
-        <section className="space-y-4">
+        {showMinggu && (
+          <section id="jadwal-minggu" className="space-y-4 scroll-mt-24">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
               <p
@@ -883,128 +954,411 @@ export function SchedulePublicPage() {
             </div>
           )}
         </section>
+        )}
 
-        {/* PHD 6 Lingkungan — Matriks Modern Padat Berwarna Tema */}
-        <section className="space-y-4">
-          <div
-            className="rounded-xl overflow-hidden border bg-white shadow-xs"
-            style={{ borderColor: dateTileTintBorder }}
-          >
-            {/* Header Banner Berwarna Tema */}
+        {/* Jadwal Petugas / Pelayan Ibadah Minggu */}
+        {showPetugas && (
+          <section id="petugas-ibadah" className="space-y-4 scroll-mt-24">
             <div
-              className="px-4 py-3.5 sm:px-5 sm:py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-              style={{
-                background: `linear-gradient(125deg, ${headerDarkBg} 0%, ${tableHeadBg} 72%, ${mixHex(
-                  tableHeadBg,
-                  accentColor,
-                  0.18
-                )} 100%)`,
-                borderBottom: `2px solid ${accentColor}`,
-              }}
+              className="rounded-xl overflow-hidden border bg-white shadow-xs"
+              style={{ borderColor: dateTileTintBorder }}
             >
-              <div className="min-w-0">
-                <p
-                  className="text-[11px] uppercase tracking-[0.12em] font-semibold mb-0.5"
-                  style={{ color: headerGoldTint }}
-                >
-                  Partangiangan Lingkungan
-                </p>
-                <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
-                  Jadwal PHD {wijkList.length} Lingkungan (Wijk)
-                </h2>
-                <p className="text-xs sm:text-[13px] text-white/80 mt-0.5 leading-snug">
-                  Ibadah rutin mingguan &middot; Tuan rumah diperbarui berkala oleh majelis gereja.
-                </p>
-              </div>
-              <div className="text-xs font-mono-num text-white/85 shrink-0">
-                <strong className="text-white">{phdList.filter((p) => p.host_family).length}</strong> /{' '}
-                {wijkList.length} Wijk terjadwal
-              </div>
-            </div>
-
-            {/* Grid Matriks Padat 6 Lingkungan */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 bg-slate-200 gap-px">
-              {wijkList.map((w, idx) => {
-                const phd = phdList.find((p) => p.wijk_id === w.id);
-                const isAccentTile = idx % 2 === 1;
-                const formattedNextDate = phd?.next_date
-                  ? parseDateParts(phd.next_date).fullLabel
-                  : '';
-                return (
-                  <div
-                    key={w.id}
-                    className="px-4 py-3.5 min-w-0 flex flex-col justify-between gap-2 transition-colors"
-                    style={{
-                      backgroundColor: idx % 2 === 1 ? rowZebraTint : '#ffffff',
-                    }}
+              <div
+                className="px-4 py-3.5 sm:px-5 sm:py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                style={{
+                  background: `linear-gradient(125deg, ${headerDarkBg} 0%, ${tableHeadBg} 72%, ${mixHex(
+                    tableHeadBg,
+                    accentColor,
+                    0.18
+                  )} 100%)`,
+                  borderBottom: `2px solid ${accentColor}`,
+                }}
+              >
+                <div className="min-w-0">
+                  <p
+                    className="text-[11px] uppercase tracking-[0.12em] font-semibold mb-0.5"
+                    style={{ color: headerGoldTint }}
                   >
-                    <div className="flex items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className="w-7 h-7 rounded-md font-mono-num text-xs font-bold flex items-center justify-center shrink-0"
-                          style={
-                            isAccentTile
-                              ? {
-                                  backgroundColor: accentColor,
-                                  color: '#ffffff',
-                                }
-                              : {
-                                  backgroundColor: primaryColor,
-                                  color: '#ffffff',
-                                }
-                          }
-                        >
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <h3
-                          className="font-display text-[17px] font-bold truncate"
-                          style={{ color: primaryColor }}
-                        >
-                          Wijk {w.name}
-                        </h3>
-                      </div>
-                      <span
-                        className="text-xs font-bold font-mono-num whitespace-nowrap shrink-0"
-                        style={{ color: accentColor }}
-                      >
-                        {phd
-                          ? `${phd.day_of_week}, ${phd.service_time.slice(0, 5)} WIB`
-                          : 'Rabu, 19.00 WIB'}
-                      </span>
-                    </div>
+                    Parhalado &amp; Musik Gerejawi
+                  </p>
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
+                    Jadwal Petugas / Pelayan Ibadah Minggu
+                  </h2>
+                  <p className="text-xs sm:text-[13px] text-white/80 mt-0.5 leading-snug">
+                    Daftar Parjamita (Pengkhotbah), Paragenda (Liturgis), Pemusik (Organis), dan Pemandu Pujian (Song Leader).
+                  </p>
+                </div>
+                <Link
+                  to="/tata-ibadah"
+                  className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-md text-xs font-semibold bg-white/12 border border-white/25 text-white hover:bg-white/20 transition-colors shrink-0 whitespace-nowrap"
+                >
+                  <Music className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Lihat Tata Ibadah</span>
+                </Link>
+              </div>
 
-                    {phd ? (
-                      <div className="pt-2 border-t border-slate-100 space-y-1 text-[13.5px] leading-snug">
-                        <p className="font-semibold text-[#0f172a] break-words">
-                          Tuan Rumah: {phd.host_family || 'Menunggu konfirmasi'}
-                        </p>
-                        {phd.host_address && (
-                          <p className="text-xs text-slate-600 line-clamp-1">
-                            {phd.host_address}
-                          </p>
-                        )}
-                        {(formattedNextDate || phd.leader_name) && (
-                          <p className="text-xs text-slate-500 font-mono-num">
-                            {[
-                              formattedNextDate,
-                              phd.leader_name ? `Renungan: ${phd.leader_name}` : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <p className="pt-2 border-t border-slate-100 text-xs text-slate-500 leading-snug">
-                        Tuan rumah minggu ini menunggu pembaruan sekretariat huria.
-                      </p>
-                    )}
+              {loading ? (
+                <div className="p-5 text-[15px] text-slate-500">Memuat jadwal petugas ibadah...</div>
+              ) : ibadahList.length === 0 ? (
+                <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="rounded-lg border border-slate-200 p-4 bg-[#f8fafc] space-y-1.5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: accentColor }}>
+                      Minggu Pagi &middot; 08.00 WIB
+                    </p>
+                    <h3 className="font-display text-base font-bold text-[#0f172a]">
+                      Tim Pelayan Ibadah Pagi &amp; Sekolah Minggu
+                    </h3>
+                    <p className="text-sm text-slate-600">
+                      Parjamita, Paragenda, Guru Sekolah Minggu, Organis, dan Song Leader bertugas sesuai daftar bulanan Parhalado.
+                    </p>
                   </div>
-                );
-              })}
+                  <div className="rounded-lg border border-slate-200 p-4 bg-[#f8fafc] space-y-1.5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: accentColor }}>
+                      Minggu Siang &middot; 10.30 WIB
+                    </p>
+                    <h3 className="font-display text-base font-bold text-[#0f172a]">
+                      Tim Pelayan Ibadah Utama
+                    </h3>
+                    <p className="text-sm text-slate-600">
+                      Dilayani oleh Pendeta Ressort / Fulltimer, Sintua Paragenda &amp; Tingting, Organis Huria, serta Paduan Suara terjadwal.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Ponsel */}
+                  <div className="divide-y divide-slate-100 md:hidden">
+                    {ibadahList.map((row, idx) => {
+                      const dp = parseDateParts(row.service_date);
+                      const isNext = row.id === nextIbadahId;
+                      return (
+                        <article
+                          key={`petugas-m-${row.id}`}
+                          className="px-4 py-3 space-y-2"
+                          style={{
+                            backgroundColor: isNext
+                              ? rowHighlightTint
+                              : idx % 2 === 1
+                              ? rowZebraTint
+                              : '#ffffff',
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono-num text-xs font-bold" style={{ color: accentColor }}>
+                              {dp.fullLabel} &middot; {row.service_time.slice(0, 5)} WIB
+                            </span>
+                            {isNext && (
+                              <span className="text-[11px] font-bold" style={{ color: primaryColor }}>
+                                Terdekat
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="font-semibold text-[15px] text-[#0f172a]">{row.title}</h3>
+                          <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-slate-700 pt-1">
+                            <div>
+                              <dt className="text-slate-500">Khotbah (Parjamita)</dt>
+                              <dd className="font-semibold text-[#0f172a]">{row.preacher || '-'}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-slate-500">Agenda (Liturgis)</dt>
+                              <dd className="font-semibold text-[#0f172a]">{row.liturgist || '-'}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-slate-500">Organis / Pemusik</dt>
+                              <dd className="font-medium">{row.organist || '-'}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-slate-500">Song Leader</dt>
+                              <dd className="font-medium">{row.song_leader || '-'}</dd>
+                            </div>
+                          </dl>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full border-collapse text-[13.5px]">
+                      <thead>
+                        <tr
+                          className="text-left text-white border-b-2"
+                          style={{
+                            backgroundColor: tableHeadBg,
+                            borderBottomColor: accentColor,
+                          }}
+                        >
+                          <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold whitespace-nowrap">
+                            Tanggal &amp; Ibadah
+                          </th>
+                          <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold">
+                            Parjamita (Khotbah)
+                          </th>
+                          <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold">
+                            Paragenda (Liturgis)
+                          </th>
+                          <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold">
+                            Organis / Pemusik
+                          </th>
+                          <th className="py-2.5 px-3.5 text-[11px] uppercase tracking-[0.08em] font-semibold">
+                            Song Leader
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {ibadahList.map((row, idx) => {
+                          const dp = parseDateParts(row.service_date);
+                          const isNext = row.id === nextIbadahId;
+                          return (
+                            <tr
+                              key={`petugas-d-${row.id}`}
+                              style={{
+                                backgroundColor: isNext
+                                  ? rowHighlightTint
+                                  : idx % 2 === 1
+                                  ? rowZebraTint
+                                  : '#ffffff',
+                              }}
+                            >
+                              <td className="py-2.5 px-3.5 align-middle">
+                                <p className="font-semibold text-[#0f172a]">{row.title}</p>
+                                <p className="text-xs font-mono-num text-slate-600">
+                                  {dp.fullLabel} &middot; {row.service_time.slice(0, 5)} WIB
+                                </p>
+                              </td>
+                              <td className="py-2.5 px-3.5 align-middle font-medium text-[#0f172a]">
+                                {row.preacher || '-'}
+                              </td>
+                              <td className="py-2.5 px-3.5 align-middle text-slate-700">
+                                {row.liturgist || '-'}
+                              </td>
+                              <td className="py-2.5 px-3.5 align-middle text-slate-700">
+                                {row.organist || '-'}
+                              </td>
+                              <td className="py-2.5 px-3.5 align-middle text-slate-700">
+                                {row.song_leader || '-'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
             </div>
-          </div>
-        </section>
+          </section>
+        )}
+
+        {/* Kegiatan Rutin (Sermon, Katekisasi, PHD) */}
+        {showRutin && (
+          <section id="kegiatan-rutin" className="space-y-6 scroll-mt-24">
+            <div className="space-y-3">
+              <div>
+                <p
+                  className="text-xs uppercase tracking-[0.12em] font-semibold mb-1"
+                  style={{ color: accentColor }}
+                >
+                  Pembinaan &amp; Persekutuan Mingguan
+                </p>
+                <h2 className="heading-section font-display font-bold text-[#0f172a]">
+                  Kegiatan Rutin (Sermon, Katekisasi &amp; Kategorial)
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <article className="surface-card p-5 flex flex-col justify-between space-y-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: accentColor }}>
+                      <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Sermon Parhalado &amp; GSM</span>
+                    </div>
+                    <h3 className="font-display text-lg font-bold text-[#0f172a]">
+                      Sermon Persiapan Khotbah &amp; Bahan Ajar
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      Pendalaman nats khotbah mingguan (Almanak HKBP) bagi seluruh Majelis Sintua, Parjamita, dan Guru Sekolah Minggu sebelum melayani di kebaktian Minggu dan Partangiangan Wijk.
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-slate-100 text-xs font-mono-num text-slate-700 flex items-center justify-between gap-2">
+                    <span>Setiap Kamis / Jumat</span>
+                    <span className="font-bold" style={{ color: primaryColor }}>16.00 &amp; 19.00 WIB</span>
+                  </div>
+                </article>
+
+                <article className="surface-card p-5 flex flex-col justify-between space-y-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: accentColor }}>
+                      <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Katekisasi Sidi (Parguru Malua)</span>
+                    </div>
+                    <h3 className="font-display text-lg font-bold text-[#0f172a]">
+                      Pembinaan Remaja &amp; Pemuda Sidi
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      Pengajaran Katekismus Kecil Martin Luther, Konfesi HKBP, Tata Gereja, dan pendalaman Alkitab bagi calon peserta Naik Sidi (Manghatindanghon Haporseaon).
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                    <span className="font-mono-num text-slate-700">Sabtu &middot; 15.00 WIB</span>
+                    <Link
+                      to="/layanan?tab=katekisasi"
+                      className="font-semibold hover:underline"
+                      style={{ color: primaryColor }}
+                    >
+                      Daftar Katekisasi &rarr;
+                    </Link>
+                  </div>
+                </article>
+
+                <article className="surface-card p-5 flex flex-col justify-between space-y-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: accentColor }}>
+                      <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Punguan Kategorial &amp; Koor</span>
+                    </div>
+                    <h3 className="font-display text-lg font-bold text-[#0f172a]">
+                      PA Kategorial &amp; Latihan Koor
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      Persekutuan &amp; latihan paduan suara Punguan Ina, Punguan Ama, Remaja &amp; Naposobulung (NHKBP), serta Lansia untuk pelayanan pujian kebaktian Minggu.
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                    <span className="font-mono-num text-slate-700">Jumat &ndash; Sabtu Sore</span>
+                    <Link
+                      to="/dewan?tab=koinonia"
+                      className="font-semibold hover:underline"
+                      style={{ color: primaryColor }}
+                    >
+                      Lihat Seksi Dewan &rarr;
+                    </Link>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            {/* PHD 6 Lingkungan — Matriks Modern Padat Berwarna Tema */}
+            <div
+              className="rounded-xl overflow-hidden border bg-white shadow-xs"
+              style={{ borderColor: dateTileTintBorder }}
+            >
+              {/* Header Banner Berwarna Tema */}
+              <div
+                className="px-4 py-3.5 sm:px-5 sm:py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                style={{
+                  background: `linear-gradient(125deg, ${headerDarkBg} 0%, ${tableHeadBg} 72%, ${mixHex(
+                    tableHeadBg,
+                    accentColor,
+                    0.18
+                  )} 100%)`,
+                  borderBottom: `2px solid ${accentColor}`,
+                }}
+              >
+                <div className="min-w-0">
+                  <p
+                    className="text-[11px] uppercase tracking-[0.12em] font-semibold mb-0.5"
+                    style={{ color: headerGoldTint }}
+                  >
+                    Partangiangan Lingkungan
+                  </p>
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
+                    Jadwal PHD {wijkList.length} Lingkungan (Wijk)
+                  </h2>
+                  <p className="text-xs sm:text-[13px] text-white/80 mt-0.5 leading-snug">
+                    Ibadah rutin mingguan &middot; Tuan rumah diperbarui berkala oleh majelis gereja.
+                  </p>
+                </div>
+                <div className="text-xs font-mono-num text-white/85 shrink-0">
+                  <strong className="text-white">{phdList.filter((p) => p.host_family).length}</strong> /{' '}
+                  {wijkList.length} Wijk terjadwal
+                </div>
+              </div>
+
+              {/* Grid Matriks Padat 6 Lingkungan */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 bg-slate-200 gap-px">
+                {wijkList.map((w, idx) => {
+                  const phd = phdList.find((p) => p.wijk_id === w.id);
+                  const isAccentTile = idx % 2 === 1;
+                  const formattedNextDate = phd?.next_date
+                    ? parseDateParts(phd.next_date).fullLabel
+                    : '';
+                  return (
+                    <div
+                      key={w.id}
+                      className="px-4 py-3.5 min-w-0 flex flex-col justify-between gap-2 transition-colors"
+                      style={{
+                        backgroundColor: idx % 2 === 1 ? rowZebraTint : '#ffffff',
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="w-7 h-7 rounded-md font-mono-num text-xs font-bold flex items-center justify-center shrink-0"
+                            style={
+                              isAccentTile
+                                ? {
+                                    backgroundColor: accentColor,
+                                    color: '#ffffff',
+                                  }
+                                : {
+                                    backgroundColor: primaryColor,
+                                    color: '#ffffff',
+                                  }
+                            }
+                          >
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <h3
+                            className="font-display text-[17px] font-bold truncate"
+                            style={{ color: primaryColor }}
+                          >
+                            Wijk {w.name}
+                          </h3>
+                        </div>
+                        <span
+                          className="text-xs font-bold font-mono-num whitespace-nowrap shrink-0"
+                          style={{ color: accentColor }}
+                        >
+                          {phd
+                            ? `${phd.day_of_week}, ${phd.service_time.slice(0, 5)} WIB`
+                            : 'Rabu, 19.00 WIB'}
+                        </span>
+                      </div>
+
+                      {phd ? (
+                        <div className="pt-2 border-t border-slate-100 space-y-1 text-[13.5px] leading-snug">
+                          <p className="font-semibold text-[#0f172a] break-words">
+                            Tuan Rumah: {phd.host_family || 'Menunggu konfirmasi'}
+                          </p>
+                          {phd.host_address && (
+                            <p className="text-xs text-slate-600 line-clamp-1">
+                              {phd.host_address}
+                            </p>
+                          )}
+                          {(formattedNextDate || phd.leader_name) && (
+                            <p className="text-xs text-slate-500 font-mono-num">
+                              {[
+                                formattedNextDate,
+                                phd.leader_name ? `Renungan: ${phd.leader_name}` : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="pt-2 border-t border-slate-100 text-xs text-slate-500 leading-snug">
+                          Tuan rumah minggu ini menunggu pembaruan sekretariat huria.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

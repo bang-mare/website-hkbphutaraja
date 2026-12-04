@@ -26,6 +26,7 @@ import {
   fetchSiteOptions,
   fetchWidgets,
   isLegacyDefaultHeaderMenu,
+  LEGACY_SUBMENU_URL_REWRITES,
 } from '../lib/publicData';
 import { PublicWidgetCard } from '../components/PublicWidgetCard';
 import type {
@@ -182,7 +183,7 @@ export function PublicLayout() {
   const [expandedMobileGroups, setExpandedMobileGroups] = useState<Record<string, boolean>>({});
 
   // Gunakan struktur menu lengkap HKBP secara otomatis jika DB masih berisi seed lama tanpa submenu,
-  // atau tambahkan anak menu Profil bila belum dikustomisasi.
+  // serta migrasikan URL submenu non-Profil lama (?tab= / ?bagian=) ke rute laman tersendiri.
   const resolvedHeaderItems = React.useMemo(() => {
     if (isLegacyDefaultHeaderMenu(headerItems)) {
       return DEFAULT_HEADER_MENU_ITEMS;
@@ -195,6 +196,17 @@ export function PublicLayout() {
           ...item,
           title: item.title === 'Tentang Kami' ? 'Profil' : item.title,
         };
+      }
+      if (item.parent_id) {
+        if (LEGACY_SUBMENU_URL_REWRITES[item.url]) {
+          return { ...item, url: LEGACY_SUBMENU_URL_REWRITES[item.url] };
+        }
+        if (
+          normalizedUrl === '/publikasi' &&
+          item.title.toLowerCase().includes('artikel')
+        ) {
+          return { ...item, url: '/publikasi/artikel-galeri' };
+        }
       }
       return item;
     });
@@ -274,31 +286,21 @@ export function PublicLayout() {
       return normalizedCurrent === normalizedTarget;
     }
 
-    if (targetPath === '/jadwal-ibadah' && cleanPath === '/jadwal-ibadah') {
-      const currentSection = currentParams.get('bagian') || 'minggu';
-      const targetSection = targetParams.get('bagian') || 'minggu';
-      return currentSection === targetSection;
+    if (
+      targetPath === '/publikasi/artikel-galeri' &&
+      (cleanPath === '/publikasi/artikel-galeri' ||
+        cleanPath.startsWith('/berita') ||
+        cleanPath.startsWith('/kategori') ||
+        cleanPath.startsWith('/tag') ||
+        cleanPath.startsWith('/galeri'))
+    ) {
+      return true;
     }
 
-    if (targetPath === '/dewan' && cleanPath === '/dewan') {
-      const currentTab = currentParams.get('tab') || 'koinonia';
-      const targetTab = targetParams.get('tab') || 'koinonia';
-      return currentTab === targetTab;
-    }
-
-    if (targetPath === '/wijk' && cleanPath === '/wijk') {
-      const currentTab = currentParams.get('tab') || 'wilayah';
-      const targetTab = targetParams.get('tab') || 'wilayah';
-      return currentTab === targetTab;
-    }
-
-    if (targetPath === '/layanan' && cleanPath === '/layanan') {
-      const currentTab = currentParams.get('tab') || 'katekisasi';
-      const targetTab = targetParams.get('tab') || 'katekisasi';
-      return currentTab === targetTab;
-    }
-
-    if (targetPath === '/publikasi' && (cleanPath === '/berita' || cleanPath === '/galeri')) {
+    if (
+      targetPath === '/wijk/wilayah' &&
+      (cleanPath === '/wijk' || cleanPath === '/wijk/wilayah')
+    ) {
       return true;
     }
 

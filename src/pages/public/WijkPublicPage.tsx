@@ -1,17 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Calendar, MapPin, Phone, Search, Users } from 'lucide-react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, MapPin, Phone, Search, Users } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import { fetchPublicPhdLingkungan } from '../../lib/publicData';
 import { createEmptyPublicStats, fetchPublicJemaatStats } from '../../lib/jemaatData';
 import type { PhdLingkungan, PublicJemaatStats } from '../../types/cms';
 
-type WijkTabKey = 'wilayah' | 'partangiangan';
-
-function resolveWijkTab(raw: string | null): WijkTabKey {
-  return raw === 'partangiangan' ? 'partangiangan' : 'wilayah';
-}
+export type WijkPageMode = 'wilayah' | 'partangiangan';
 
 function formatShortDate(dateStr: string | null): string {
   if (!dateStr) return '';
@@ -25,10 +21,11 @@ function formatShortDate(dateStr: string | null): string {
   }).format(parsed);
 }
 
-export function WijkPublicPage() {
+export function WijkPublicPage({ mode = 'wilayah' }: { mode?: WijkPageMode }) {
   const { options, wijkList } = usePublicSite();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = resolveWijkTab(searchParams.get('tab'));
+  const [searchParams] = useSearchParams();
+  const legacyTab = searchParams.get('tab');
+  const initialWijkParam = searchParams.get('wijk');
 
   const primaryColor = options.theme_primary_color || '#0f294a';
   const accentColor = options.theme_accent_color || '#d97706';
@@ -38,12 +35,18 @@ export function WijkPublicPage() {
     createEmptyPublicStats(wijkList)
   );
   const [loading, setLoading] = useState(true);
-  const [selectedWijkId, setSelectedWijkId] = useState<string>('all');
+  const [selectedWijkId, setSelectedWijkId] = useState<string>(
+    initialWijkParam || 'all'
+  );
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    setSelectedWijkId(initialWijkParam || 'all');
+  }, [initialWijkParam]);
 
   usePageSeo({
     title:
-      activeTab === 'partangiangan'
+      mode === 'partangiangan'
         ? 'Jadwal & Informasi Partangiangan Wijk'
         : 'Daftar & Wilayah Wijk (6 Lingkungan)',
     description: `Informasi wilayah 6 lingkungan (Wijk), koordinator sintua, dan jadwal Partangiangan / PHD Wijk ${options.site_title}.`,
@@ -87,9 +90,12 @@ export function WijkPublicPage() {
     });
   }, [wijkList, phdList, selectedWijkId, searchQuery]);
 
-  const switchTab = (tab: WijkTabKey) => {
-    setSearchParams({ tab }, { replace: false });
-  };
+  if (legacyTab === 'partangiangan') {
+    return <Navigate to="/wijk/partangiangan" replace />;
+  }
+  if (legacyTab === 'wilayah') {
+    return <Navigate to="/wijk/wilayah" replace />;
+  }
 
   return (
     <div className="bg-[#f8fafc] min-h-[70vh]">
@@ -102,84 +108,59 @@ export function WijkPublicPage() {
                 className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
                 style={{ color: accentColor }}
               >
-                Persekutuan Jemaat Lingkungan
+                {mode === 'partangiangan'
+                  ? 'Persekutuan Ibadah Rumah Tangga'
+                  : 'Persekutuan Jemaat Lingkungan'}
               </p>
               <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2 [text-wrap:balance]">
-                Lingkungan Pelayanan (6 Wijk)
+                {mode === 'partangiangan'
+                  ? 'Jadwal & Informasi Partangiangan Wijk'
+                  : 'Daftar & Wilayah Wijk (6 Lingkungan)'}
               </h1>
               <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
-                Mengenal pembagian enam lingkungan pelayanan ({wijkList.map((w) => w.name).join(', ')}), Koordinator Sintua masing-masing Wijk, serta jadwal Partangiangan / PHD rutin.
+                {mode === 'partangiangan'
+                  ? `Informasi tuan rumah, waktu pelaksanaan, alamat, serta pemimpin ibadah Partangiangan / PHD rutin mingguan di ${wijkList.length} lingkungan pelayanan.`
+                  : `Mengenal pembagian enam lingkungan pelayanan (${wijkList.map((w) => w.name).join(', ')}), Koordinator Sintua masing-masing Wijk, serta sebaran keluarga jemaat.`}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs font-mono-num bg-white border border-slate-200 rounded-xl px-4 py-3 shrink-0">
-              <div>
-                <span className="text-slate-500 block">Jumlah Wijk</span>
-                <strong className="text-base font-bold text-[#0f172a]">
-                  {wijkList.length} Lingkungan
-                </strong>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-3 text-xs font-mono-num bg-white border border-slate-200 rounded-xl px-4 py-3">
+                <div>
+                  <span className="text-slate-500 block">Jumlah Wijk</span>
+                  <strong className="text-base font-bold text-[#0f172a]">
+                    {wijkList.length} Lingkungan
+                  </strong>
+                </div>
+                <span className="h-7 w-px bg-slate-200" aria-hidden="true" />
+                <div>
+                  <span className="text-slate-500 block">Jemaat Aktif</span>
+                  <strong className="text-base font-bold" style={{ color: primaryColor }}>
+                    {stats.total_jiwa.toLocaleString('id-ID')} jiwa
+                  </strong>
+                </div>
+                <span className="h-7 w-px bg-slate-200" aria-hidden="true" />
+                <div>
+                  <span className="text-slate-500 block">Kepala Keluarga</span>
+                  <strong className="text-base font-bold" style={{ color: accentColor }}>
+                    {stats.total_kk.toLocaleString('id-ID')} KK
+                  </strong>
+                </div>
               </div>
-              <span className="h-7 w-px bg-slate-200" aria-hidden="true" />
-              <div>
-                <span className="text-slate-500 block">Jemaat Aktif</span>
-                <strong className="text-base font-bold" style={{ color: primaryColor }}>
-                  {stats.total_jiwa.toLocaleString('id-ID')} jiwa
-                </strong>
-              </div>
-              <span className="h-7 w-px bg-slate-200" aria-hidden="true" />
-              <div>
-                <span className="text-slate-500 block">Kepala Keluarga</span>
-                <strong className="text-base font-bold" style={{ color: accentColor }}>
-                  {stats.total_kk.toLocaleString('id-ID')} KK
-                </strong>
-              </div>
+
+              <Link
+                to={mode === 'partangiangan' ? '/wijk/wilayah' : '/wijk/partangiangan'}
+                style={{ backgroundColor: primaryColor }}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold text-white hover:opacity-90 transition-opacity whitespace-nowrap"
+              >
+                <span>
+                  {mode === 'partangiangan'
+                    ? 'Lihat Daftar Wilayah Wijk'
+                    : 'Buka Jadwal Partangiangan'}
+                </span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </Link>
             </div>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Navigasi Modul Wijk"
-            className="flex flex-wrap items-center gap-2.5"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'wilayah'}
-              onClick={() => switchTab('wilayah')}
-              style={
-                activeTab === 'wilayah'
-                  ? { backgroundColor: primaryColor, borderColor: primaryColor }
-                  : undefined
-              }
-              className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-[13.5px] sm:text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-                activeTab === 'wilayah'
-                  ? 'text-white shadow-xs'
-                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Daftar &amp; Wilayah Wijk (6 Lingkungan)</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'partangiangan'}
-              onClick={() => switchTab('partangiangan')}
-              style={
-                activeTab === 'partangiangan'
-                  ? { backgroundColor: primaryColor, borderColor: primaryColor }
-                  : undefined
-              }
-              className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-[13.5px] sm:text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-                activeTab === 'partangiangan'
-                  ? 'text-white shadow-xs'
-                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Jadwal &amp; Informasi Partangiangan Wijk</span>
-            </button>
           </div>
         </header>
 
@@ -242,8 +223,8 @@ export function WijkPublicPage() {
           </div>
         </div>
 
-        {/* TAB 1: DAFTAR & WILAYAH 6 WIJK */}
-        {activeTab === 'wilayah' && (
+        {/* KONTEN LAMAN 1: DAFTAR & WILAYAH 6 WIJK */}
+        {mode === 'wilayah' && (
           <section className="space-y-5">
             {filteredWijk.length === 0 ? (
               <div className="surface-card p-6 text-center text-sm text-slate-600">
@@ -312,17 +293,13 @@ export function WijkPublicPage() {
                               ? `${phd.day_of_week}, ${phd.service_time.slice(0, 5)} WIB`
                               : 'Rabu, 19.00 WIB'}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedWijkId(w.id);
-                              switchTab('partangiangan');
-                            }}
-                            className="font-semibold hover:underline cursor-pointer"
+                          <Link
+                            to={`/wijk/partangiangan?wijk=${encodeURIComponent(w.id)}`}
+                            className="font-semibold hover:underline"
                             style={{ color: accentColor }}
                           >
                             Info Partangiangan &rarr;
-                          </button>
+                          </Link>
                         </div>
                       </div>
                     </article>
@@ -344,7 +321,7 @@ export function WijkPublicPage() {
                 </div>
               </div>
               <Link
-                to="/data-jemaat?tab=permohonan"
+                to="/layanan/perubahan-data"
                 style={{ backgroundColor: primaryColor }}
                 className="inline-flex items-center justify-center min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold text-white hover:opacity-90 transition-opacity shrink-0 whitespace-nowrap"
               >
@@ -354,8 +331,8 @@ export function WijkPublicPage() {
           </section>
         )}
 
-        {/* TAB 2: JADWAL & INFORMASI PARTANGIANGAN WIJK */}
-        {activeTab === 'partangiangan' && (
+        {/* KONTEN LAMAN 2: JADWAL & INFORMASI PARTANGIANGAN WIJK */}
+        {mode === 'partangiangan' && (
           <section className="space-y-5">
             {loading ? (
               <p className="text-[15px] text-slate-500">Memuat jadwal Partangiangan Wijk...</p>

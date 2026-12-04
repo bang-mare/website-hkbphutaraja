@@ -1,13 +1,15 @@
-import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, BookOpen, HeartHandshake, Users } from 'lucide-react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, BookOpen, HeartHandshake, Users } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import { normalizeChurchProfile } from '../../lib/publicData';
 
+export type DewanPageMode = 'overview' | 'koinonia' | 'marturia' | 'diakonia';
 type DewanTabKey = 'koinonia' | 'marturia' | 'diakonia';
 
 interface DewanSpec {
   key: DewanTabKey;
+  route: string;
   title: string;
   shortLabel: string;
   tagline: string;
@@ -24,6 +26,7 @@ interface DewanSpec {
 const DEWAN_SPECS: DewanSpec[] = [
   {
     key: 'koinonia',
+    route: '/dewan/koinonia',
     title: 'Dewan Koinonia (Persekutuan)',
     shortLabel: 'Dewan Koinonia',
     tagline: 'Membangun persekutuan tubuh Kristus lintas generasi di lingkungan huria.',
@@ -52,10 +55,11 @@ const DEWAN_SPECS: DewanSpec[] = [
       },
     ],
     ctaLabel: 'Lihat Jadwal Kegiatan Kategorial & Rutin',
-    ctaTo: '/jadwal-ibadah?bagian=kegiatan-rutin',
+    ctaTo: '/jadwal-ibadah/kegiatan-rutin',
   },
   {
     key: 'marturia',
+    route: '/dewan/marturia',
     title: 'Dewan Marturia (Kesaksian & PI)',
     shortLabel: 'Dewan Marturia',
     tagline: 'Memberitakan Injil Kristus melalui firman, kesaksian hidup, dan musik gerejawi.',
@@ -83,6 +87,7 @@ const DEWAN_SPECS: DewanSpec[] = [
   },
   {
     key: 'diakonia',
+    route: '/dewan/diakonia',
     title: 'Dewan Diakonia (Pelayanan Kasih)',
     shortLabel: 'Dewan Diakonia',
     tagline: 'Menghadirkan kasih Kristus yang nyata bagi sesama dalam suka maupun duka.',
@@ -105,102 +110,161 @@ const DEWAN_SPECS: DewanSpec[] = [
         schedule: 'Program semester & tahunan huria',
       },
     ],
-    ctaLabel: 'Hubungi Sekretariat & Layanan Pastoral',
-    ctaTo: '/layanan?tab=pelayanan-khusus',
+    ctaLabel: 'Buka Laman Pelayanan Khusus Pastoral',
+    ctaTo: '/layanan/pelayanan-khusus',
   },
 ];
 
-function resolveDewanTab(raw: string | null): DewanTabKey {
-  if (raw === 'marturia' || raw === 'diakonia' || raw === 'koinonia') {
-    return raw;
-  }
-  return 'koinonia';
-}
-
-export function DewanPublicPage() {
+export function DewanPublicPage({ mode = 'overview' }: { mode?: DewanPageMode }) {
   const { options } = usePublicSite();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = resolveDewanTab(searchParams.get('tab'));
+  const [searchParams] = useSearchParams();
+  const legacyTab = searchParams.get('tab');
 
   const primaryColor = options.theme_primary_color || '#0f294a';
   const accentColor = options.theme_accent_color || '#d97706';
   const churchProfile = normalizeChurchProfile(options.church_profile);
 
-  const activeSpec = DEWAN_SPECS.find((d) => d.key === activeTab) || DEWAN_SPECS[0];
-  const matchedFunc = churchProfile.functionaries.find((fn) =>
-    fn.unit.toLowerCase().includes(activeTab)
-  );
+  const activeSpec =
+    mode === 'overview'
+      ? null
+      : DEWAN_SPECS.find((d) => d.key === mode) || DEWAN_SPECS[0];
 
   usePageSeo({
-    title: activeSpec.title,
-    description: `${activeSpec.title} di ${options.site_title}: ${activeSpec.tagline}`,
+    title: activeSpec ? activeSpec.title : 'Dewan Pelayanan Huria',
+    description: activeSpec
+      ? `${activeSpec.title} di ${options.site_title}: ${activeSpec.tagline}`
+      : `Direktori Tri Tugas Panggilan Gereja ${options.site_title}: Dewan Koinonia, Dewan Marturia, dan Dewan Diakonia.`,
     siteTitle: options.site_title,
   });
 
-  const handleSelectTab = (key: DewanTabKey) => {
-    setSearchParams({ tab: key }, { replace: false });
-  };
+  if (
+    mode === 'overview' &&
+    (legacyTab === 'koinonia' || legacyTab === 'marturia' || legacyTab === 'diakonia')
+  ) {
+    return <Navigate to={`/dewan/${legacyTab}`} replace />;
+  }
 
-  return (
-    <div className="bg-[#f8fafc] min-h-[70vh]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-7">
-        {/* Header & Segmented Tabs */}
-        <header className="space-y-4">
-          <div>
+  // Halaman Induk Direktori Ketiga Dewan (/dewan)
+  if (!activeSpec) {
+    return (
+      <div className="bg-[#f8fafc] min-h-[70vh]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
+          <header className="max-w-3xl space-y-2">
             <p
-              className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
+              className="text-xs uppercase tracking-[0.12em] font-semibold"
               style={{ color: accentColor }}
             >
               Tri Tugas Panggilan Gereja
             </p>
-            <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2 [text-wrap:balance]">
+            <h1 className="heading-page font-display font-bold text-[#0f172a] [text-wrap:balance]">
               Dewan Pelayanan Huria
             </h1>
-            <p className="text-[15px] sm:text-base text-slate-600 max-w-3xl leading-relaxed">
-              Pelayanan {options.site_title} diselenggarakan melalui tiga dewan pelayanan sesuai Aturan &amp; Peraturan HKBP: Koinonia (Persekutuan), Marturia (Kesaksian), dan Diakonia (Pelayanan Kasih).
+            <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
+              Pelayanan {options.site_title} dilaksanakan melalui tiga dewan pelayanan sesuai Aturan &amp; Peraturan HKBP. Pilih masing-masing dewan untuk melihat mandat, seksi pelayanan, serta jadwal kegiatannya.
             </p>
-          </div>
+          </header>
 
-          <div
-            role="tablist"
-            aria-label="Pilih Dewan Pelayanan HKBP"
-            className="flex flex-wrap items-center gap-2.5"
-          >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {DEWAN_SPECS.map((spec) => {
-              const isActive = spec.key === activeTab;
               const Icon =
                 spec.key === 'koinonia'
                   ? Users
                   : spec.key === 'marturia'
                   ? BookOpen
                   : HeartHandshake;
+              const matchedFunc = churchProfile.functionaries.find((fn) =>
+                fn.unit.toLowerCase().includes(spec.key)
+              );
+
               return (
-                <button
+                <article
                   key={spec.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => handleSelectTab(spec.key)}
-                  style={
-                    isActive
-                      ? { backgroundColor: primaryColor, borderColor: primaryColor }
-                      : undefined
-                  }
-                  className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-[13.5px] sm:text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? 'text-white shadow-xs'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                  }`}
+                  className="rounded-xl overflow-hidden border border-slate-200 bg-white shadow-xs flex flex-col justify-between"
                 >
-                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{spec.title}</span>
-                </button>
+                  <div>
+                    <div
+                      className="px-5 py-4 text-white flex items-center gap-3"
+                      style={{
+                        background: `linear-gradient(135deg, ${primaryColor} 0%, #0f294a 100%)`,
+                        borderBottom: `3px solid ${accentColor}`,
+                      }}
+                    >
+                      <Icon className="w-5 h-5 text-amber-200 shrink-0" aria-hidden="true" />
+                      <h2 className="font-display text-lg font-bold text-white leading-snug">
+                        {spec.title}
+                      </h2>
+                    </div>
+
+                    <div className="p-5 space-y-3">
+                      <p className="text-sm font-medium text-[#0f172a] leading-snug">
+                        {spec.tagline}
+                      </p>
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        {matchedFunc?.desc || spec.overview}
+                      </p>
+                      {matchedFunc?.chairperson && (
+                        <p className="text-xs text-slate-500 pt-2 border-t border-slate-100">
+                          Koordinator: <strong className="text-[#0f172a]">{matchedFunc.chairperson}</strong>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="px-5 pb-5">
+                    <Link
+                      to={spec.route}
+                      style={{ backgroundColor: primaryColor }}
+                      className="inline-flex items-center justify-center gap-2 w-full min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+                    >
+                      <span>Buka Laman {spec.shortLabel}</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </article>
               );
             })}
           </div>
-        </header>
+        </div>
+      </div>
+    );
+  }
 
-        {/* Banner Informasi Dewan Aktif */}
+  // Halaman Tersendiri untuk Tiap Dewan (/dewan/koinonia, /dewan/marturia, /dewan/diakonia)
+  const matchedFunc = churchProfile.functionaries.find((fn) =>
+    fn.unit.toLowerCase().includes(activeSpec.key)
+  );
+  const siblingDewan = DEWAN_SPECS.filter((d) => d.key !== activeSpec.key);
+
+  return (
+    <div className="bg-[#f8fafc] min-h-[70vh]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-7">
+        <div className="space-y-3">
+          <Link
+            to="/dewan"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+            style={{ color: primaryColor }}
+          >
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Semua Dewan Pelayanan</span>
+          </Link>
+
+          <header>
+            <p
+              className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
+              style={{ color: accentColor }}
+            >
+              Tri Tugas Panggilan Gereja &middot; {activeSpec.shortLabel}
+            </p>
+            <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2 [text-wrap:balance]">
+              {activeSpec.title}
+            </h1>
+            <p className="text-[15px] sm:text-base text-slate-600 max-w-3xl leading-relaxed">
+              {activeSpec.tagline}
+            </p>
+          </header>
+        </div>
+
+        {/* Kartu Utama Dewan */}
         <section className="rounded-xl overflow-hidden border border-slate-200 bg-white shadow-xs">
           <div
             className="px-5 py-5 sm:px-7 sm:py-6 text-white"
@@ -215,11 +279,8 @@ export function DewanPublicPage() {
                   Struktur Dewan HKBP
                 </p>
                 <h2 className="font-display text-2xl sm:text-[26px] font-bold text-white leading-tight">
-                  {activeSpec.title}
+                  Mandat &amp; Lingkup Pelayanan {activeSpec.shortLabel}
                 </h2>
-                <p className="text-sm sm:text-[15px] text-white/85 leading-relaxed">
-                  {activeSpec.tagline}
-                </p>
               </div>
               {matchedFunc?.chairperson && (
                 <div className="rounded-lg bg-white/10 border border-white/20 px-4 py-2.5 text-xs sm:text-sm shrink-0">
@@ -233,9 +294,6 @@ export function DewanPublicPage() {
           <div className="p-5 sm:p-7 space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div className="lg:col-span-8 space-y-2.5">
-                <h3 className="font-display text-lg font-bold text-[#0f172a]">
-                  Mandat &amp; Lingkup Pelayanan
-                </h3>
                 <p className="text-[15px] text-slate-700 leading-relaxed">
                   {matchedFunc?.desc || activeSpec.overview}
                 </p>
@@ -304,6 +362,25 @@ export function DewanPublicPage() {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* Tautan Dewan Lainnya */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {siblingDewan.map((other) => (
+            <Link
+              key={other.key}
+              to={other.route}
+              className="surface-card p-4 flex items-center justify-between gap-3 hover:border-[#d97706] transition-colors group"
+            >
+              <div>
+                <p className="text-xs text-slate-500">Dewan Pelayanan Lainnya</p>
+                <p className="font-display font-bold text-[#0f172a] group-hover:underline">
+                  {other.title}
+                </p>
+              </div>
+              <ArrowRight className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-[#0f294a]" aria-hidden="true" />
+            </Link>
+          ))}
         </section>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  ArrowLeft,
   CheckCircle2,
   ClipboardCheck,
   FilePlus2,
@@ -32,7 +33,7 @@ import type {
   PublicJemaatStats,
 } from '../../types/cms';
 
-type PublicJemaatTab = 'statistik' | 'permohonan';
+export type DataJemaatPageMode = 'statistik' | 'permohonan';
 
 const createEmptyAnggotaRow = (): PermohonanAnggotaDraft => ({
   nama_lengkap: '',
@@ -58,17 +59,25 @@ const DOC_INPUT_ITEMS = [
   { key: 'surat_pengantar_sintua_wijk', label: 'Surat Pengantar Sintua Wijk' },
 ];
 
-export function DataJemaatPublicPage() {
+export function DataJemaatPublicPage({
+  mode = 'statistik',
+}: {
+  mode?: DataJemaatPageMode;
+}) {
   const { options, wijkList } = usePublicSite();
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const initialTab: PublicJemaatTab =
-    searchParams.get('tab') === 'permohonan' ? 'permohonan' : 'statistik';
-  const [activeTab, setActiveTab] = useState<PublicJemaatTab>(initialTab);
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const legacyTab = searchParams.get('tab');
 
   usePageSeo({
-    title: 'Data Jemaat & Permohonan Perubahan Data',
-    description: `Statistik ruas ni huria aktif, permohonan perubahan data jemaat, dan cek status pengajuan di ${options.site_title}.`,
+    title:
+      mode === 'permohonan'
+        ? 'Usulan Perubahan Data Jemaat'
+        : 'Statistik & Data Jemaat Huria',
+    description:
+      mode === 'permohonan'
+        ? `Formulir daring usulan perubahan data jemaat dan cek status verifikasi Sintua di ${options.site_title}.`
+        : `Statistik resmi ruas ni huria aktif di enam lingkungan (Wijk) ${options.site_title}.`,
     siteTitle: options.site_title,
   });
 
@@ -78,15 +87,10 @@ export function DataJemaatPublicPage() {
   const [stats, setStats] = useState<PublicJemaatStats>(() =>
     createEmptyPublicStats(wijkList)
   );
-  const [loadingStats, setLoadingStats] = useState(true);
+  const [loadingStats, setLoadingStats] = useState(mode === 'statistik');
 
   useEffect(() => {
-    const paramTab = searchParams.get('tab');
-    if (paramTab === 'permohonan') setActiveTab('permohonan');
-    else if (paramTab === 'statistik') setActiveTab('statistik');
-  }, [searchParams]);
-
-  useEffect(() => {
+    if (mode !== 'statistik') return;
     let active = true;
     setLoadingStats(true);
     fetchPublicJemaatStats(wijkList).then(({ stats: fetched }) => {
@@ -97,12 +101,7 @@ export function DataJemaatPublicPage() {
     return () => {
       active = false;
     };
-  }, [wijkList]);
-
-  const switchTab = (nextTab: PublicJemaatTab) => {
-    setActiveTab(nextTab);
-    setSearchParams(nextTab === 'permohonan' ? { tab: 'permohonan' } : {});
-  };
+  }, [wijkList, mode]);
 
   // =========================================================================
   // STATE FORM PERMOHONAN PERUBAHAN DATA
@@ -404,78 +403,79 @@ export function DataJemaatPublicPage() {
   const isTambahMode = jenisPermohonan === 'Tambah Anggota/Anak Lahir';
   const isPerbaikanMode = jenisPermohonan === 'Perbaikan Biodata';
 
+  if (mode === 'statistik' && legacyTab === 'permohonan') {
+    return <Navigate to="/layanan/perubahan-data" replace />;
+  }
+
   return (
     <div className="bg-[#f8fafc] min-h-[70vh]">
       {/* Page Header */}
       <section className="bg-white border-b border-[#e2e8f0] py-8 sm:py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-xs uppercase tracking-[0.1em] font-semibold text-slate-600 mb-1">
-            Administrasi &amp; Ruas Ni Huria
-          </p>
-          <h1 className="font-display heading-page font-bold text-[#0f172a] mb-2">
-            Data Jemaat &amp; Permohonan Perubahan Data
-          </h1>
-          <p className="text-base text-slate-600 max-w-3xl leading-relaxed mb-6">
-            Statistik resmi ruas ni huria aktif di enam lingkungan (Wijk), layanan pengajuan pembaruan data keluarga kepada Sintua Wijk &amp; Sekretariat Huria, serta pelacakan status permohonan.
-          </p>
-
-          <div
-            role="tablist"
-            aria-label="Menu Data Jemaat"
-            className="flex flex-wrap gap-2"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'statistik'}
-              onClick={() => switchTab('statistik')}
-              style={
-                activeTab === 'statistik'
-                  ? { backgroundColor: primaryColor, borderColor: primaryColor }
-                  : undefined
-              }
-              className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-sm sm:text-[15px] font-semibold border transition-colors cursor-pointer ${
-                activeTab === 'statistik'
-                  ? 'text-white'
-                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-              }`}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+          {mode === 'permohonan' && (
+            <Link
+              to="/layanan"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+              style={{ color: primaryColor }}
             >
-              <UsersRound className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Statistik &amp; Ulang Tahun Jemaat</span>
-            </button>
+              <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Semua Layanan Jemaat</span>
+            </Link>
+          )}
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'permohonan'}
-              onClick={() => switchTab('permohonan')}
-              style={
-                activeTab === 'permohonan'
-                  ? { backgroundColor: primaryColor, borderColor: primaryColor }
-                  : undefined
-              }
-              className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-sm sm:text-[15px] font-semibold border transition-colors cursor-pointer ${
-                activeTab === 'permohonan'
-                  ? 'text-white'
-                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <FilePlus2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Permohonan Perubahan Data &amp; Cek Status</span>
-            </button>
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="max-w-3xl">
+              <p
+                className="text-xs uppercase tracking-[0.12em] font-semibold mb-1"
+                style={{ color: accentColor }}
+              >
+                {mode === 'permohonan'
+                  ? 'Layanan Administrasi Jemaat'
+                  : 'Administrasi & Ruas Ni Huria'}
+              </p>
+              <h1 className="font-display heading-page font-bold text-[#0f172a] mb-2">
+                {mode === 'permohonan'
+                  ? 'Usulan Perubahan Data Jemaat'
+                  : 'Statistik & Data Jemaat Huria'}
+              </h1>
+              <p className="text-base text-slate-600 leading-relaxed">
+                {mode === 'permohonan'
+                  ? 'Ajukan pembaruan biodata keluarga, tambah anggota/anak lahir, pindah Wijk, dan pantau status verifikasi Sintua serta Sekretariat Huria.'
+                  : 'Statistik resmi ruas ni huria aktif di enam lingkungan (Wijk) beserta demografi kategorial dan keluarga jemaat.'}
+              </p>
+            </div>
+
+            {mode === 'statistik' ? (
+              <Link
+                to="/layanan/perubahan-data"
+                style={{ backgroundColor: primaryColor }}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold text-white hover:opacity-90 transition-opacity shrink-0 whitespace-nowrap"
+              >
+                <FilePlus2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Ajukan Perubahan Data Jemaat</span>
+              </Link>
+            ) : (
+              <Link
+                to="/data-jemaat"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shrink-0 whitespace-nowrap"
+              >
+                <UsersRound className="w-4 h-4 shrink-0" style={{ color: primaryColor }} aria-hidden="true" />
+                <span>Lihat Statistik Jemaat &rarr;</span>
+              </Link>
+            )}
           </div>
         </div>
       </section>
 
       {/* Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-        {activeTab === 'statistik' ? (
+        {mode === 'statistik' ? (
           <PublicJemaatStatsSection
             stats={stats}
             loading={loadingStats}
             primaryColor={primaryColor}
             accentColor={accentColor}
-            onOpenRequestForm={() => switchTab('permohonan')}
+            onOpenRequestForm={() => navigate('/layanan/perubahan-data')}
           />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

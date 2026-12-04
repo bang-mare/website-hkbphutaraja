@@ -796,7 +796,7 @@ export function PublicJemaatStatsSection({
             </button>
           ) : (
             <Link
-              to="/data-jemaat?tab=permohonan"
+              to="/layanan/perubahan-data"
               style={{ backgroundColor: safePrimary, borderColor: safePrimary }}
               className="btn-navy inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 text-sm rounded-lg whitespace-nowrap w-full sm:w-auto shrink-0"
             >

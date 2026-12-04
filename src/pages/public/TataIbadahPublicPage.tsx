@@ -120,7 +120,7 @@ export function TataIbadahPublicPage() {
                 )}
               </div>
               <Link
-                to="/jadwal-ibadah?bagian=petugas"
+                to="/jadwal-ibadah/petugas"
                 className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold bg-white/12 border border-white/25 text-white hover:bg-white/20 shrink-0 whitespace-nowrap"
               >
                 <Music className="w-4 h-4" aria-hidden="true" />

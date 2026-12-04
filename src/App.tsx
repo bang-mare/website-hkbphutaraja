@@ -64,7 +64,13 @@ export default function App() {
               <Route path="/" element={<PublicHomePage />} />
               <Route path="/tentang-kami" element={<AboutPage />} />
               <Route path="/profil" element={<AboutPage />} />
-              <Route path="/jadwal-ibadah" element={<SchedulePublicPage />} />
+              <Route path="/jadwal-ibadah" element={<SchedulePublicPage mode="overview" />} />
+              <Route path="/jadwal-ibadah/minggu" element={<SchedulePublicPage mode="minggu" />} />
+              <Route path="/jadwal-ibadah/petugas" element={<SchedulePublicPage mode="petugas" />} />
+              <Route
+                path="/jadwal-ibadah/kegiatan-rutin"
+                element={<SchedulePublicPage mode="kegiatan-rutin" />}
+              />
               <Route path="/warta" element={<WartaPublicPage />} />
               <Route path="/warta/:slug" element={<WartaPublicPage />} />
               <Route path="/berita" element={<BlogPublicPage />} />
@@ -76,13 +82,31 @@ export default function App() {
               <Route path="/tag/:slug" element={<BlogPublicPage filterMode="tag" />} />
               <Route path="/galeri" element={<GalleryPublicPage />} />
               <Route path="/galeri/:slug" element={<GalleryPublicPage />} />
-              <Route path="/data-jemaat" element={<DataJemaatPublicPage />} />
-              <Route path="/dewan" element={<DewanPublicPage />} />
-              <Route path="/wijk" element={<WijkPublicPage />} />
-              <Route path="/publikasi" element={<PublikasiPublicPage />} />
+              <Route path="/data-jemaat" element={<DataJemaatPublicPage mode="statistik" />} />
+              <Route path="/dewan" element={<DewanPublicPage mode="overview" />} />
+              <Route path="/dewan/koinonia" element={<DewanPublicPage mode="koinonia" />} />
+              <Route path="/dewan/marturia" element={<DewanPublicPage mode="marturia" />} />
+              <Route path="/dewan/diakonia" element={<DewanPublicPage mode="diakonia" />} />
+              <Route path="/wijk" element={<WijkPublicPage mode="wilayah" />} />
+              <Route path="/wijk/wilayah" element={<WijkPublicPage mode="wilayah" />} />
+              <Route path="/wijk/partangiangan" element={<WijkPublicPage mode="partangiangan" />} />
+              <Route path="/publikasi" element={<PublikasiPublicPage mode="hub" />} />
+              <Route
+                path="/publikasi/artikel-galeri"
+                element={<PublikasiPublicPage mode="artikel-galeri" />}
+              />
               <Route path="/tata-ibadah" element={<TataIbadahPublicPage />} />
               <Route path="/renungan" element={<RenunganPublicPage />} />
-              <Route path="/layanan" element={<LayananPublicPage />} />
+              <Route path="/layanan" element={<LayananPublicPage mode="overview" />} />
+              <Route path="/layanan/katekisasi" element={<LayananPublicPage mode="katekisasi" />} />
+              <Route
+                path="/layanan/pelayanan-khusus"
+                element={<LayananPublicPage mode="pelayanan-khusus" />}
+              />
+              <Route
+                path="/layanan/perubahan-data"
+                element={<DataJemaatPublicPage mode="permohonan" />}
+              />
               <Route path="/kontak" element={<ContactPublicPage />} />
               {/* Halaman Statis Dinamis (Page) */}
               <Route path="/:slug" element={<StaticPagePublic />} />

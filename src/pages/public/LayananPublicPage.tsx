@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import {
+  ArrowLeft,
+  ArrowRight,
   BookCheck,
   CheckCircle2,
   ClipboardCopy,
@@ -15,12 +17,7 @@ import { usePageSeo } from '../../hooks/usePageSeo';
 import { DEFAULT_WIJK, fetchPublicWijk } from '../../lib/publicData';
 import type { Wijk } from '../../types/cms';
 
-type LayananTabKey = 'katekisasi' | 'pelayanan-khusus';
-
-function resolveLayananTab(raw: string | null): LayananTabKey {
-  if (raw === 'pelayanan-khusus') return 'pelayanan-khusus';
-  return 'katekisasi';
-}
+export type LayananPageMode = 'overview' | 'katekisasi' | 'pelayanan-khusus';
 
 function buildWhatsAppDigits(rawPhone: string): string {
   const digits = (rawPhone || '').replace(/[^\d]/g, '');
@@ -62,10 +59,10 @@ const PELAYANAN_KHUSUS_CARDS = [
   },
 ];
 
-export function LayananPublicPage() {
+export function LayananPublicPage({ mode = 'overview' }: { mode?: LayananPageMode }) {
   const { options } = usePublicSite();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = resolveLayananTab(searchParams.get('tab'));
+  const [searchParams] = useSearchParams();
+  const legacyTab = searchParams.get('tab');
 
   const [wijkList, setWijkList] = useState<Wijk[]>(DEFAULT_WIJK);
 
@@ -94,12 +91,28 @@ export function LayananPublicPage() {
   const primaryColor = options.theme_primary_color || '#0f294a';
   const accentColor = options.theme_accent_color || '#d97706';
 
+  const pageMeta =
+    mode === 'katekisasi'
+      ? {
+          eyebrow: 'Pembinaan Iman Remaja / Pemuda',
+          title: 'Pendaftaran Katekisasi Sidi',
+          description: `Syarat berkas, jadwal kelas, serta formulir pendaftaran calon pelajar Sidi (Parguru Malua) di ${options.site_title}.`,
+        }
+      : mode === 'pelayanan-khusus'
+      ? {
+          eyebrow: 'Sakramen & Pendampingan Keluarga',
+          title: 'Pelayanan Khusus (Baptis, Nikah, Pembinaan)',
+          description: `Panduan syarat dan permohonan Sakramen Baptisan Kudus, Martumpol/Pemberkatan Nikah, serta Pembinaan Pastoral di ${options.site_title}.`,
+        }
+      : {
+          eyebrow: 'Pelayanan Administrasi & Pastoral',
+          title: 'Layanan Jemaat Huria',
+          description: `Pusat layanan administrasi dan pastoral jemaat ${options.site_title}: Pendaftaran Katekisasi Sidi, Pelayanan Khusus, serta Usulan Perubahan Data Jemaat.`,
+        };
+
   usePageSeo({
-    title:
-      activeTab === 'katekisasi'
-        ? 'Pendaftaran Katekisasi Sidi'
-        : 'Pelayanan Khusus Gereja',
-    description: `Layanan administrasi & pastoral jemaat ${options.site_title}: Pendaftaran Katekisasi Sidi, Baptis Kudus, Pemberkatan Nikah, Pembinaan, dan Usulan Perubahan Data Jemaat.`,
+    title: pageMeta.title,
+    description: pageMeta.description,
     siteTitle: options.site_title,
   });
 
@@ -118,9 +131,12 @@ export function LayananPublicPage() {
     [options.church_phone]
   );
 
-  const handleSelectTab = (tab: LayananTabKey) => {
-    setSearchParams({ tab }, { replace: false });
-  };
+  if (mode === 'overview' && legacyTab === 'katekisasi') {
+    return <Navigate to="/layanan/katekisasi" replace />;
+  }
+  if (mode === 'overview' && legacyTab === 'pelayanan-khusus') {
+    return <Navigate to="/layanan/pelayanan-khusus" replace />;
+  }
 
   const handleSubmitKatekisasi = (e: FormEvent) => {
     e.preventDefault();
@@ -172,83 +188,146 @@ export function LayananPublicPage() {
     }
   };
 
+  // Halaman Induk Direktori Layanan (/layanan)
+  if (mode === 'overview') {
+    return (
+      <div className="bg-[#f8fafc] min-h-[70vh]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
+          <header className="max-w-3xl space-y-2">
+            <p
+              className="text-xs uppercase tracking-[0.12em] font-semibold"
+              style={{ color: accentColor }}
+            >
+              {pageMeta.eyebrow}
+            </p>
+            <h1 className="heading-page font-display font-bold text-[#0f172a] [text-wrap:balance]">
+              {pageMeta.title}
+            </h1>
+            <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
+              {pageMeta.description}
+            </p>
+          </header>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <article className="surface-card p-6 flex flex-col justify-between gap-5">
+              <div className="space-y-2.5">
+                <span
+                  className="w-11 h-11 rounded-lg inline-flex items-center justify-center text-white"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  <BookCheck className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <h2 className="font-display text-xl font-bold text-[#0f172a]">
+                  Pendaftaran Katekisasi Sidi
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Informasi jadwal kelas, persyaratan surat baptis &amp; pengantar Sintua, serta formulir pendaftaran calon pelajar Sidi.
+                </p>
+              </div>
+              <Link
+                to="/layanan/katekisasi"
+                style={{ backgroundColor: primaryColor }}
+                className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+              >
+                <span>Buka Laman Katekisasi Sidi</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </article>
+
+            <article className="surface-card p-6 flex flex-col justify-between gap-5">
+              <div className="space-y-2.5">
+                <span
+                  className="w-11 h-11 rounded-lg inline-flex items-center justify-center text-white"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  <HeartHandshake className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <h2 className="font-display text-xl font-bold text-[#0f172a]">
+                  Pelayanan Khusus (Baptis, Nikah, Pembinaan)
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Pengajuan Sakramen Baptisan Kudus, Martumpol &amp; Pemberkatan Nikah, serta konseling atau pembinaan pastoral keluarga.
+                </p>
+              </div>
+              <Link
+                to="/layanan/pelayanan-khusus"
+                style={{ backgroundColor: primaryColor }}
+                className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+              >
+                <span>Buka Laman Pelayanan Khusus</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </article>
+
+            <article className="surface-card p-6 flex flex-col justify-between gap-5">
+              <div className="space-y-2.5">
+                <span
+                  className="w-11 h-11 rounded-lg inline-flex items-center justify-center text-white"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  <FileEdit className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <h2 className="font-display text-xl font-bold text-[#0f172a]">
+                  Usulan Perubahan Data Jemaat
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Formulir daring pembaruan biodata keluarga, tambah anggota / anak lahir, pindah/mutasi Wijk, dan pelacakan status berkas.
+                </p>
+              </div>
+              <Link
+                to="/layanan/perubahan-data"
+                style={{ backgroundColor: accentColor }}
+                className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+              >
+                <span>Buka Laman Perubahan Data</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </article>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-[#f8fafc] min-h-[70vh]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-7">
-        {/* Header & Segmented Tabs */}
-        <header className="space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-3">
+          <Link
+            to="/layanan"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+            style={{ color: primaryColor }}
+          >
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Semua Layanan Jemaat</span>
+          </Link>
+
+          <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-3xl">
               <p
                 className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
                 style={{ color: accentColor }}
               >
-                Pelayanan Administrasi &amp; Pastoral
+                {pageMeta.eyebrow}
               </p>
               <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2">
-                Layanan Jemaat Huria
+                {pageMeta.title}
               </h1>
               <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
-                Panduan persyaratan serta pengajuan pendaftaran Katekisasi Sidi, Pelayanan Khusus (Baptis, Nikah, Pembinaan), dan pemutakhiran data anggota jemaat.
+                {pageMeta.description}
               </p>
             </div>
             <Link
-              to="/data-jemaat?tab=permohonan"
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shrink-0 whitespace-nowrap"
+              to="/layanan/perubahan-data"
+              className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shrink-0 whitespace-nowrap"
             >
               <FileEdit className="w-4 h-4 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
               <span>Usulan Perubahan Data Jemaat &rarr;</span>
             </Link>
-          </div>
+          </header>
+        </div>
 
-          <div
-            role="tablist"
-            aria-label="Jenis Layanan Jemaat"
-            className="flex flex-wrap items-center gap-2.5"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'katekisasi'}
-              onClick={() => handleSelectTab('katekisasi')}
-              style={
-                activeTab === 'katekisasi'
-                  ? { backgroundColor: primaryColor, borderColor: primaryColor }
-                  : undefined
-              }
-              className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-                activeTab === 'katekisasi'
-                  ? 'text-white shadow-xs'
-                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <BookCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Pendaftaran Katekisasi Sidi</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'pelayanan-khusus'}
-              onClick={() => handleSelectTab('pelayanan-khusus')}
-              style={
-                activeTab === 'pelayanan-khusus'
-                  ? { backgroundColor: primaryColor, borderColor: primaryColor }
-                  : undefined
-              }
-              className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-                activeTab === 'pelayanan-khusus'
-                  ? 'text-white shadow-xs'
-                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <HeartHandshake className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Pelayanan Khusus (Baptis, Nikah, Pembinaan)</span>
-            </button>
-          </div>
-        </header>
-
-        {activeTab === 'katekisasi' ? (
+        {mode === 'katekisasi' ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Informasi Persyaratan Katekisasi */}
             <section className="lg:col-span-5 surface-card overflow-hidden">

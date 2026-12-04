@@ -415,6 +415,20 @@ export const DEFAULT_PROFILE_SUBMENU_ITEMS: MenuItemRecord[] = [
   { id: 'dm-2-fungsionaris', menu_id: 'default', parent_id: 'dm-2', title: 'Fungsionaris Gereja', item_type: 'custom', object_id: null, url: '/tentang-kami?tab=fungsionaris', target: '_self', sort_order: 4, created_at: '', updated_at: '' },
 ];
 
+export const LEGACY_SUBMENU_URL_REWRITES: Record<string, string> = {
+  '/jadwal-ibadah?bagian=minggu': '/jadwal-ibadah/minggu',
+  '/jadwal-ibadah?bagian=petugas': '/jadwal-ibadah/petugas',
+  '/jadwal-ibadah?bagian=kegiatan-rutin': '/jadwal-ibadah/kegiatan-rutin',
+  '/dewan?tab=koinonia': '/dewan/koinonia',
+  '/dewan?tab=marturia': '/dewan/marturia',
+  '/dewan?tab=diakonia': '/dewan/diakonia',
+  '/wijk?tab=wilayah': '/wijk/wilayah',
+  '/wijk?tab=partangiangan': '/wijk/partangiangan',
+  '/layanan?tab=katekisasi': '/layanan/katekisasi',
+  '/layanan?tab=pelayanan-khusus': '/layanan/pelayanan-khusus',
+  '/data-jemaat?tab=permohonan': '/layanan/perubahan-data',
+};
+
 export const DEFAULT_HEADER_MENU_ITEMS: MenuItemRecord[] = [
   { id: 'dm-1', menu_id: 'default', parent_id: null, title: 'Beranda', item_type: 'custom', object_id: null, url: '/', target: '_self', sort_order: 1, created_at: '', updated_at: '' },
 
@@ -422,29 +436,29 @@ export const DEFAULT_HEADER_MENU_ITEMS: MenuItemRecord[] = [
   ...DEFAULT_PROFILE_SUBMENU_ITEMS,
 
   { id: 'dm-3', menu_id: 'default', parent_id: null, title: 'Ibadah', item_type: 'custom', object_id: null, url: '/jadwal-ibadah', target: '_self', sort_order: 3, created_at: '', updated_at: '' },
-  { id: 'dm-3-minggu', menu_id: 'default', parent_id: 'dm-3', title: 'Jadwal Ibadah Minggu', item_type: 'custom', object_id: null, url: '/jadwal-ibadah?bagian=minggu', target: '_self', sort_order: 1, created_at: '', updated_at: '' },
-  { id: 'dm-3-petugas', menu_id: 'default', parent_id: 'dm-3', title: 'Jadwal Petugas/Pelayan Ibadah', item_type: 'custom', object_id: null, url: '/jadwal-ibadah?bagian=petugas', target: '_self', sort_order: 2, created_at: '', updated_at: '' },
-  { id: 'dm-3-rutin', menu_id: 'default', parent_id: 'dm-3', title: 'Kegiatan Rutin (Sermon, Katekisasi, PHD)', item_type: 'custom', object_id: null, url: '/jadwal-ibadah?bagian=kegiatan-rutin', target: '_self', sort_order: 3, created_at: '', updated_at: '' },
+  { id: 'dm-3-minggu', menu_id: 'default', parent_id: 'dm-3', title: 'Jadwal Ibadah Minggu', item_type: 'custom', object_id: null, url: '/jadwal-ibadah/minggu', target: '_self', sort_order: 1, created_at: '', updated_at: '' },
+  { id: 'dm-3-petugas', menu_id: 'default', parent_id: 'dm-3', title: 'Jadwal Petugas/Pelayan Ibadah', item_type: 'custom', object_id: null, url: '/jadwal-ibadah/petugas', target: '_self', sort_order: 2, created_at: '', updated_at: '' },
+  { id: 'dm-3-rutin', menu_id: 'default', parent_id: 'dm-3', title: 'Kegiatan Rutin (Sermon, Katekisasi, PHD)', item_type: 'custom', object_id: null, url: '/jadwal-ibadah/kegiatan-rutin', target: '_self', sort_order: 3, created_at: '', updated_at: '' },
 
   { id: 'dm-4', menu_id: 'default', parent_id: null, title: 'Dewan', item_type: 'custom', object_id: null, url: '/dewan', target: '_self', sort_order: 4, created_at: '', updated_at: '' },
-  { id: 'dm-4-koinonia', menu_id: 'default', parent_id: 'dm-4', title: 'Dewan Koinonia (Persekutuan)', item_type: 'custom', object_id: null, url: '/dewan?tab=koinonia', target: '_self', sort_order: 1, created_at: '', updated_at: '' },
-  { id: 'dm-4-marturia', menu_id: 'default', parent_id: 'dm-4', title: 'Dewan Marturia (Kesaksian & PI)', item_type: 'custom', object_id: null, url: '/dewan?tab=marturia', target: '_self', sort_order: 2, created_at: '', updated_at: '' },
-  { id: 'dm-4-diakonia', menu_id: 'default', parent_id: 'dm-4', title: 'Dewan Diakonia (Pelayanan Kasih)', item_type: 'custom', object_id: null, url: '/dewan?tab=diakonia', target: '_self', sort_order: 3, created_at: '', updated_at: '' },
+  { id: 'dm-4-koinonia', menu_id: 'default', parent_id: 'dm-4', title: 'Dewan Koinonia (Persekutuan)', item_type: 'custom', object_id: null, url: '/dewan/koinonia', target: '_self', sort_order: 1, created_at: '', updated_at: '' },
+  { id: 'dm-4-marturia', menu_id: 'default', parent_id: 'dm-4', title: 'Dewan Marturia (Kesaksian & PI)', item_type: 'custom', object_id: null, url: '/dewan/marturia', target: '_self', sort_order: 2, created_at: '', updated_at: '' },
+  { id: 'dm-4-diakonia', menu_id: 'default', parent_id: 'dm-4', title: 'Dewan Diakonia (Pelayanan Kasih)', item_type: 'custom', object_id: null, url: '/dewan/diakonia', target: '_self', sort_order: 3, created_at: '', updated_at: '' },
 
   { id: 'dm-5', menu_id: 'default', parent_id: null, title: 'Wijk', item_type: 'custom', object_id: null, url: '/wijk', target: '_self', sort_order: 5, created_at: '', updated_at: '' },
-  { id: 'dm-5-wilayah', menu_id: 'default', parent_id: 'dm-5', title: 'Daftar & Wilayah Wijk (6 Lingkungan)', item_type: 'custom', object_id: null, url: '/wijk?tab=wilayah', target: '_self', sort_order: 1, created_at: '', updated_at: '' },
-  { id: 'dm-5-partangiangan', menu_id: 'default', parent_id: 'dm-5', title: 'Jadwal & Informasi Partangiangan Wijk', item_type: 'custom', object_id: null, url: '/wijk?tab=partangiangan', target: '_self', sort_order: 2, created_at: '', updated_at: '' },
+  { id: 'dm-5-wilayah', menu_id: 'default', parent_id: 'dm-5', title: 'Daftar & Wilayah Wijk (6 Lingkungan)', item_type: 'custom', object_id: null, url: '/wijk/wilayah', target: '_self', sort_order: 1, created_at: '', updated_at: '' },
+  { id: 'dm-5-partangiangan', menu_id: 'default', parent_id: 'dm-5', title: 'Jadwal & Informasi Partangiangan Wijk', item_type: 'custom', object_id: null, url: '/wijk/partangiangan', target: '_self', sort_order: 2, created_at: '', updated_at: '' },
 
   { id: 'dm-6', menu_id: 'default', parent_id: null, title: 'Publikasi', item_type: 'custom', object_id: null, url: '/publikasi', target: '_self', sort_order: 6, created_at: '', updated_at: '' },
   { id: 'dm-6-warta', menu_id: 'default', parent_id: 'dm-6', title: 'Warta Jemaat (Tingting) Digital', item_type: 'custom', object_id: null, url: '/warta', target: '_self', sort_order: 1, created_at: '', updated_at: '' },
   { id: 'dm-6-tata', menu_id: 'default', parent_id: 'dm-6', title: 'Tata Ibadah Minggu', item_type: 'custom', object_id: null, url: '/tata-ibadah', target: '_self', sort_order: 2, created_at: '', updated_at: '' },
   { id: 'dm-6-renungan', menu_id: 'default', parent_id: 'dm-6', title: 'Renungan Harian', item_type: 'custom', object_id: null, url: '/renungan', target: '_self', sort_order: 3, created_at: '', updated_at: '' },
-  { id: 'dm-6-artikel', menu_id: 'default', parent_id: 'dm-6', title: 'Artikel, Berita Kegiatan & Galeri', item_type: 'custom', object_id: null, url: '/publikasi', target: '_self', sort_order: 4, created_at: '', updated_at: '' },
+  { id: 'dm-6-artikel', menu_id: 'default', parent_id: 'dm-6', title: 'Artikel, Berita Kegiatan & Galeri', item_type: 'custom', object_id: null, url: '/publikasi/artikel-galeri', target: '_self', sort_order: 4, created_at: '', updated_at: '' },
 
   { id: 'dm-7', menu_id: 'default', parent_id: null, title: 'Layanan', item_type: 'custom', object_id: null, url: '/layanan', target: '_self', sort_order: 7, created_at: '', updated_at: '' },
-  { id: 'dm-7-katekisasi', menu_id: 'default', parent_id: 'dm-7', title: 'Pendaftaran Katekisasi Sidi', item_type: 'custom', object_id: null, url: '/layanan?tab=katekisasi', target: '_self', sort_order: 1, created_at: '', updated_at: '' },
-  { id: 'dm-7-khusus', menu_id: 'default', parent_id: 'dm-7', title: 'Pelayanan Khusus (Baptis, Nikah, Pembinaan)', item_type: 'custom', object_id: null, url: '/layanan?tab=pelayanan-khusus', target: '_self', sort_order: 2, created_at: '', updated_at: '' },
-  { id: 'dm-7-perubahan', menu_id: 'default', parent_id: 'dm-7', title: 'Usulan Perubahan Data Jemaat', item_type: 'custom', object_id: null, url: '/data-jemaat?tab=permohonan', target: '_self', sort_order: 3, created_at: '', updated_at: '' },
+  { id: 'dm-7-katekisasi', menu_id: 'default', parent_id: 'dm-7', title: 'Pendaftaran Katekisasi Sidi', item_type: 'custom', object_id: null, url: '/layanan/katekisasi', target: '_self', sort_order: 1, created_at: '', updated_at: '' },
+  { id: 'dm-7-khusus', menu_id: 'default', parent_id: 'dm-7', title: 'Pelayanan Khusus (Baptis, Nikah, Pembinaan)', item_type: 'custom', object_id: null, url: '/layanan/pelayanan-khusus', target: '_self', sort_order: 2, created_at: '', updated_at: '' },
+  { id: 'dm-7-perubahan', menu_id: 'default', parent_id: 'dm-7', title: 'Usulan Perubahan Data Jemaat', item_type: 'custom', object_id: null, url: '/layanan/perubahan-data', target: '_self', sort_order: 3, created_at: '', updated_at: '' },
 
   { id: 'dm-8', menu_id: 'default', parent_id: null, title: 'Kontak', item_type: 'custom', object_id: null, url: '/kontak', target: '_self', sort_order: 8, created_at: '', updated_at: '' },
 ];

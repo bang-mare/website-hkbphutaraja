@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, Calendar, ChevronDown, ChevronUp, Clock, MapPin, Music, Search, Users } from 'lucide-react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, BookOpen, Calendar, ChevronDown, ChevronUp, Clock, MapPin, Music, Search, Users } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import {
@@ -94,35 +94,41 @@ function getRelativeLuminance(hex: string): number {
 
 const COMPACT_ROW_LIMIT = 6;
 
-type ScheduleSectionKey = 'semua' | 'minggu' | 'petugas' | 'kegiatan-rutin';
+export type IbadahPageMode = 'overview' | 'minggu' | 'petugas' | 'kegiatan-rutin';
 
-const SCHEDULE_TABS: Array<{ key: ScheduleSectionKey; label: string }> = [
-  { key: 'semua', label: 'Semua Jadwal' },
-  { key: 'minggu', label: 'Jadwal Ibadah Minggu' },
-  { key: 'petugas', label: 'Petugas / Pelayan Ibadah' },
-  { key: 'kegiatan-rutin', label: 'Kegiatan Rutin (Sermon, Katekisasi, PHD)' },
-];
-
-function resolveScheduleSection(raw: string | null): ScheduleSectionKey {
-  if (raw === 'minggu' || raw === 'petugas' || raw === 'kegiatan-rutin') {
-    return raw;
-  }
-  return 'semua';
-}
-
-export function SchedulePublicPage() {
+export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMode }) {
   const { options, wijkList } = usePublicSite();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeSection = resolveScheduleSection(searchParams.get('bagian'));
+  const [searchParams] = useSearchParams();
+  const legacyBagian = searchParams.get('bagian');
+
+  const pageMeta =
+    mode === 'minggu'
+      ? {
+          eyebrow: 'Pelayanan Kebaktian Minggu',
+          title: 'Jadwal Ibadah Minggu',
+          description: `Jadwal kebaktian Minggu, minggu liturgi, pengkhotbah, serta agenda kegiatan musiman ${options.site_title}.`,
+        }
+      : mode === 'petugas'
+      ? {
+          eyebrow: 'Pelayan Kebaktian Huria',
+          title: 'Jadwal Petugas / Pelayan Ibadah',
+          description: `Daftar Parjamita (Pengkhotbah), Paragenda (Liturgis), Organis, dan Song Leader pada Ibadah Minggu ${options.site_title}.`,
+        }
+      : mode === 'kegiatan-rutin'
+      ? {
+          eyebrow: 'Pembinaan & Persekutuan Mingguan',
+          title: 'Kegiatan Rutin (Sermon, Katekisasi, PHD)',
+          description: `Jadwal rutin Sermon Parhalado & Guru Sekolah Minggu, Katekisasi Sidi, Punguan Kategorial, serta PHD 6 Wijk ${options.site_title}.`,
+        }
+      : {
+          eyebrow: 'Pelayanan Kebaktian',
+          title: 'Jadwal Ibadah, Pelayan & Kegiatan Rutin',
+          description: `Informasi jam kebaktian Minggu beserta daftar petugas/pelayan ibadah, agenda kegiatan musiman, serta kegiatan rutin Sermon, Katekisasi Sidi, dan PHD enam lingkungan ${options.site_title}.`,
+        };
 
   usePageSeo({
-    title:
-      activeSection === 'petugas'
-        ? 'Jadwal Petugas & Pelayan Ibadah'
-        : activeSection === 'kegiatan-rutin'
-        ? 'Kegiatan Rutin (Sermon, Katekisasi, PHD)'
-        : 'Jadwal Ibadah, Pelayan & Kegiatan Rutin',
-    description: `Jadwal ibadah Minggu, petugas/pelayan kebaktian, kegiatan musiman, serta kegiatan rutin Sermon, Katekisasi Sidi, dan PHD 6 Wijk ${options.site_title}.`,
+    title: pageMeta.title,
+    description: pageMeta.description,
     siteTitle: options.site_title,
   });
 
@@ -185,67 +191,125 @@ export function SchedulePublicPage() {
     return upcoming[0]?.id || null;
   }, [ibadahList, todayWibStr]);
 
-  const handleSelectSection = (section: ScheduleSectionKey) => {
-    if (section === 'semua') {
-      setSearchParams({}, { replace: false });
-    } else {
-      setSearchParams({ bagian: section }, { replace: false });
-    }
-  };
+  if (
+    mode === 'overview' &&
+    (legacyBagian === 'minggu' || legacyBagian === 'petugas' || legacyBagian === 'kegiatan-rutin')
+  ) {
+    return <Navigate to={`/jadwal-ibadah/${legacyBagian}`} replace />;
+  }
 
-  const showMinggu = activeSection === 'semua' || activeSection === 'minggu';
-  const showPetugas = activeSection === 'semua' || activeSection === 'petugas';
-  const showRutin = activeSection === 'semua' || activeSection === 'kegiatan-rutin';
+  const showMinggu = mode === 'overview' || mode === 'minggu';
+  const showPetugas = mode === 'overview' || mode === 'petugas';
+  const showRutin = mode === 'overview' || mode === 'kegiatan-rutin';
 
   return (
-    <div className="bg-[#f8fafc]">
+    <div className="bg-[#f8fafc] min-h-[70vh]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8 sm:space-y-10">
         <header className="space-y-4">
-          <div>
-            <p
-              className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
-              style={{ color: accentColor }}
+          {mode !== 'overview' && (
+            <Link
+              to="/jadwal-ibadah"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+              style={{ color: primaryColor }}
             >
-              Pelayanan Kebaktian
-            </p>
-            <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2 [text-wrap:balance]">
-              Jadwal Ibadah, Pelayan &amp; Kegiatan Rutin
-            </h1>
-            <p className="text-[15px] text-slate-600 max-w-2xl leading-relaxed">
-              Informasi jam kebaktian Minggu beserta daftar petugas/pelayan ibadah, agenda kegiatan musiman, serta kegiatan rutin Sermon, Katekisasi Sidi, dan PHD enam lingkungan.
-            </p>
+              <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Semua Jadwal Ibadah</span>
+            </Link>
+          )}
+
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="max-w-3xl">
+              <p
+                className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
+                style={{ color: accentColor }}
+              >
+                {pageMeta.eyebrow}
+              </p>
+              <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2 [text-wrap:balance]">
+                {pageMeta.title}
+              </h1>
+              <p className="text-[15px] text-slate-600 leading-relaxed">
+                {pageMeta.description}
+              </p>
+            </div>
+
+            {mode === 'minggu' && (
+              <Link
+                to="/jadwal-ibadah/petugas"
+                className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shrink-0 whitespace-nowrap"
+              >
+                <span>Lihat Petugas Ibadah</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </Link>
+            )}
+            {mode === 'petugas' && (
+              <Link
+                to="/jadwal-ibadah/minggu"
+                className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shrink-0 whitespace-nowrap"
+              >
+                <span>Lihat Jadwal Ibadah Minggu</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </Link>
+            )}
+            {mode === 'kegiatan-rutin' && (
+              <Link
+                to="/wijk/partangiangan"
+                className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shrink-0 whitespace-nowrap"
+              >
+                <span>Detail Partangiangan Wijk</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </Link>
+            )}
           </div>
 
-          <div
-            role="tablist"
-            aria-label="Kategori Jadwal Ibadah"
-            className="flex flex-wrap items-center gap-2"
-          >
-            {SCHEDULE_TABS.map((tab) => {
-              const isActive = activeSection === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => handleSelectSection(tab.key)}
-                  style={
-                    isActive
-                      ? { backgroundColor: primaryColor, borderColor: primaryColor }
-                      : undefined
-                  }
-                  className={`inline-flex items-center justify-center min-h-[42px] px-4 py-2 rounded-lg text-[13.5px] sm:text-sm font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? 'text-white shadow-xs'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+          {mode === 'overview' && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+              <Link
+                to="/jadwal-ibadah/minggu"
+                className="surface-card p-4 flex items-center justify-between gap-3 hover:border-[#d97706] transition-colors group"
+              >
+                <div>
+                  <p className="font-display font-bold text-[#0f172a] group-hover:underline">
+                    Jadwal Ibadah Minggu
+                  </p>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Jam kebaktian, nats khotbah &amp; agenda musiman
+                  </p>
+                </div>
+                <ArrowRight className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-[#0f294a]" aria-hidden="true" />
+              </Link>
+
+              <Link
+                to="/jadwal-ibadah/petugas"
+                className="surface-card p-4 flex items-center justify-between gap-3 hover:border-[#d97706] transition-colors group"
+              >
+                <div>
+                  <p className="font-display font-bold text-[#0f172a] group-hover:underline">
+                    Jadwal Petugas / Pelayan Ibadah
+                  </p>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Parjamita, Paragenda, Organis &amp; Song Leader
+                  </p>
+                </div>
+                <ArrowRight className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-[#0f294a]" aria-hidden="true" />
+              </Link>
+
+              <Link
+                to="/jadwal-ibadah/kegiatan-rutin"
+                className="surface-card p-4 flex items-center justify-between gap-3 hover:border-[#d97706] transition-colors group"
+              >
+                <div>
+                  <p className="font-display font-bold text-[#0f172a] group-hover:underline">
+                    Kegiatan Rutin Gereja
+                  </p>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Sermon Parhalado, Katekisasi Sidi &amp; PHD 6 Wijk
+                  </p>
+                </div>
+                <ArrowRight className="w-4 h-4 shrink-0 text-slate-400 group-hover:text-[#0f294a]" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
         </header>
 
         {/* Kegiatan Musiman (Natal, Paskah, Pesta Huria, dll.) */}
@@ -1202,7 +1266,7 @@ export function SchedulePublicPage() {
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                     <span className="font-mono-num text-slate-700">Sabtu &middot; 15.00 WIB</span>
                     <Link
-                      to="/layanan?tab=katekisasi"
+                      to="/layanan/katekisasi"
                       className="font-semibold hover:underline"
                       style={{ color: primaryColor }}
                     >
@@ -1227,7 +1291,7 @@ export function SchedulePublicPage() {
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                     <span className="font-mono-num text-slate-700">Jumat &ndash; Sabtu Sore</span>
                     <Link
-                      to="/dewan?tab=koinonia"
+                      to="/dewan/koinonia"
                       className="font-semibold hover:underline"
                       style={{ color: primaryColor }}
                     >

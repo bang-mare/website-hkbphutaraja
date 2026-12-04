@@ -66,7 +66,21 @@ export function PublicLayout() {
   const [widgets, setWidgets] = useState<WidgetRecord[]>(DEFAULT_WIDGETS);
   const [wijkList, setWijkList] = useState<Wijk[]>(DEFAULT_WIJK);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openDesktopMenuId, setOpenDesktopMenuId] = useState<string | null>(null);
+  const [suppressedDesktopMenuId, setSuppressedDesktopMenuId] = useState<string | null>(null);
+  const desktopNavRef = React.useRef<HTMLElement | null>(null);
+  const suppressFocusOpenRef = React.useRef(false);
   const [logoError, setLogoError] = useState(false);
+
+  const closeDesktopMenu = (menuId?: string, elementToBlur?: HTMLElement | null) => {
+    setOpenDesktopMenuId(null);
+    if (menuId) {
+      setSuppressedDesktopMenuId(menuId);
+    }
+    if (elementToBlur && typeof elementToBlur.blur === 'function') {
+      elementToBlur.blur();
+    }
+  };
 
   useEffect(() => {
     setLogoError(false);
@@ -74,16 +88,33 @@ export function PublicLayout() {
 
   useEffect(() => {
     setMobileOpen(false);
+    setOpenDesktopMenuId(null);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!mobileOpen && !openDesktopMenuId) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false);
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        setOpenDesktopMenuId(null);
+      }
+    };
+    const onMouseDownOutside = (e: MouseEvent) => {
+      if (
+        openDesktopMenuId &&
+        desktopNavRef.current &&
+        !desktopNavRef.current.contains(e.target as Node)
+      ) {
+        setOpenDesktopMenuId(null);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileOpen]);
+    document.addEventListener('mousedown', onMouseDownOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onMouseDownOutside);
+    };
+  }, [mobileOpen, openDesktopMenuId]);
 
   useEffect(() => {
     Promise.all([
@@ -285,7 +316,7 @@ export function PublicLayout() {
         activeExpanded[item.id] = true;
       }
     });
-    setExpandedMobileGroups((prev) => ({ ...activeExpanded, ...prev }));
+    setExpandedMobileGroups(activeExpanded);
   }, [mobileOpen, location.pathname, location.search]);
 
   // Konfigurasi data footer (isi URL media sosial di bawah ini; platform yang kosong tidak ditampilkan)
@@ -399,6 +430,7 @@ export function PublicLayout() {
 
             {/* Navigasi Utama Desktop */}
             <nav
+              ref={desktopNavRef}
               aria-label="Navigasi Utama"
               className="hidden lg:flex items-center gap-0.5 xl:gap-1"
             >
@@ -407,6 +439,7 @@ export function PublicLayout() {
                 const isExternal = item.url.startsWith('http');
                 const active = isNavItemActive(item.url, item.id);
                 const alignDropdownRight = itemIdx >= Math.max(0, topMenuItems.length - 3);
+                const isDropdownOpen = openDesktopMenuId === item.id;
 
                 const linkStyle = active
                   ? { color: primaryColor, borderBottomColor: accentColor }
@@ -414,10 +447,40 @@ export function PublicLayout() {
 
                 if (children.length > 0) {
                   return (
-                    <div key={item.id} className="relative group">
+                    <div
+                      key={item.id}
+                      className="relative"
+                      onMouseEnter={() => {
+                        if (suppressedDesktopMenuId !== item.id) {
+                          setOpenDesktopMenuId(item.id);
+                        }
+                      }}
+                      onMouseLeave={() => {
+                        setOpenDesktopMenuId((prev) => (prev === item.id ? null : prev));
+                        setSuppressedDesktopMenuId((prev) => (prev === item.id ? null : prev));
+                      }}
+                      onFocus={() => {
+                        if (!suppressFocusOpenRef.current && suppressedDesktopMenuId !== item.id) {
+                          setOpenDesktopMenuId(item.id);
+                        }
+                      }}
+                      onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                          setOpenDesktopMenuId((prev) => (prev === item.id ? null : prev));
+                        }
+                      }}
+                    >
                       <Link
                         to={item.url}
                         style={linkStyle}
+                        aria-expanded={isDropdownOpen}
+                        onPointerDown={() => {
+                          suppressFocusOpenRef.current = true;
+                          window.setTimeout(() => {
+                            suppressFocusOpenRef.current = false;
+                          }, 0);
+                        }}
+                        onClick={(e) => closeDesktopMenu(item.id, e.currentTarget)}
                         className={`inline-flex items-center gap-1 min-h-[44px] px-2 xl:px-2.5 py-2 text-[13.5px] font-medium border-b-2 transition-colors whitespace-nowrap ${
                           active
                             ? 'font-semibold'
@@ -425,31 +488,45 @@ export function PublicLayout() {
                         }`}
                       >
                         <span>{item.title}</span>
-                        <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                            isDropdownOpen ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
                       </Link>
-                      <div
-                        className={`hidden group-hover:block group-focus-within:block absolute ${
-                          alignDropdownRight ? 'right-0' : 'left-0'
-                        } top-full min-w-[270px] max-w-[330px] bg-white border border-[#e2e8f0] rounded-[10px] shadow-[0_12px_28px_rgba(15,41,74,0.12)] p-1.5 z-40`}
-                      >
-                        {children.map((ch) => {
-                          const childActive = isSubmenuItemActive(ch.url);
-                          return (
-                            <Link
-                              key={ch.id}
-                              to={ch.url}
-                              style={childActive ? { backgroundColor: primaryColor } : undefined}
-                              className={`flex items-center min-h-[38px] px-3 py-2 text-[13px] leading-snug rounded-md transition-colors ${
-                                childActive
-                                  ? 'text-white font-semibold'
-                                  : 'text-slate-700 hover:bg-slate-100 hover:text-[#0f294a]'
-                              }`}
-                            >
-                              {ch.title}
-                            </Link>
-                          );
-                        })}
-                      </div>
+                      {isDropdownOpen && (
+                        <div
+                          className={`block absolute ${
+                            alignDropdownRight ? 'right-0' : 'left-0'
+                          } top-full min-w-[270px] max-w-[330px] bg-white border border-[#e2e8f0] rounded-[10px] shadow-[0_12px_28px_rgba(15,41,74,0.12)] p-1.5 z-40`}
+                        >
+                          {children.map((ch) => {
+                            const childActive = isSubmenuItemActive(ch.url);
+                            return (
+                              <Link
+                                key={ch.id}
+                                to={ch.url}
+                                style={childActive ? { backgroundColor: primaryColor } : undefined}
+                                onPointerDown={() => {
+                                  suppressFocusOpenRef.current = true;
+                                  window.setTimeout(() => {
+                                    suppressFocusOpenRef.current = false;
+                                  }, 0);
+                                }}
+                                onClick={(e) => closeDesktopMenu(item.id, e.currentTarget)}
+                                className={`flex items-center min-h-[38px] px-3 py-2 text-[13px] leading-snug rounded-md transition-colors ${
+                                  childActive
+                                    ? 'text-white font-semibold'
+                                    : 'text-slate-700 hover:bg-slate-100 hover:text-[#0f294a]'
+                                }`}
+                              >
+                                {ch.title}
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   );
                 }
@@ -460,6 +537,7 @@ export function PublicLayout() {
                     href={item.url}
                     target={item.target || '_self'}
                     rel="noreferrer"
+                    onClick={() => closeDesktopMenu()}
                     className="inline-flex items-center min-h-[44px] px-2 xl:px-2.5 py-2 text-[13.5px] font-medium text-slate-600 border-b-2 border-transparent hover:text-[#0f294a] hover:border-[#d97706] transition-colors whitespace-nowrap"
                   >
                     {item.title}
@@ -469,6 +547,7 @@ export function PublicLayout() {
                     key={item.id}
                     to={item.url}
                     style={linkStyle}
+                    onClick={() => closeDesktopMenu()}
                     className={`inline-flex items-center min-h-[44px] px-2 xl:px-2.5 py-2 text-[13.5px] font-medium border-b-2 transition-colors whitespace-nowrap ${
                       active
                         ? 'font-semibold'

@@ -1686,14 +1686,14 @@ export function PublicHomePage() {
               return (
                 <article
                   key={post.id}
-                  className="p-3.5 sm:px-4 sm:py-3.5 flex items-start gap-3.5 transition-colors hover:bg-amber-50/35"
+                  className="p-3 sm:px-4 sm:py-3.5 flex items-center sm:items-start gap-3 sm:gap-3.5 transition-colors hover:bg-amber-50/35"
                   style={{
                     backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
                   }}
                 >
                   <Link
                     to={`/berita/${post.slug}`}
-                    className="w-24 h-[72px] sm:w-28 sm:h-20 rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
+                    className="w-20 h-16 sm:w-28 sm:h-20 rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
                     aria-label={post.title}
                   >
                     <PostThumbnail
@@ -1711,17 +1711,17 @@ export function PublicHomePage() {
                     </p>
                     <Link
                       to={`/berita/${post.slug}`}
-                      className="font-display text-[15px] sm:text-base font-bold underline decoration-slate-300 underline-offset-2 hover:decoration-current leading-snug line-clamp-2 mt-0.5 block"
+                      className="font-display text-[14.5px] sm:text-base font-bold underline decoration-slate-300 underline-offset-2 hover:decoration-current leading-snug line-clamp-2 mt-0.5 block"
                       style={{ color: primaryColor }}
                     >
                       {post.title}
                     </Link>
                     {excerptText && (
-                      <p className="text-xs sm:text-[13px] text-slate-600 line-clamp-2 mt-1 leading-relaxed">
+                      <p className="hidden sm:block text-[13px] text-slate-600 line-clamp-2 mt-1 leading-relaxed">
                         {excerptText}
                       </p>
                     )}
-                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <div className="hidden sm:flex mt-1.5 items-center justify-between gap-2">
                       <Link
                         to={`/berita/${post.slug}`}
                         className="inline-flex items-center text-xs font-semibold hover:underline"
@@ -1738,6 +1738,15 @@ export function PublicHomePage() {
                       />
                     </div>
                   </div>
+                  <div className="sm:hidden shrink-0">
+                    <ShareButtons
+                      variant="compact"
+                      title={post.title}
+                      path={`/berita/${post.slug}`}
+                      excerpt={excerptText}
+                      primaryColor={primaryColor}
+                    />
+                  </div>
                 </article>
               );
             })}
@@ -1752,52 +1761,38 @@ export function PublicHomePage() {
                 return (
                   <article
                     key={post.id}
-                    className="p-3.5 space-y-2.5"
+                    className="p-3 flex items-center gap-3"
                     style={{
                       backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
                     }}
                   >
-                    <div className="flex items-start gap-3">
+                    <Link
+                      to={`/berita/${post.slug}`}
+                      className="w-20 h-16 rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
+                      aria-label={post.title}
+                    >
+                      <PostThumbnail
+                        src={thumb}
+                        alt={post.title}
+                        className="w-full h-full"
+                      />
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-mono-num text-slate-500 truncate">
+                        {new Intl.DateTimeFormat('id-ID', {
+                          dateStyle: 'medium',
+                        }).format(new Date(post.published_at || post.created_at))}
+                        {categoryName ? ` · ${categoryName}` : ''}
+                      </p>
                       <Link
                         to={`/berita/${post.slug}`}
-                        className="w-24 h-[72px] rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
-                        aria-label={post.title}
-                      >
-                        <PostThumbnail
-                          src={thumb}
-                          alt={post.title}
-                          className="w-full h-full"
-                        />
-                      </Link>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-mono-num text-slate-500 truncate">
-                          {new Intl.DateTimeFormat('id-ID', {
-                            dateStyle: 'medium',
-                          }).format(new Date(post.published_at || post.created_at))}
-                          {categoryName ? ` · ${categoryName}` : ''}
-                        </p>
-                        <Link
-                          to={`/berita/${post.slug}`}
-                          className="font-display text-[15px] font-bold underline decoration-slate-300 underline-offset-2 hover:decoration-current leading-snug line-clamp-2 mt-0.5 block"
-                          style={{ color: primaryColor }}
-                        >
-                          {post.title}
-                        </Link>
-                        {excerptText && (
-                          <p className="text-xs text-slate-600 line-clamp-2 mt-1 leading-relaxed">
-                            {excerptText}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                      <Link
-                        to={`/berita/${post.slug}`}
-                        className="inline-flex items-center text-xs font-semibold hover:underline"
+                        className="font-display text-[14.5px] font-bold underline decoration-slate-300 underline-offset-2 hover:decoration-current leading-snug line-clamp-2 mt-0.5 block"
                         style={{ color: primaryColor }}
                       >
-                        Baca selengkapnya &rarr;
+                        {post.title}
                       </Link>
+                    </div>
+                    <div className="shrink-0">
                       <ShareButtons
                         variant="compact"
                         title={post.title}

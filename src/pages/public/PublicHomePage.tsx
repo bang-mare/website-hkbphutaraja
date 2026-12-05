@@ -30,7 +30,6 @@ import {
 } from '../../lib/publicData';
 import { PostThumbnail } from '../../components/PostThumbnail';
 import { PublicJemaatStatsSection } from '../../components/PublicJemaatStatsSection';
-import { ShareButtons } from '../../components/ShareButtons';
 import { createEmptyPublicStats, fetchPublicJemaatStats } from '../../lib/jemaatData';
 import type {
   HomepageSectionConfig,
@@ -1698,7 +1697,7 @@ export function PublicHomePage() {
                 >
                   <Link
                     to={`/berita/${post.slug}`}
-                    className="w-28 h-[84px] sm:w-32 sm:h-[88px] rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
+                    className="w-28 h-[84px] sm:w-44 sm:h-[116px] rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
                     aria-label={post.title}
                   >
                     <PostThumbnail
@@ -1726,7 +1725,7 @@ export function PublicHomePage() {
                         {excerptText}
                       </p>
                     )}
-                    <div className="hidden sm:flex mt-1.5 items-center justify-between gap-2">
+                    <div className="hidden sm:flex mt-2 items-center gap-2">
                       <Link
                         to={`/berita/${post.slug}`}
                         className="inline-flex items-center text-xs font-semibold hover:underline"
@@ -1734,13 +1733,6 @@ export function PublicHomePage() {
                       >
                         Baca selengkapnya &rarr;
                       </Link>
-                      <ShareButtons
-                        variant="compact"
-                        title={post.title}
-                        path={`/berita/${post.slug}`}
-                        excerpt={excerptText}
-                        primaryColor={primaryColor}
-                      />
                     </div>
                   </div>
                 </article>
@@ -1810,7 +1802,7 @@ export function PublicHomePage() {
                         src={thumb}
                         alt={post.title}
                         categoryLabel={categoryName}
-                        className="aspect-[16/9]"
+                        className="aspect-[4/3]"
                       />
                     </Link>
                     <div className="p-3.5 flex-1 flex flex-col">
@@ -1831,7 +1823,7 @@ export function PublicHomePage() {
                           {excerptText}
                         </p>
                       )}
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 mt-auto">
+                      <div className="pt-2 border-t border-slate-100 flex items-center gap-2 mt-auto">
                         <Link
                           to={`/berita/${post.slug}`}
                           className="inline-flex items-center text-xs font-semibold hover:underline"
@@ -1839,13 +1831,6 @@ export function PublicHomePage() {
                         >
                           Baca selengkapnya &rarr;
                         </Link>
-                        <ShareButtons
-                          variant="compact"
-                          title={post.title}
-                          path={`/berita/${post.slug}`}
-                          excerpt={excerptText}
-                          primaryColor={primaryColor}
-                        />
                       </div>
                     </div>
                   </article>

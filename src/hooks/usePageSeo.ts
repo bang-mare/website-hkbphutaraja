@@ -4,12 +4,26 @@ interface SeoOptions {
   title: string;
   description?: string;
   siteTitle?: string;
+  image?: string;
+  type?: 'website' | 'article';
+}
+
+function toAbsoluteUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/') && typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}${trimmed}`;
+  }
+  return '';
 }
 
 export function usePageSeo({
   title,
   description,
   siteTitle = 'HKBP Ressort Hutaraja',
+  image,
+  type = 'website',
 }: SeoOptions) {
   useEffect(() => {
     const fullTitle = title.includes(siteTitle) ? title : `${title} — ${siteTitle}`;
@@ -30,7 +44,20 @@ export function usePageSeo({
     };
 
     setMeta('meta[name="description"]', 'name', 'description', desc);
+    setMeta('meta[property="og:type"]', 'property', 'og:type', type);
     setMeta('meta[property="og:title"]', 'property', 'og:title', fullTitle);
     setMeta('meta[property="og:description"]', 'property', 'og:description', desc);
-  }, [title, description, siteTitle]);
+    setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', fullTitle);
+    setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', desc);
+
+    if (typeof window !== 'undefined' && window.location?.href) {
+      setMeta('meta[property="og:url"]', 'property', 'og:url', window.location.href);
+    }
+
+    const absImage = image ? toAbsoluteUrl(image) : '';
+    if (absImage) {
+      setMeta('meta[property="og:image"]', 'property', 'og:image', absImage);
+      setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', absImage);
+    }
+  }, [title, description, siteTitle, image, type]);
 }

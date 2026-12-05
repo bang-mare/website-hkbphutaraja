@@ -5,7 +5,9 @@ import { usePageSeo } from '../../hooks/usePageSeo';
 import { sanitizeHtml } from '../../lib/blocks';
 import {
   fetchPublishedPostBySlug,
+  normalizeOgImageUrl,
   resolvePostFeaturedImage,
+  resolvePostOgImage,
 } from '../../lib/publicData';
 import type { PostRecord } from '../../types/cms';
 
@@ -14,11 +16,16 @@ export function StaticPagePublic() {
   const { options } = usePublicSite();
   const [page, setPage] = useState<PostRecord | null>(null);
   const [loading, setLoading] = useState(true);
+  const fallbackOgImage = normalizeOgImageUrl(
+    options.theme_hero_image_url ||
+      '/src/assets/images/church_hero_sanctuary_1795501235668.jpg'
+  );
 
   usePageSeo({
     title: page ? page.title : 'Halaman Tidak Ditemukan',
     description: page?.excerpt,
     siteTitle: options.site_title,
+    image: page ? resolvePostOgImage(page, fallbackOgImage) : fallbackOgImage,
   });
 
   useEffect(() => {

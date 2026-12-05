@@ -15,7 +15,9 @@ import { extractYouTubeId } from '../../lib/blocks';
 import {
   fetchPublishedPostBySlug,
   fetchPublishedPosts,
+  normalizeOgImageUrl,
   resolvePostFeaturedImage,
+  resolvePostOgImage,
 } from '../../lib/publicData';
 import type { PostRecord } from '../../types/cms';
 
@@ -37,6 +39,11 @@ export function GalleryPublicPage() {
 
   const headerText = usePortalText('galeri.header');
 
+  const fallbackOgImage = normalizeOgImageUrl(
+    options.theme_hero_image_url ||
+      '/src/assets/images/church_hero_sanctuary_1795501235668.jpg'
+  );
+
   usePageSeo({
     title: slug && detail ? detail.title : headerText.title,
     description:
@@ -44,6 +51,8 @@ export function GalleryPublicPage() {
         ? detail.excerpt || headerText.description
         : headerText.description,
     siteTitle: options.site_title,
+    image:
+      slug && detail ? resolvePostOgImage(detail, fallbackOgImage) : fallbackOgImage,
   });
 
   useEffect(() => {

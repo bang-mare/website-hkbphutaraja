@@ -9,7 +9,10 @@ import { fetchTerms } from '../../lib/cmsData';
 import {
   fetchPublishedPostBySlug,
   fetchPublishedPosts,
+  normalizeOgImageUrl,
+  resolvePostExcerpt,
   resolvePostFeaturedImage,
+  resolvePostOgImage,
 } from '../../lib/publicData';
 import { PostThumbnail } from '../../components/PostThumbnail';
 import { PublicWidgetCard } from '../../components/PublicWidgetCard';
@@ -88,13 +91,23 @@ export function BlogPublicPage({
 
   const headerText = usePortalText('berita.header');
 
+  const fallbackOgImage = normalizeOgImageUrl(
+    options.theme_hero_image_url ||
+      '/src/assets/images/church_hero_sanctuary_1795501235668.jpg'
+  );
+
   usePageSeo({
     title: isDetail && detail ? detail.title : headerText.title,
     description:
       isDetail && detail
-        ? detail.excerpt
+        ? resolvePostExcerpt(detail, 180)
         : `Kumpulan berita pelayanan, renungan, dan pengumuman ${options.site_title}.`,
     siteTitle: options.site_title,
+    image:
+      isDetail && detail
+        ? resolvePostOgImage(detail, fallbackOgImage)
+        : fallbackOgImage,
+    type: isDetail && detail ? 'article' : 'website',
   });
 
   useEffect(() => {

@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import sharp from 'sharp';
 import {
   getGoogleDriveClient,
   getGoogleDriveOAuthRefreshClient,
@@ -8,7 +9,7 @@ import {
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== 'GET') {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
     return res.status(405).json({ error: 'Metode tidak diizinkan.' });
   }
 
@@ -39,27 +40,44 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const reqWidthParam = Array.isArray(req.query.w) ? req.query.w[0] : req.query.w;
     const reqWidth = reqWidthParam ? Number(reqWidthParam) : 0;
     const downloadFlag = req.query.download === '1';
+    const ogFlag = req.query.og === '1';
 
     let targetFileId = media.drive_file_id as string;
     let targetMime = media.mime as string;
 
     if (
-      reqWidth > 0 &&
+      (reqWidth > 0 || ogFlag) &&
       media.thumbnails &&
       typeof media.thumbnails === 'object' &&
       !downloadFlag
     ) {
+      const effectiveWidth = reqWidth > 0 ? reqWidth : 768;
       const thumbs = media.thumbnails as Record<string, string>;
       const sizes = Object.keys(thumbs)
         .map(Number)
         .filter((n) => !Number.isNaN(n))
         .sort((a, b) => a - b);
 
-      const bestSize = sizes.find((s) => s >= reqWidth);
+      const bestSize = sizes.find((s) => s >= effectiveWidth) ?? sizes[sizes.length - 1];
       if (bestSize && thumbs[String(bestSize)]) {
         targetFileId = thumbs[String(bestSize)];
         targetMime = 'image/webp';
       }
+    }
+
+    const safeFilename = encodeURIComponent(String(media.nama || 'berkas'));
+
+    if (req.method === 'HEAD') {
+      res.setHeader('Content-Type', ogFlag ? 'image/jpeg' : targetMime);
+      res.setHeader(
+        'Content-Disposition',
+        `${downloadFlag ? 'attachment' : 'inline'}; filename*=UTF-8''${safeFilename}`
+      );
+      res.setHeader(
+        'Cache-Control',
+        'public, max-age=31536000, s-maxage=31536000, immutable'
+      );
+      return res.status(200).end();
     }
 
     let buffer: Buffer;
@@ -79,9 +97,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       buffer = Buffer.from(await publicRes.arrayBuffer());
     }
 
-    const safeFilename = encodeURIComponent(String(media.nama || 'berkas'));
+    // WhatsApp dan sebagian crawler media sosial lebih kompatibel dengan JPEG/PNG berukuran ringkas
+    if (ogFlag && !downloadFlag && targetMime.startsWith('image/')) {
+      try {
+        const shouldConvert =
+          (targetMime !== 'image/jpeg' && targetMime !== 'image/png') ||
+          buffer.length > 280 * 1024;
+        if (shouldConvert) {
+          buffer = await sharp(buffer)
+            .rotate()
+            .resize({ width: 1024, withoutEnlargement: true })
+            .flatten({ background: '#ffffff' })
+            .jpeg({ quality: 82, progressive: true })
+            .toBuffer();
+          targetMime = 'image/jpeg';
+        }
+      } catch (convErr) {
+        console.warn('OG JPEG conversion fallback:', convErr);
+      }
+    }
 
     res.setHeader('Content-Type', targetMime);
+    res.setHeader('Content-Length', String(buffer.length));
     res.setHeader(
       'Content-Disposition',
       `${downloadFlag ? 'attachment' : 'inline'}; filename*=UTF-8''${safeFilename}`

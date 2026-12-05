@@ -5,7 +5,13 @@ import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { sanitizeHtml } from '../../lib/blocks';
-import { fetchPublishedPostBySlug, fetchPublishedPosts } from '../../lib/publicData';
+import {
+  fetchPublishedPostBySlug,
+  fetchPublishedPosts,
+  normalizeOgImageUrl,
+  resolvePostExcerpt,
+  resolvePostOgImage,
+} from '../../lib/publicData';
 import { PublicWidgetCard } from '../../components/PublicWidgetCard';
 import type { PostRecord } from '../../types/cms';
 
@@ -19,12 +25,19 @@ export function WartaPublicPage() {
   const [loading, setLoading] = useState(true);
 
   const headerText = usePortalText('warta.header');
+  const fallbackOgImage = normalizeOgImageUrl(
+    options.theme_hero_image_url ||
+      '/src/assets/images/church_hero_sanctuary_1795501235668.jpg'
+  );
 
   usePageSeo({
     title: slug && detail ? detail.title : headerText.title,
     description:
-      slug && detail ? detail.excerpt : headerText.description,
+      slug && detail ? resolvePostExcerpt(detail, 180) : headerText.description,
     siteTitle: options.site_title,
+    image:
+      slug && detail ? resolvePostOgImage(detail, fallbackOgImage) : fallbackOgImage,
+    type: slug && detail ? 'article' : 'website',
   });
 
   useEffect(() => {

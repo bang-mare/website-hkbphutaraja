@@ -22,6 +22,7 @@ import {
   fetchPublicPhdLingkungan,
   fetchPublishedPosts,
   normalizeHomepageLayout,
+  normalizeOgImageUrl,
   normalizeSeasonalSchedules,
   resolvePostExcerpt,
   resolvePostFeaturedImage,
@@ -107,6 +108,10 @@ export function PublicHomePage() {
     title: `${options.site_title} — Distrik VI Dairi`,
     description: options.site_tagline,
     siteTitle: options.site_title,
+    image: normalizeOgImageUrl(
+      options.theme_hero_image_url ||
+        '/src/assets/images/church_hero_sanctuary_1795501235668.jpg'
+    ),
   });
 
   const layoutSections = useMemo(

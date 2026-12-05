@@ -8,6 +8,10 @@ import mediaProxyHandler from './api/media/[id].js';
 import deleteMediaHandler from './api/media/delete.js';
 import createUserHandler from './api/admin/create-user.js';
 import sitemapHandler from './api/sitemap.js';
+import {
+  buildOgInjectedHtml,
+  shouldServeDynamicOgHtml,
+} from './api/_lib/ogHtml.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -82,13 +86,47 @@ async function startServer() {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+
+    // Suntikkan meta OpenGraph (og:image, og:title, og:description) untuk crawler WhatsApp & medsos
+    app.use(async (req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        return next();
+      }
+      const reqPath = req.originalUrl || req.url || '/';
+      if (!shouldServeDynamicOgHtml(reqPath, req.headers['sec-fetch-dest'])) {
+        return next();
+      }
+      try {
+        const templatePath = path.resolve(__dirname, 'index.html');
+        let html = fs.readFileSync(templatePath, 'utf-8');
+        html = await vite.transformIndexHtml(reqPath, html);
+        const finalHtml = await buildOgInjectedHtml(req, html);
+        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' });
+        if (req.method === 'HEAD') {
+          return res.end();
+        }
+        return res.end(finalHtml);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        return next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
-      app.get('*', (_req, res) => {
-        res.sendFile(path.join(distDir, 'index.html'));
+      app.use(express.static(distDir, { index: false }));
+      app.get('*', async (req, res) => {
+        const indexPath = path.join(distDir, 'index.html');
+        try {
+          const html = fs.readFileSync(indexPath, 'utf-8');
+          const finalHtml = await buildOgInjectedHtml(req, html);
+          res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(finalHtml);
+        } catch (err) {
+          console.error('Dynamic OG HTML error:', err);
+          res.sendFile(indexPath);
+        }
       });
     }
   }

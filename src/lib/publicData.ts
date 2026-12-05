@@ -903,6 +903,29 @@ export function resolvePostFeaturedImage(post: PostRecord): string {
   return '';
 }
 
+export function normalizeOgImageUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  const match = trimmed.match(
+    /\/api\/media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i
+  );
+  if (match?.[1]) {
+    return `/api/media/${match[1]}?w=768&og=1`;
+  }
+  return trimmed;
+}
+
+export function resolvePostOgImage(post: PostRecord, fallbackImage = ''): string {
+  const featured = resolvePostFeaturedImage(post);
+  if (featured) return normalizeOgImageUrl(featured);
+  const albumPhotos = post.meta?.album_photos;
+  if (Array.isArray(albumPhotos) && albumPhotos.length > 0) {
+    const first = albumPhotos[0] as { url?: string };
+    if (first?.url) return normalizeOgImageUrl(first.url);
+  }
+  return fallbackImage ? normalizeOgImageUrl(fallbackImage) : '';
+}
+
 export async function fetchPublicWijk(): Promise<Wijk[]> {
   if (!isSupabaseConfigured || !supabase) return DEFAULT_WIJK;
   const { data } = await supabase

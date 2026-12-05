@@ -2465,7 +2465,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
                             src={isSafeHttpOrRelativeUrl(featuredUrl)}
                             alt="Gambar Unggulan"
                             referrerPolicy="no-referrer"
-                            className="w-full h-32 object-cover border border-[#dcdcde]"
+                            className="w-full max-h-44 object-contain border border-[#dcdcde] bg-[#f6f7f7]"
                           />
                           <button
                             type="button"

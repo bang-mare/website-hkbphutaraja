@@ -34,7 +34,7 @@ export function MediaPickerModal({
   multiple = false,
   accept = 'all',
   title = 'Pilih Media',
-  preserveAspect = false,
+  preserveAspect = true,
 }: MediaPickerModalProps) {
   const [tab, setTab] = useState<'library' | 'upload'>('library');
   const [items, setItems] = useState<MediaItem[]>([]);
@@ -295,8 +295,8 @@ export function MediaPickerModal({
               </button>
               <p className="text-[11px] text-[#50575e] mt-3">
                 {keepOriginalSize
-                  ? 'Mode ukuran asli aktif (disarankan untuk logo atau ikon).'
-                  : 'Semua foto berita & galeri otomatis di-resize ke ukuran seragam 1200×675 px (16:9).'}
+                  ? 'Gambar disimpan utuh sesuai rasio aslinya tanpa memotong bagian apa pun.'
+                  : 'Mode pangkas aktif: foto otomatis dipotong ke rasio seragam 1200×675 px (16:9).'}
               </p>
               {accept !== 'pdf' && (
                 <label className="inline-flex items-center gap-1.5 mt-2 text-[12px] text-[#50575e] cursor-pointer">
@@ -306,7 +306,7 @@ export function MediaPickerModal({
                     onChange={(e) => setKeepOriginalSize(e.target.checked)}
                     className="rounded-[2px]"
                   />
-                  <span>Pertahankan rasio asli (khusus Logo)</span>
+                  <span>Pertahankan ukuran &amp; rasio asli (tidak dipotong)</span>
                 </label>
               )}
             </div>
@@ -362,7 +362,7 @@ export function MediaPickerModal({
                             <img
                               src={getMediaProxyUrl(item.id, { width: 300 })}
                               alt={item.alt || item.nama}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-contain p-1"
                             />
                           ) : item.mime === 'application/pdf' ? (
                             <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center">

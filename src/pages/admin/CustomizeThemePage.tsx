@@ -404,7 +404,7 @@ export function CustomizeThemePage() {
         open={Boolean(pickerTarget)}
         onClose={() => setPickerTarget(null)}
         accept="image"
-        preserveAspect={pickerTarget === 'logo' || pickerTarget === 'login_logo'}
+        preserveAspect
         title={
           pickerTarget === 'logo'
             ? 'Pilih Logo Situs'

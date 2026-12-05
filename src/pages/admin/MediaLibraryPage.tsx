@@ -36,7 +36,7 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
   const [showUploader, setShowUploader] = useState(defaultOpenUpload);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
-  const [keepOriginalSize, setKeepOriginalSize] = useState(false);
+  const [keepOriginalSize, setKeepOriginalSize] = useState(true);
 
   // Filter & Selection
   const [mimeFilter, setMimeFilter] = useState<'all' | 'image' | 'pdf' | 'video'>('all');
@@ -284,8 +284,8 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
             <p className="text-[12px] text-[#50575e] mb-4">
               Mendukung JPG, PNG, WebP, GIF, PDF (Warta Jemaat), dan MP4.{' '}
               {keepOriginalSize
-                ? 'Ukuran asli dipertahankan (khusus Logo).'
-                : 'Semua foto otomatis di-resize seragam menjadi 1200×675 px (16:9).'}
+                ? 'Gambar disimpan utuh sesuai rasio aslinya tanpa memotong bagian apa pun.'
+                : 'Mode pangkas aktif: foto otomatis dipotong ke rasio seragam 1200×675 px (16:9).'}
             </p>
             <input
               ref={fileInputRef}
@@ -311,7 +311,7 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
                   onChange={(e) => setKeepOriginalSize(e.target.checked)}
                   className="rounded-[2px]"
                 />
-                <span>Pertahankan rasio asli (khusus Logo/Ikon)</span>
+                <span>Pertahankan ukuran &amp; rasio asli (tidak dipotong)</span>
               </label>
             </div>
           </div>
@@ -409,7 +409,7 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
             return (
               <div
                 key={item.id}
-                className={`relative aspect-square bg-white border overflow-hidden group ${
+                className={`relative aspect-square bg-[#f6f7f7] border overflow-hidden group ${
                   isSelected ? 'ring-2 ring-[#2271b1] border-[#2271b1]' : 'border-[#c3c4c7]'
                 }`}
               >
@@ -422,7 +422,7 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
                     <img
                       src={getMediaProxyUrl(item.id, { width: 300 })}
                       alt={item.alt || item.nama}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain p-1"
                     />
                   ) : item.mime === 'application/pdf' ? (
                     <div className="w-full h-full flex flex-col items-center justify-center p-3 bg-[#f6f7f7] text-center">
@@ -500,7 +500,7 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
                           <img
                             src={getMediaProxyUrl(item.id, { width: 150 })}
                             alt={item.alt || item.nama}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-contain"
                           />
                         ) : (
                           <FileText className="w-5 h-5 text-[#50575e]" />

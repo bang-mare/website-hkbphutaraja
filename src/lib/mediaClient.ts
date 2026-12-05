@@ -124,8 +124,9 @@ export async function uploadMediaFile(
     return { media: null, error: SUPABASE_REQUIRED_ERROR };
   }
 
+  const preserveAspect = meta?.preserveAspect ?? true;
   const shouldStandardize =
-    !meta?.preserveAspect &&
+    !preserveAspect &&
     file.type.startsWith('image/') &&
     file.type !== 'image/gif' &&
     file.type !== 'image/svg+xml';

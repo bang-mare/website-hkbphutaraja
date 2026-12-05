@@ -1697,7 +1697,7 @@ export function PublicHomePage() {
                 >
                   <Link
                     to={`/berita/${post.slug}`}
-                    className="w-28 h-[84px] sm:w-44 sm:h-[116px] rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
+                    className="w-32 h-[72px] sm:w-48 sm:h-[108px] rounded-lg overflow-hidden shrink-0 border border-slate-200 bg-slate-100 block"
                     aria-label={post.title}
                   >
                     <PostThumbnail
@@ -1755,7 +1755,7 @@ export function PublicHomePage() {
                   >
                     <Link
                       to={`/berita/${post.slug}`}
-                      className="w-28 h-[84px] rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
+                      className="w-32 h-[72px] rounded-lg overflow-hidden shrink-0 border border-slate-200 bg-slate-100 block"
                       aria-label={post.title}
                     >
                       <PostThumbnail
@@ -1802,7 +1802,7 @@ export function PublicHomePage() {
                         src={thumb}
                         alt={post.title}
                         categoryLabel={categoryName}
-                        className="aspect-[4/3]"
+                        className="w-full aspect-[16/9]"
                       />
                     </Link>
                     <div className="p-3.5 flex-1 flex flex-col">

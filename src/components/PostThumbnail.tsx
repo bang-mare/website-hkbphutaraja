@@ -30,7 +30,7 @@ export function PostThumbnail({
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className="max-w-full max-h-full w-auto h-auto object-contain group-hover:scale-[1.02] transition-transform duration-300"
+          className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
         />
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center text-white/90 select-none">

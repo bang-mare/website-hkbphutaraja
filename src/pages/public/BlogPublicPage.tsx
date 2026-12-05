@@ -380,20 +380,20 @@ export function BlogPublicPage({
                   return (
                     <article
                       key={post.id}
-                      className="surface-card overflow-hidden grid grid-cols-1 sm:grid-cols-12 group"
+                      className="surface-card overflow-hidden flex flex-col sm:flex-row group"
                     >
                       <Link
                         to={`/berita/${post.slug}`}
-                        className="sm:col-span-4 block self-stretch"
+                        className="w-full aspect-[16/9] sm:w-72 sm:h-[168px] sm:aspect-auto shrink-0 block bg-slate-100"
                       >
                         <PostThumbnail
                           src={thumb}
                           alt={post.title}
                           categoryLabel={categoryName}
-                          className="w-full aspect-[16/9]"
+                          className="w-full h-full"
                         />
                       </Link>
-                      <div className="p-5 flex flex-col justify-between sm:col-span-8 min-w-0">
+                      <div className="p-5 flex-1 flex flex-col justify-between min-w-0">
                         <div className="min-w-0">
                           <p className="text-xs text-slate-500 mb-1.5 font-mono-num">
                             {new Intl.DateTimeFormat('id-ID', {

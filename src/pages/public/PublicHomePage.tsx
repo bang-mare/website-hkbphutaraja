@@ -1698,7 +1698,7 @@ export function PublicHomePage() {
                 >
                   <Link
                     to={`/berita/${post.slug}`}
-                    className="w-20 h-16 sm:w-28 sm:h-20 rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
+                    className="w-28 h-[84px] sm:w-32 sm:h-[88px] rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
                     aria-label={post.title}
                   >
                     <PostThumbnail
@@ -1716,7 +1716,7 @@ export function PublicHomePage() {
                     </p>
                     <Link
                       to={`/berita/${post.slug}`}
-                      className="font-display text-[14.5px] sm:text-base font-bold underline decoration-slate-300 underline-offset-2 hover:decoration-current leading-snug line-clamp-2 mt-0.5 block"
+                      className="font-display text-[15px] sm:text-base font-bold underline decoration-slate-300 underline-offset-2 hover:decoration-current leading-snug line-clamp-3 sm:line-clamp-2 mt-0.5 block"
                       style={{ color: primaryColor }}
                     >
                       {post.title}
@@ -1743,15 +1743,6 @@ export function PublicHomePage() {
                       />
                     </div>
                   </div>
-                  <div className="sm:hidden shrink-0">
-                    <ShareButtons
-                      variant="compact"
-                      title={post.title}
-                      path={`/berita/${post.slug}`}
-                      excerpt={excerptText}
-                      primaryColor={primaryColor}
-                    />
-                  </div>
                 </article>
               );
             })}
@@ -1761,19 +1752,18 @@ export function PublicHomePage() {
             <div className="divide-y divide-slate-100 sm:hidden">
               {displayedBerita.map((post, idx) => {
                 const thumb = resolvePostFeaturedImage(post);
-                const excerptText = resolvePostExcerpt(post, 150);
                 const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
                 return (
                   <article
                     key={post.id}
-                    className="p-3 flex items-center gap-3"
+                    className="p-3 flex items-center gap-3.5"
                     style={{
                       backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
                     }}
                   >
                     <Link
                       to={`/berita/${post.slug}`}
-                      className="w-20 h-16 rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
+                      className="w-28 h-[84px] rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
                       aria-label={post.title}
                     >
                       <PostThumbnail
@@ -1791,20 +1781,11 @@ export function PublicHomePage() {
                       </p>
                       <Link
                         to={`/berita/${post.slug}`}
-                        className="font-display text-[14.5px] font-bold underline decoration-slate-300 underline-offset-2 hover:decoration-current leading-snug line-clamp-2 mt-0.5 block"
+                        className="font-display text-[15px] font-bold underline decoration-slate-300 underline-offset-2 hover:decoration-current leading-snug line-clamp-3 mt-0.5 block"
                         style={{ color: primaryColor }}
                       >
                         {post.title}
                       </Link>
-                    </div>
-                    <div className="shrink-0">
-                      <ShareButtons
-                        variant="compact"
-                        title={post.title}
-                        path={`/berita/${post.slug}`}
-                        excerpt={excerptText}
-                        primaryColor={primaryColor}
-                      />
                     </div>
                   </article>
                 );

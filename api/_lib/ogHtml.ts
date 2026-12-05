@@ -128,10 +128,10 @@ function normalizeAbsoluteImageUrl(rawUrl: string, baseUrl: string): string {
   const trimmed = rawUrl.trim();
   if (!trimmed) return '';
 
-  // Jika menunjuk ke proxy media internal, gunakan ?w=768&og=1 agar berformat JPEG ringan untuk WhatsApp
+  // Jika menunjuk ke proxy media internal, gunakan ?og=1 agar berformat JPEG ringan tanpa karakter &
   const internalMediaId = extractMediaUuidFromUrl(trimmed);
   if (internalMediaId) {
-    return `${baseUrl}/api/media/${internalMediaId}?w=768&og=1`;
+    return `${baseUrl}/api/media/${internalMediaId}?og=1`;
   }
 
   if (/^https?:\/\//i.test(trimmed)) {
@@ -206,7 +206,7 @@ function extractPostImageCandidate(post: {
 
   if (post.featured_media_id) {
     return {
-      url: `/api/media/${post.featured_media_id}?w=768&og=1`,
+      url: `/api/media/${post.featured_media_id}?og=1`,
       mediaId: post.featured_media_id,
     };
   }
@@ -218,7 +218,7 @@ function extractPostImageCandidate(post: {
         const blockMediaId = typeof block.mediaId === 'string' ? block.mediaId.trim() : '';
         if (blockMediaId) {
           return {
-            url: `/api/media/${blockMediaId}?w=768&og=1`,
+            url: `/api/media/${blockMediaId}?og=1`,
             mediaId: blockMediaId,
           };
         }

@@ -40,7 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const reqWidthParam = Array.isArray(req.query.w) ? req.query.w[0] : req.query.w;
     const reqWidth = reqWidthParam ? Number(reqWidthParam) : 0;
     const downloadFlag = req.query.download === '1';
-    const ogFlag = req.query.og === '1';
+    const ogFlag = req.query.og === '1' || req.query['amp;og'] === '1';
 
     let targetFileId = media.drive_file_id as string;
     let targetMime = media.mime as string;
@@ -97,19 +97,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       buffer = Buffer.from(await publicRes.arrayBuffer());
     }
 
-    // WhatsApp dan sebagian crawler media sosial lebih kompatibel dengan JPEG/PNG berukuran ringkas
+    // WhatsApp dan crawler medsos membutuhkan baseline JPEG/PNG ringkas (< 300 KB)
     if (ogFlag && !downloadFlag && targetMime.startsWith('image/')) {
       try {
         const shouldConvert =
           (targetMime !== 'image/jpeg' && targetMime !== 'image/png') ||
-          buffer.length > 280 * 1024;
+          buffer.length > 250 * 1024;
         if (shouldConvert) {
-          buffer = await sharp(buffer)
+          let jpegBuf = await sharp(buffer)
             .rotate()
-            .resize({ width: 1024, withoutEnlargement: true })
+            .resize({ width: 768, withoutEnlargement: true })
             .flatten({ background: '#ffffff' })
-            .jpeg({ quality: 82, progressive: true })
+            .jpeg({ quality: 82, progressive: false })
             .toBuffer();
+          if (jpegBuf.length > 250 * 1024) {
+            jpegBuf = await sharp(buffer)
+              .rotate()
+              .resize({ width: 768, withoutEnlargement: true })
+              .flatten({ background: '#ffffff' })
+              .jpeg({ quality: 70, progressive: false })
+              .toBuffer();
+          }
+          buffer = jpegBuf;
           targetMime = 'image/jpeg';
         }
       } catch (convErr) {

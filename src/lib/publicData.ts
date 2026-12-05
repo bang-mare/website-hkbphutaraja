@@ -910,7 +910,7 @@ export function normalizeOgImageUrl(rawUrl: string): string {
     /\/api\/media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i
   );
   if (match?.[1]) {
-    return `/api/media/${match[1]}?w=768&og=1`;
+    return `/api/media/${match[1]}?og=1`;
   }
   return trimmed;
 }

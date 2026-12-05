@@ -36,7 +36,6 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
   const [showUploader, setShowUploader] = useState(defaultOpenUpload);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
-  const [keepOriginalSize, setKeepOriginalSize] = useState(true);
 
   // Filter & Selection
   const [mimeFilter, setMimeFilter] = useState<'all' | 'image' | 'pdf' | 'video'>('all');
@@ -137,7 +136,7 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
 
     for (let i = 0; i < files.length; i++) {
       const { media, error } = await uploadMediaFile(files[i], {
-        preserveAspect: keepOriginalSize,
+        preserveAspect: true,
       });
       if (error) {
         addNotice({ type: 'error', message: `Gagal mengunggah ${files[i].name}: ${error}` });
@@ -282,10 +281,7 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
               Letakkan berkas di mana saja di kotak ini untuk mengunggah
             </p>
             <p className="text-[12px] text-[#50575e] mb-4">
-              Mendukung JPG, PNG, WebP, GIF, PDF (Warta Jemaat), dan MP4.{' '}
-              {keepOriginalSize
-                ? 'Gambar disimpan utuh sesuai rasio aslinya tanpa memotong bagian apa pun.'
-                : 'Mode pangkas aktif: foto otomatis dipotong ke rasio seragam 1200×675 px (16:9).'}
+              Mendukung JPG, PNG, WebP, GIF, PDF (Warta Jemaat), dan MP4. Semua gambar disimpan utuh sesuai ukuran &amp; rasio aslinya tanpa pemotongan otomatis.
             </p>
             <input
               ref={fileInputRef}
@@ -304,15 +300,6 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
               >
                 {uploading ? 'Mengunggah...' : 'Pilih Berkas'}
               </button>
-              <label className="inline-flex items-center gap-1.5 text-[12px] text-[#50575e] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={keepOriginalSize}
-                  onChange={(e) => setKeepOriginalSize(e.target.checked)}
-                  className="rounded-[2px]"
-                />
-                <span>Pertahankan ukuran &amp; rasio asli (tidak dipotong)</span>
-              </label>
             </div>
           </div>
         </div>
@@ -416,13 +403,13 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
                 <button
                   type="button"
                   onClick={() => openDetail(item)}
-                  className="w-full h-full block cursor-pointer"
+                  className="w-full h-full flex items-center justify-center p-1.5 cursor-pointer"
                 >
                   {isImage ? (
                     <img
                       src={getMediaProxyUrl(item.id, { width: 300 })}
                       alt={item.alt || item.nama}
-                      className="w-full h-full object-contain p-1"
+                      className="max-w-full max-h-full w-auto h-auto object-contain"
                     />
                   ) : item.mime === 'application/pdf' ? (
                     <div className="w-full h-full flex flex-col items-center justify-center p-3 bg-[#f6f7f7] text-center">
@@ -500,7 +487,7 @@ export function MediaLibraryPage({ defaultOpenUpload = false }: MediaLibraryPage
                           <img
                             src={getMediaProxyUrl(item.id, { width: 150 })}
                             alt={item.alt || item.nama}
-                            className="w-full h-full object-contain"
+                            className="max-w-full max-h-full w-auto h-auto object-contain"
                           />
                         ) : (
                           <FileText className="w-5 h-5 text-[#50575e]" />

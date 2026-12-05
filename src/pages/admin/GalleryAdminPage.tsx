@@ -271,7 +271,7 @@ export function GalleryAdminPage({ createMode = false }: { createMode?: boolean 
                       <img
                         src={photo.url}
                         alt={photo.alt}
-                        className="w-full h-28 object-cover bg-white"
+                        className="w-full h-32 object-contain bg-white"
                       />
                       <input
                         type="text"
@@ -378,7 +378,7 @@ export function GalleryAdminPage({ createMode = false }: { createMode?: boolean 
                   <img
                     src={coverUrl}
                     alt="Sampul Album"
-                    className="w-full h-36 object-cover border border-[#dcdcde]"
+                    className="w-full max-h-44 object-contain border border-[#dcdcde] bg-[#f6f7f7]"
                   />
                 )}
               </div>

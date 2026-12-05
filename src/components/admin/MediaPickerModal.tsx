@@ -54,12 +54,8 @@ export function MediaPickerModal({
   // Upload state
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
-  const [keepOriginalSize, setKeepOriginalSize] = useState(preserveAspect);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setKeepOriginalSize(preserveAspect);
-  }, [preserveAspect, open]);
+  void preserveAspect;
 
   useEffect(() => {
     if (!open) return;
@@ -132,7 +128,7 @@ export function MediaPickerModal({
     for (let i = 0; i < fileList.length; i++) {
       const file = fileList[i];
       const { media, error } = await uploadMediaFile(file, {
-        preserveAspect: keepOriginalSize,
+        preserveAspect: true,
       });
       if (error) {
         setErrorMsg(error);
@@ -294,21 +290,8 @@ export function MediaPickerModal({
                 {uploading ? 'Mengunggah ke Google Drive...' : 'Pilih Berkas dari Komputer'}
               </button>
               <p className="text-[11px] text-[#50575e] mt-3">
-                {keepOriginalSize
-                  ? 'Gambar disimpan utuh sesuai rasio aslinya tanpa memotong bagian apa pun.'
-                  : 'Mode pangkas aktif: foto otomatis dipotong ke rasio seragam 1200×675 px (16:9).'}
+                Semua gambar disimpan utuh sesuai ukuran &amp; rasio aslinya tanpa pemotongan otomatis.
               </p>
-              {accept !== 'pdf' && (
-                <label className="inline-flex items-center gap-1.5 mt-2 text-[12px] text-[#50575e] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={keepOriginalSize}
-                    onChange={(e) => setKeepOriginalSize(e.target.checked)}
-                    className="rounded-[2px]"
-                  />
-                  <span>Pertahankan ukuran &amp; rasio asli (tidak dipotong)</span>
-                </label>
-              )}
             </div>
           </div>
         ) : (
@@ -352,7 +335,7 @@ export function MediaPickerModal({
                           key={item.id}
                           type="button"
                           onClick={() => toggleItemSelection(item)}
-                          className={`relative aspect-square border bg-[#f6f7f7] overflow-hidden text-left group cursor-pointer ${
+                          className={`relative aspect-square border bg-[#f6f7f7] overflow-hidden flex items-center justify-center p-1.5 group cursor-pointer ${
                             isSelected
                               ? 'ring-2 ring-[#2271b1] border-[#2271b1]'
                               : 'border-[#c3c4c7] hover:border-[#2271b1]'
@@ -362,7 +345,7 @@ export function MediaPickerModal({
                             <img
                               src={getMediaProxyUrl(item.id, { width: 300 })}
                               alt={item.alt || item.nama}
-                              className="w-full h-full object-contain p-1"
+                              className="max-w-full max-h-full w-auto h-auto object-contain"
                             />
                           ) : item.mime === 'application/pdf' ? (
                             <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center">

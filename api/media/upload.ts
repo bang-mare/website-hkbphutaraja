@@ -232,29 +232,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       );
     }
 
-    let uploadBuffer = parsed.buffer;
+    const uploadBuffer = parsed.buffer;
     const isRasterImage =
       parsed.mimeType.startsWith('image/') &&
       parsed.mimeType !== 'image/gif' &&
       parsed.mimeType !== 'image/svg+xml';
 
-    if (isRasterImage && parsed.resizeMode === 'cover_16_9') {
-      const pipeline = sharp(parsed.buffer)
-        .rotate()
-        .resize(1200, 675, { fit: 'cover', position: 'centre' });
-      uploadBuffer =
-        parsed.mimeType === 'image/png'
-          ? await pipeline.png({ compressionLevel: 8 }).toBuffer()
-          : parsed.mimeType === 'image/webp'
-            ? await pipeline.webp({ quality: 88 }).toBuffer()
-            : await pipeline.jpeg({ quality: 88, mozjpeg: true }).toBuffer();
-    }
-
     const safeName = parsed.filename.replace(/[^a-zA-Z0-9._-]/g, '_');
     const uniquePrefix = Date.now();
     const driveOriginalName = `${uniquePrefix}-${safeName}`;
 
-    // Upload file ke Drive (sudah terstandarisasi 1200x675 jika mode foto standar)
+    // Upload file asli ke Drive tanpa memotong dimensi atau rasio gambar
     const driveFileId = await uploadBufferToDrive(
       activeDriveClient.drive,
       folderId,

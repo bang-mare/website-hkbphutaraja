@@ -17,7 +17,11 @@ export function PostThumbnail({
 
   return (
     <div
-      className={`relative overflow-hidden bg-gradient-to-br from-[#0f294a] via-[#173b6c] to-[#1e3a8a] ${className}`}
+      className={`relative overflow-hidden flex items-center justify-center ${
+        showImage
+          ? 'bg-slate-100'
+          : 'bg-gradient-to-br from-[#0f294a] via-[#173b6c] to-[#1e3a8a]'
+      } ${className}`}
     >
       {showImage ? (
         <img
@@ -26,7 +30,7 @@ export function PostThumbnail({
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+          className="max-w-full max-h-full w-auto h-auto object-contain group-hover:scale-[1.02] transition-transform duration-300"
         />
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-white/90 select-none">

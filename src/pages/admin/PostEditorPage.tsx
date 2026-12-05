@@ -504,6 +504,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
         meta: {
           featured_url: isSafeHttpOrRelativeUrl(featuredUrl),
           subtitle: subtitle.trim(),
+          author_name: profile?.display_name || '',
           warta_date: wartaDate,
           warta_pdf_url: isSafeHttpOrRelativeUrl(wartaPdfUrl),
         },

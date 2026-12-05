@@ -23,6 +23,7 @@ import {
   fetchPublishedPosts,
   normalizeHomepageLayout,
   normalizeSeasonalSchedules,
+  resolvePostExcerpt,
   resolvePostFeaturedImage,
   saveSiteOptions,
 } from '../../lib/publicData';
@@ -132,6 +133,7 @@ export function PublicHomePage() {
   const [phdList, setPhdList] = useState<PhdLingkungan[]>([]);
   const [wartaList, setWartaList] = useState<PostRecord[]>([]);
   const [beritaList, setBeritaList] = useState<PostRecord[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(true);
   const [jemaatStats, setJemaatStats] = useState<PublicJemaatStats>(() =>
     createEmptyPublicStats(wijkList)
   );
@@ -273,17 +275,27 @@ export function PublicHomePage() {
   );
 
   useEffect(() => {
+    let active = true;
+    setLoadingPosts(true);
     Promise.all([
       fetchPublicIbadahMinggu(Math.max(12, scheduleLimit)),
       fetchPublicPhdLingkungan(),
       fetchPublishedPosts('warta', wartaLimit),
       fetchPublishedPosts('post', Math.max(6, newsLimit)),
-    ]).then(([ibadah, phd, warta, berita]) => {
-      setIbadahList(ibadah);
-      setPhdList(phd);
-      setWartaList(warta);
-      setBeritaList(berita);
-    });
+    ])
+      .then(([ibadah, phd, warta, berita]) => {
+        if (!active) return;
+        setIbadahList(ibadah);
+        setPhdList(phd);
+        setWartaList(warta);
+        setBeritaList(berita);
+      })
+      .finally(() => {
+        if (active) setLoadingPosts(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [scheduleLimit, wartaLimit, newsLimit]);
 
   useEffect(() => {
@@ -1638,7 +1650,14 @@ export function PublicHomePage() {
           </Link>
         </div>
 
-        {displayedBerita.length === 0 ? (
+        {loadingPosts && displayedBerita.length === 0 ? (
+          <div
+            className="p-4 sm:p-5 flex-1 flex items-center gap-3 text-xs sm:text-sm text-slate-500"
+            style={{ backgroundColor: wijkZebraTint }}
+          >
+            Memuat berita dan artikel huria...
+          </div>
+        ) : displayedBerita.length === 0 ? (
           <div
             className="p-4 sm:p-5 flex-1 flex items-center gap-3.5"
             style={{ backgroundColor: wijkZebraTint }}
@@ -1662,18 +1681,20 @@ export function PublicHomePage() {
           <div className="divide-y divide-slate-100 flex-1">
             {displayedBerita.map((post, idx) => {
               const thumb = resolvePostFeaturedImage(post);
+              const excerptText = resolvePostExcerpt(post, 150);
               const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
               return (
-                <div
+                <article
                   key={post.id}
-                  className="px-4 py-3 flex items-center gap-3.5 transition-colors hover:bg-amber-50/35"
+                  className="p-3.5 sm:px-4 sm:py-3.5 flex items-start gap-3.5 transition-colors hover:bg-amber-50/35"
                   style={{
                     backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
                   }}
                 >
                   <Link
                     to={`/berita/${post.slug}`}
-                    className="w-20 h-16 sm:w-24 sm:h-[68px] rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
+                    className="w-24 h-[72px] sm:w-28 sm:h-20 rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
+                    aria-label={post.title}
                   >
                     <PostThumbnail
                       src={thumb}
@@ -1690,24 +1711,34 @@ export function PublicHomePage() {
                     </p>
                     <Link
                       to={`/berita/${post.slug}`}
-                      className="font-display text-[15px] font-bold text-[#0f172a] hover:underline leading-snug line-clamp-2 mt-0.5 block"
+                      className="font-display text-[15px] sm:text-base font-bold underline decoration-slate-300 underline-offset-2 hover:decoration-current leading-snug line-clamp-2 mt-0.5 block"
+                      style={{ color: primaryColor }}
                     >
                       {post.title}
                     </Link>
-                    {post.excerpt && (
-                      <p className="text-xs text-slate-600 line-clamp-1 mt-0.5 hidden sm:block">
-                        {post.excerpt}
+                    {excerptText && (
+                      <p className="text-xs sm:text-[13px] text-slate-600 line-clamp-2 mt-1 leading-relaxed">
+                        {excerptText}
                       </p>
                     )}
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <Link
+                        to={`/berita/${post.slug}`}
+                        className="inline-flex items-center text-xs font-semibold hover:underline"
+                        style={{ color: primaryColor }}
+                      >
+                        Baca selengkapnya &rarr;
+                      </Link>
+                      <ShareButtons
+                        variant="compact"
+                        title={post.title}
+                        path={`/berita/${post.slug}`}
+                        excerpt={excerptText}
+                        primaryColor={primaryColor}
+                      />
+                    </div>
                   </div>
-                  <ShareButtons
-                    variant="compact"
-                    title={post.title}
-                    path={`/berita/${post.slug}`}
-                    excerpt={post.excerpt}
-                    primaryColor={primaryColor}
-                  />
-                </div>
+                </article>
               );
             })}
           </div>
@@ -1716,35 +1747,66 @@ export function PublicHomePage() {
             <div className="divide-y divide-slate-100 sm:hidden">
               {displayedBerita.map((post, idx) => {
                 const thumb = resolvePostFeaturedImage(post);
+                const excerptText = resolvePostExcerpt(post, 150);
                 const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
                 return (
-                  <Link
+                  <article
                     key={post.id}
-                    to={`/berita/${post.slug}`}
-                    className="p-3 flex items-center gap-3"
+                    className="p-3.5 space-y-2.5"
                     style={{
                       backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
                     }}
                   >
-                    <div className="w-20 h-16 rounded-lg overflow-hidden shrink-0 border border-slate-200">
-                      <PostThumbnail
-                        src={thumb}
-                        alt={post.title}
-                        className="w-full h-full"
+                    <div className="flex items-start gap-3">
+                      <Link
+                        to={`/berita/${post.slug}`}
+                        className="w-24 h-[72px] rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
+                        aria-label={post.title}
+                      >
+                        <PostThumbnail
+                          src={thumb}
+                          alt={post.title}
+                          className="w-full h-full"
+                        />
+                      </Link>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-mono-num text-slate-500 truncate">
+                          {new Intl.DateTimeFormat('id-ID', {
+                            dateStyle: 'medium',
+                          }).format(new Date(post.published_at || post.created_at))}
+                          {categoryName ? ` · ${categoryName}` : ''}
+                        </p>
+                        <Link
+                          to={`/berita/${post.slug}`}
+                          className="font-display text-[15px] font-bold underline decoration-slate-300 underline-offset-2 hover:decoration-current leading-snug line-clamp-2 mt-0.5 block"
+                          style={{ color: primaryColor }}
+                        >
+                          {post.title}
+                        </Link>
+                        {excerptText && (
+                          <p className="text-xs text-slate-600 line-clamp-2 mt-1 leading-relaxed">
+                            {excerptText}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <Link
+                        to={`/berita/${post.slug}`}
+                        className="inline-flex items-center text-xs font-semibold hover:underline"
+                        style={{ color: primaryColor }}
+                      >
+                        Baca selengkapnya &rarr;
+                      </Link>
+                      <ShareButtons
+                        variant="compact"
+                        title={post.title}
+                        path={`/berita/${post.slug}`}
+                        excerpt={excerptText}
+                        primaryColor={primaryColor}
                       />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-mono-num text-slate-500 truncate">
-                        {new Intl.DateTimeFormat('id-ID', {
-                          dateStyle: 'medium',
-                        }).format(new Date(post.published_at || post.created_at))}
-                        {categoryName ? ` · ${categoryName}` : ''}
-                      </p>
-                      <h3 className="font-display text-[14.5px] font-bold text-[#0f172a] leading-snug line-clamp-2 mt-0.5">
-                        {post.title}
-                      </h3>
-                    </div>
-                  </Link>
+                  </article>
                 );
               })}
             </div>
@@ -1752,6 +1814,7 @@ export function PublicHomePage() {
             <div className={`hidden sm:grid ${getGridClass(section.columns, 4)} bg-slate-200 gap-px`}>
               {displayedBerita.map((post, idx) => {
                 const thumb = resolvePostFeaturedImage(post);
+                const excerptText = resolvePostExcerpt(post, 160);
                 const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
                 return (
                   <article
@@ -1777,14 +1840,17 @@ export function PublicHomePage() {
                       </p>
                       <Link
                         to={`/berita/${post.slug}`}
-                        className="font-display text-[15.5px] font-bold text-[#0f172a] hover:underline mb-1 line-clamp-2 leading-snug"
+                        className="font-display text-[15.5px] font-bold underline decoration-slate-300 underline-offset-2 hover:decoration-current mb-1 line-clamp-2 leading-snug"
+                        style={{ color: primaryColor }}
                       >
                         {post.title}
                       </Link>
-                      <p className="text-xs text-slate-600 line-clamp-2 flex-1 mb-2 leading-snug">
-                        {post.excerpt}
-                      </p>
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                      {excerptText && (
+                        <p className="text-xs text-slate-600 line-clamp-2 flex-1 mb-2 leading-snug">
+                          {excerptText}
+                        </p>
+                      )}
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 mt-auto">
                         <Link
                           to={`/berita/${post.slug}`}
                           className="inline-flex items-center text-xs font-semibold hover:underline"
@@ -1796,7 +1862,7 @@ export function PublicHomePage() {
                           variant="compact"
                           title={post.title}
                           path={`/berita/${post.slug}`}
-                          excerpt={post.excerpt}
+                          excerpt={excerptText}
                           primaryColor={primaryColor}
                         />
                       </div>

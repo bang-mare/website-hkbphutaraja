@@ -762,12 +762,11 @@ export async function fetchPublishedPosts(
 ): Promise<PostRecord[]> {
   if (!isSupabaseConfigured || !supabase) return [];
 
-  const { data } = await supabase
+  let { data, error } = await supabase
     .from('posts')
     .select(
       `
       *,
-      author:profiles!posts_author_id_fkey(id, display_name, email),
       term_relationships(term:terms(*))
     `
     )
@@ -776,6 +775,18 @@ export async function fetchPublishedPosts(
     .order('published_at', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false })
     .limit(limit);
+
+  if (error) {
+    const fallbackRes = await supabase
+      .from('posts')
+      .select('*')
+      .eq('type', type)
+      .eq('status', 'publish')
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    data = fallbackRes.data;
+  }
 
   return (data || []).map((row: Record<string, unknown>) => {
     const rels = (row.term_relationships as Array<{ term: Term | null }> | null) || [];
@@ -797,7 +808,6 @@ export async function fetchPublishedPostBySlug(
     .select(
       `
       *,
-      author:profiles!posts_author_id_fkey(id, display_name, email),
       term_relationships(term:terms(*))
     `
     )
@@ -805,7 +815,19 @@ export async function fetchPublishedPostBySlug(
     .eq('status', 'publish');
 
   if (type) query = query.eq('type', type);
-  const { data } = await query.maybeSingle();
+  let { data, error } = await query.maybeSingle();
+
+  if (error) {
+    let fallbackQuery = supabase
+      .from('posts')
+      .select('*')
+      .eq('slug', slug)
+      .eq('status', 'publish');
+    if (type) fallbackQuery = fallbackQuery.eq('type', type);
+    const fallbackRes = await fallbackQuery.maybeSingle();
+    data = fallbackRes.data;
+  }
+
   if (!data) return null;
 
   const rels =
@@ -814,6 +836,47 @@ export async function fetchPublishedPostBySlug(
     ...(data as unknown as PostRecord),
     terms: rels.map((r) => r.term).filter((t): t is Term => Boolean(t)),
   };
+}
+
+export function resolvePostExcerpt(post: PostRecord, maxLength = 160): string {
+  const rawExcerpt = (post.excerpt || '').trim();
+  if (rawExcerpt) return rawExcerpt;
+
+  let plain = '';
+  if (Array.isArray(post.content) && post.content.length > 0) {
+    const parts: string[] = [];
+    for (const block of post.content) {
+      if (
+        (block.type === 'paragraph' || block.type === 'quote' || block.type === 'heading') &&
+        typeof block.content === 'string' &&
+        block.content.trim()
+      ) {
+        parts.push(block.content.replace(/<[^>]+>/g, ' ').trim());
+      }
+      if (parts.join(' ').length >= maxLength) break;
+    }
+    plain = parts.join(' ');
+  }
+
+  if (!plain && post.content_html) {
+    plain = post.content_html
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ');
+  }
+
+  const normalized = plain
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!normalized) return '';
+  if (normalized.length <= maxLength) return normalized;
+  return `${normalized.slice(0, maxLength).trimEnd()}...`;
 }
 
 export function resolvePostFeaturedImage(post: PostRecord): string {

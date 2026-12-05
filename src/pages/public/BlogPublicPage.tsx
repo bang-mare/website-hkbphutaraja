@@ -193,6 +193,9 @@ export function BlogPublicPage({
     );
     const subtitle =
       typeof detail.meta?.subtitle === 'string' ? detail.meta.subtitle.trim() : '';
+    const authorName =
+      detail.author?.display_name ||
+      (typeof detail.meta?.author_name === 'string' ? detail.meta.author_name.trim() : '');
 
     return (
       <div className="bg-[#f8fafc] min-h-[70vh]">
@@ -225,10 +228,10 @@ export function BlogPublicPage({
                     new Date(detail.published_at || detail.created_at)
                   )}
                 </span>
-                {detail.author?.display_name && (
+                {authorName && (
                   <span className="inline-flex items-center gap-1.5 font-sans">
                     <User className="w-4 h-4 shrink-0" style={{ color: primaryColor }} />
-                    {detail.author.display_name}
+                    {authorName}
                   </span>
                 )}
               </div>

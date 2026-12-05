@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, Download, FileText } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { sanitizeHtml } from '../../lib/blocks';
 import { fetchPublishedPostBySlug, fetchPublishedPosts } from '../../lib/publicData';
 import { PublicWidgetCard } from '../../components/PublicWidgetCard';
@@ -17,12 +18,12 @@ export function WartaPublicPage() {
   const [detail, setDetail] = useState<PostRecord | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const headerText = usePortalText('warta.header');
+
   usePageSeo({
-    title: slug && detail ? detail.title : 'Warta Jemaat',
+    title: slug && detail ? detail.title : headerText.title,
     description:
-      slug && detail
-        ? detail.excerpt
-        : `Arsip Warta Jemaat mingguan ${options.site_title}. Baca online atau unduh PDF.`,
+      slug && detail ? detail.excerpt : headerText.description,
     siteTitle: options.site_title,
   });
 
@@ -125,17 +126,20 @@ export function WartaPublicPage() {
     <div className="bg-[#f8fafc]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-8">
         <header>
-          <p
-            className="text-xs uppercase tracking-[0.12em] font-semibold mb-2"
-            style={{ color: accentColor }}
-          >
-            Tingting &amp; Informasi Mingguan
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <p
+              className="text-xs uppercase tracking-[0.12em] font-semibold"
+              style={{ color: accentColor }}
+            >
+              {headerText.eyebrow}
+            </p>
+            <PortalEditButton textKey="warta.header" />
+          </div>
           <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2">
-            Warta Jemaat Mingguan
+            {headerText.title}
           </h1>
           <p className="text-[15px] sm:text-base text-slate-600 max-w-2xl leading-relaxed">
-            Baca warta pelayanan mingguan secara daring atau unduh berkas PDF resmi yang dikeluarkan sekretariat {options.site_title}.
+            {headerText.description}
           </p>
         </header>
 

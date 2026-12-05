@@ -3,6 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, Calendar, ChevronDown, ChevronUp, Clock, MapPin, Music, Search, Users } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import {
   fetchPublicIbadahMinggu,
   fetchPublicPhdLingkungan,
@@ -101,30 +102,21 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
   const [searchParams] = useSearchParams();
   const legacyBagian = searchParams.get('bagian');
 
-  const pageMeta =
+  const headerTextKey =
     mode === 'minggu'
-      ? {
-          eyebrow: 'Pelayanan Kebaktian Minggu',
-          title: 'Jadwal Ibadah Minggu',
-          description: `Jadwal kebaktian Minggu, minggu liturgi, pengkhotbah, serta agenda kegiatan musiman ${options.site_title}.`,
-        }
+      ? 'ibadah.minggu_header'
       : mode === 'petugas'
-      ? {
-          eyebrow: 'Pelayan Kebaktian Huria',
-          title: 'Jadwal Petugas / Pelayan Ibadah',
-          description: `Daftar Parjamita (Pengkhotbah), Paragenda (Liturgis), Organis, dan Song Leader pada Ibadah Minggu ${options.site_title}.`,
-        }
+      ? 'ibadah.petugas_header'
       : mode === 'kegiatan-rutin'
-      ? {
-          eyebrow: 'Pembinaan & Persekutuan Mingguan',
-          title: 'Kegiatan Rutin (Sermon, Katekisasi, PHD)',
-          description: `Jadwal rutin Sermon Parhalado & Guru Sekolah Minggu, Katekisasi Sidi, Punguan Kategorial, serta PHD 6 Wijk ${options.site_title}.`,
-        }
-      : {
-          eyebrow: 'Pelayanan Kebaktian',
-          title: 'Jadwal Ibadah, Pelayan & Kegiatan Rutin',
-          description: `Informasi jam kebaktian Minggu beserta daftar petugas/pelayan ibadah, agenda kegiatan musiman, serta kegiatan rutin Sermon, Katekisasi Sidi, dan PHD enam lingkungan ${options.site_title}.`,
-        };
+      ? 'ibadah.rutin_header'
+      : 'ibadah.overview_header';
+
+  const pageMeta = usePortalText(headerTextKey);
+  const seasonalSectionText = usePortalText('ibadah.seasonal_section');
+  const mingguSectionText = usePortalText('ibadah.minggu_section');
+  const petugasSectionText = usePortalText('ibadah.petugas_section');
+  const rutinSectionText = usePortalText('ibadah.rutin_section');
+  const phdSectionText = usePortalText('ibadah.phd_section');
 
   usePageSeo({
     title: pageMeta.title,
@@ -219,12 +211,15 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
 
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-3xl">
-              <p
-                className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
-                style={{ color: accentColor }}
-              >
-                {pageMeta.eyebrow}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <p
+                  className="text-xs uppercase tracking-[0.12em] font-semibold"
+                  style={{ color: accentColor }}
+                >
+                  {pageMeta.eyebrow}
+                </p>
+                <PortalEditButton textKey={headerTextKey} />
+              </div>
               <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2 [text-wrap:balance]">
                 {pageMeta.title}
               </h1>
@@ -317,14 +312,17 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
           <section id="kegiatan-musiman" className="space-y-4 scroll-mt-24">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
               <div>
-                <p
-                  className="text-xs uppercase tracking-[0.12em] font-semibold mb-1"
-                  style={{ color: accentColor }}
-                >
-                  Agenda Khusus &amp; Perayaan Huria
-                </p>
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <p
+                    className="text-xs uppercase tracking-[0.12em] font-semibold"
+                    style={{ color: accentColor }}
+                  >
+                    {seasonalSectionText.eyebrow}
+                  </p>
+                  <PortalEditButton textKey="ibadah.seasonal_section" />
+                </div>
                 <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                  Jadwal Kegiatan Musiman
+                  {seasonalSectionText.title}
                 </h2>
               </div>
 
@@ -776,14 +774,17 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
           <section id="jadwal-minggu" className="space-y-4 scroll-mt-24">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <p
-                className="text-xs uppercase tracking-[0.12em] font-semibold mb-1"
-                style={{ color: accentColor }}
-              >
-                Kebaktian Rutin Mingguan
-              </p>
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <p
+                  className="text-xs uppercase tracking-[0.12em] font-semibold"
+                  style={{ color: accentColor }}
+                >
+                  {mingguSectionText.eyebrow}
+                </p>
+                <PortalEditButton textKey="ibadah.minggu_section" />
+              </div>
               <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                Jadwal Ibadah Minggu
+                {mingguSectionText.title}
               </h2>
             </div>
             {ibadahList.length > 0 && (
@@ -1039,17 +1040,20 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                 }}
               >
                 <div className="min-w-0">
-                  <p
-                    className="text-[11px] uppercase tracking-[0.12em] font-semibold mb-0.5"
-                    style={{ color: headerGoldTint }}
-                  >
-                    Parhalado &amp; Musik Gerejawi
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 mb-0.5">
+                    <p
+                      className="text-[11px] uppercase tracking-[0.12em] font-semibold"
+                      style={{ color: headerGoldTint }}
+                    >
+                      {petugasSectionText.eyebrow}
+                    </p>
+                    <PortalEditButton textKey="ibadah.petugas_section" tone="dark" />
+                  </div>
                   <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
-                    Jadwal Petugas / Pelayan Ibadah Minggu
+                    {petugasSectionText.title}
                   </h2>
                   <p className="text-xs sm:text-[13px] text-white/80 mt-0.5 leading-snug">
-                    Daftar Parjamita (Pengkhotbah), Paragenda (Liturgis), Pemusik (Organis), dan Pemandu Pujian (Song Leader).
+                    {petugasSectionText.description}
                   </p>
                 </div>
                 <Link
@@ -1219,14 +1223,17 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
           <section id="kegiatan-rutin" className="space-y-6 scroll-mt-24">
             <div className="space-y-3">
               <div>
-                <p
-                  className="text-xs uppercase tracking-[0.12em] font-semibold mb-1"
-                  style={{ color: accentColor }}
-                >
-                  Pembinaan &amp; Persekutuan Mingguan
-                </p>
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <p
+                    className="text-xs uppercase tracking-[0.12em] font-semibold"
+                    style={{ color: accentColor }}
+                  >
+                    {rutinSectionText.eyebrow}
+                  </p>
+                  <PortalEditButton textKey="ibadah.rutin_section" />
+                </div>
                 <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                  Kegiatan Rutin (Sermon, Katekisasi &amp; Kategorial)
+                  {rutinSectionText.title}
                 </h2>
               </div>
 
@@ -1320,17 +1327,20 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                 }}
               >
                 <div className="min-w-0">
-                  <p
-                    className="text-[11px] uppercase tracking-[0.12em] font-semibold mb-0.5"
-                    style={{ color: headerGoldTint }}
-                  >
-                    Partangiangan Lingkungan
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 mb-0.5">
+                    <p
+                      className="text-[11px] uppercase tracking-[0.12em] font-semibold"
+                      style={{ color: headerGoldTint }}
+                    >
+                      {phdSectionText.eyebrow}
+                    </p>
+                    <PortalEditButton textKey="ibadah.phd_section" tone="dark" />
+                  </div>
                   <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
-                    Jadwal PHD {wijkList.length} Lingkungan (Wijk)
+                    {phdSectionText.title}
                   </h2>
                   <p className="text-xs sm:text-[13px] text-white/80 mt-0.5 leading-snug">
-                    Ibadah rutin mingguan &middot; Tuan rumah diperbarui berkala oleh majelis gereja.
+                    {phdSectionText.description}
                   </p>
                 </div>
                 <div className="text-xs font-mono-num text-white/85 shrink-0">

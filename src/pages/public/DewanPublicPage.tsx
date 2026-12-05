@@ -2,6 +2,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, HeartHandshake, Users } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { normalizeChurchProfile } from '../../lib/publicData';
 
 export type DewanPageMode = 'overview' | 'koinonia' | 'marturia' | 'diakonia';
@@ -129,11 +130,20 @@ export function DewanPublicPage({ mode = 'overview' }: { mode?: DewanPageMode })
       ? null
       : DEWAN_SPECS.find((d) => d.key === mode) || DEWAN_SPECS[0];
 
+  const overviewText = usePortalText('dewan.overview_header');
+  const detailTextKey = activeSpec
+    ? activeSpec.key === 'koinonia'
+      ? 'dewan.koinonia_header'
+      : activeSpec.key === 'marturia'
+      ? 'dewan.marturia_header'
+      : 'dewan.diakonia_header'
+    : 'dewan.overview_header';
+  const detailText = usePortalText(detailTextKey);
+  const mandatText = usePortalText('dewan.mandat_eyebrow');
+
   usePageSeo({
-    title: activeSpec ? activeSpec.title : 'Dewan Pelayanan Huria',
-    description: activeSpec
-      ? `${activeSpec.title} di ${options.site_title}: ${activeSpec.tagline}`
-      : `Direktori Tri Tugas Panggilan Gereja ${options.site_title}: Dewan Koinonia, Dewan Marturia, dan Dewan Diakonia.`,
+    title: activeSpec ? detailText.title : overviewText.title,
+    description: activeSpec ? detailText.description : overviewText.description,
     siteTitle: options.site_title,
   });
 
@@ -150,17 +160,20 @@ export function DewanPublicPage({ mode = 'overview' }: { mode?: DewanPageMode })
       <div className="bg-[#f8fafc] min-h-[70vh]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
           <header className="max-w-3xl space-y-2">
-            <p
-              className="text-xs uppercase tracking-[0.12em] font-semibold"
-              style={{ color: accentColor }}
-            >
-              Tri Tugas Panggilan Gereja
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p
+                className="text-xs uppercase tracking-[0.12em] font-semibold"
+                style={{ color: accentColor }}
+              >
+                {overviewText.eyebrow}
+              </p>
+              <PortalEditButton textKey="dewan.overview_header" />
+            </div>
             <h1 className="heading-page font-display font-bold text-[#0f172a] [text-wrap:balance]">
-              Dewan Pelayanan Huria
+              {overviewText.title}
             </h1>
             <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
-              Pelayanan {options.site_title} dilaksanakan melalui tiga dewan pelayanan sesuai Aturan &amp; Peraturan HKBP. Pilih masing-masing dewan untuk melihat mandat, seksi pelayanan, serta jadwal kegiatannya.
+              {overviewText.description}
             </p>
           </header>
 
@@ -249,17 +262,20 @@ export function DewanPublicPage({ mode = 'overview' }: { mode?: DewanPageMode })
           </Link>
 
           <header>
-            <p
-              className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
-              style={{ color: accentColor }}
-            >
-              Tri Tugas Panggilan Gereja &middot; {activeSpec.shortLabel}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+              <p
+                className="text-xs uppercase tracking-[0.12em] font-semibold"
+                style={{ color: accentColor }}
+              >
+                {detailText.eyebrow}
+              </p>
+              <PortalEditButton textKey={detailTextKey} />
+            </div>
             <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2 [text-wrap:balance]">
-              {activeSpec.title}
+              {detailText.title}
             </h1>
             <p className="text-[15px] sm:text-base text-slate-600 max-w-3xl leading-relaxed">
-              {activeSpec.tagline}
+              {detailText.description}
             </p>
           </header>
         </div>
@@ -275,9 +291,12 @@ export function DewanPublicPage({ mode = 'overview' }: { mode?: DewanPageMode })
           >
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="space-y-1.5 max-w-3xl">
-                <p className="text-xs uppercase tracking-[0.12em] font-semibold text-amber-200">
-                  Struktur Dewan HKBP
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs uppercase tracking-[0.12em] font-semibold text-amber-200">
+                    {mandatText.eyebrow}
+                  </p>
+                  <PortalEditButton textKey="dewan.mandat_eyebrow" tone="dark" />
+                </div>
                 <h2 className="font-display text-2xl sm:text-[26px] font-bold text-white leading-tight">
                   Mandat &amp; Lingkup Pelayanan {activeSpec.shortLabel}
                 </h2>

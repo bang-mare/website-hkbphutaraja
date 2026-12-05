@@ -352,6 +352,7 @@ export const DEFAULT_SITE_OPTIONS: SiteOptionsMap = {
   homepage_layout: DEFAULT_HOMEPAGE_LAYOUT,
   church_profile: DEFAULT_CHURCH_PROFILE,
   seasonal_schedules: [],
+  portal_texts: {},
 };
 
 export const DEFAULT_WIJK: Wijk[] = [

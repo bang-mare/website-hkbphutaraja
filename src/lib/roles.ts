@@ -241,6 +241,7 @@ export function getAdminMenuForRole(role: UserRole | undefined | null): AdminMen
       capability: 'manage_appearance',
       submenus: [
         { label: 'Tata Letak Beranda', path: '/admin/appearance/homepage' },
+        { label: 'Teks & Judul Laman', path: '/admin/appearance/texts' },
         { label: 'Menu', path: '/admin/appearance/menus' },
         { label: 'Widget', path: '/admin/appearance/widgets' },
         { label: 'Sesuaikan Tema', path: '/admin/appearance/customize' },

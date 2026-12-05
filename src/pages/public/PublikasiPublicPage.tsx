@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { fetchPublishedPosts, resolvePostFeaturedImage } from '../../lib/publicData';
 import { PostThumbnail } from '../../components/PostThumbnail';
 import type { PostRecord } from '../../types/cms';
@@ -34,14 +35,16 @@ export function PublikasiPublicPage({ mode = 'hub' }: { mode?: PublikasiPageMode
   const accentColor = options.theme_accent_color || '#d97706';
 
   const isArtikelGaleri = mode === 'artikel-galeri';
+  const headerTextKey = isArtikelGaleri
+    ? 'publikasi.artikel_galeri_header'
+    : 'publikasi.hub_header';
+  const headerText = usePortalText(headerTextKey);
+  const artikelSectionText = usePortalText('publikasi.artikel_section');
+  const galeriSectionText = usePortalText('publikasi.galeri_section');
 
   usePageSeo({
-    title: isArtikelGaleri
-      ? 'Artikel, Berita Kegiatan & Galeri'
-      : 'Publikasi, Berita Kegiatan & Galeri',
-    description: isArtikelGaleri
-      ? `Kumpulan artikel pelayanan, berita kegiatan jemaat, serta galeri foto dan video ${options.site_title}.`
-      : `Pusat publikasi ${options.site_title}: Warta Jemaat, Tata Ibadah, Renungan Harian, Artikel, Berita Kegiatan, dan Galeri.`,
+    title: headerText.title,
+    description: headerText.description,
     siteTitle: options.site_title,
   });
 
@@ -93,23 +96,20 @@ export function PublikasiPublicPage({ mode = 'hub' }: { mode?: PublikasiPageMode
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-3xl">
-              <p
-                className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
-                style={{ color: accentColor }}
-              >
-                {isArtikelGaleri
-                  ? 'Liputan & Dokumentasi Huria'
-                  : 'Media & Dokumentasi Huria'}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <p
+                  className="text-xs uppercase tracking-[0.12em] font-semibold"
+                  style={{ color: accentColor }}
+                >
+                  {headerText.eyebrow}
+                </p>
+                <PortalEditButton textKey={headerTextKey} />
+              </div>
               <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2">
-                {isArtikelGaleri
-                  ? 'Artikel, Berita Kegiatan & Galeri'
-                  : 'Publikasi, Berita Kegiatan & Galeri'}
+                {headerText.title}
               </h1>
               <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
-                {isArtikelGaleri
-                  ? `Arsip artikel rohani, liputan berita pelayanan, dan album foto serta video kegiatan ${options.site_title}.`
-                  : `Akses cepat Warta Jemaat digital, Tata Ibadah Minggu, Renungan Harian, artikel pelayanan, serta galeri dokumentasi kegiatan ${options.site_title}.`}
+                {headerText.description}
               </p>
             </div>
 
@@ -218,11 +218,14 @@ export function PublikasiPublicPage({ mode = 'hub' }: { mode?: PublikasiPageMode
             <section className="space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                    Artikel &amp; Berita Kegiatan
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="heading-section font-display font-bold text-[#0f172a]">
+                      {artikelSectionText.title}
+                    </h2>
+                    <PortalEditButton textKey="publikasi.artikel_section" />
+                  </div>
                   <p className="text-sm text-slate-600">
-                    Liputan kegiatan pelayanan, pembinaan jemaat, dan kabar ressort terbaru.
+                    {artikelSectionText.description}
                   </p>
                 </div>
                 <Link
@@ -306,11 +309,14 @@ export function PublikasiPublicPage({ mode = 'hub' }: { mode?: PublikasiPageMode
             <section className="space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                    Galeri Foto &amp; Video Kegiatan
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="heading-section font-display font-bold text-[#0f172a]">
+                      {galeriSectionText.title}
+                    </h2>
+                    <PortalEditButton textKey="publikasi.galeri_section" />
+                  </div>
                   <p className="text-sm text-slate-600">
-                    Album dokumentasi ibadah raya, pesta huria, dan pelayanan lingkungan.
+                    {galeriSectionText.description}
                   </p>
                 </div>
                 <Link

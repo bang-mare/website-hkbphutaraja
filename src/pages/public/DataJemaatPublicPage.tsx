@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { PublicJemaatStatsSection } from '../../components/PublicJemaatStatsSection';
 import {
   createEmptyPublicStats,
@@ -69,15 +70,17 @@ export function DataJemaatPublicPage({
   const navigate = useNavigate();
   const legacyTab = searchParams.get('tab');
 
+  const headerTextKey =
+    mode === 'permohonan'
+      ? 'data_jemaat.permohonan_header'
+      : 'data_jemaat.statistik_header';
+  const headerText = usePortalText(headerTextKey);
+  const statsBannerText = usePortalText('data_jemaat.stats_banner');
+  const permohonanFormText = usePortalText('data_jemaat.permohonan_form');
+
   usePageSeo({
-    title:
-      mode === 'permohonan'
-        ? 'Usulan Perubahan Data Jemaat'
-        : 'Statistik & Data Jemaat Huria',
-    description:
-      mode === 'permohonan'
-        ? `Formulir daring usulan perubahan data jemaat dan cek status verifikasi Sintua di ${options.site_title}.`
-        : `Statistik resmi ruas ni huria aktif di enam lingkungan (Wijk) ${options.site_title}.`,
+    title: headerText.title,
+    description: headerText.description,
     siteTitle: options.site_title,
   });
 
@@ -425,23 +428,20 @@ export function DataJemaatPublicPage({
 
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-3xl">
-              <p
-                className="text-xs uppercase tracking-[0.12em] font-semibold mb-1"
-                style={{ color: accentColor }}
-              >
-                {mode === 'permohonan'
-                  ? 'Layanan Administrasi Jemaat'
-                  : 'Administrasi & Ruas Ni Huria'}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <p
+                  className="text-xs uppercase tracking-[0.12em] font-semibold"
+                  style={{ color: accentColor }}
+                >
+                  {headerText.eyebrow}
+                </p>
+                <PortalEditButton textKey={headerTextKey} />
+              </div>
               <h1 className="font-display heading-page font-bold text-[#0f172a] mb-2">
-                {mode === 'permohonan'
-                  ? 'Usulan Perubahan Data Jemaat'
-                  : 'Statistik & Data Jemaat Huria'}
+                {headerText.title}
               </h1>
               <p className="text-base text-slate-600 leading-relaxed">
-                {mode === 'permohonan'
-                  ? 'Ajukan pembaruan biodata keluarga, tambah anggota/anak lahir, pindah Wijk, dan pantau status verifikasi Sintua serta Sekretariat Huria.'
-                  : 'Statistik resmi ruas ni huria aktif di enam lingkungan (Wijk) beserta demografi kategorial dan keluarga jemaat.'}
+                {headerText.description}
               </p>
             </div>
 
@@ -475,6 +475,11 @@ export function DataJemaatPublicPage({
             loading={loadingStats}
             primaryColor={primaryColor}
             accentColor={accentColor}
+            subtitle={statsBannerText.eyebrow}
+            title={statsBannerText.title}
+            headerEditControl={
+              <PortalEditButton textKey="data_jemaat.stats_banner" tone="dark" />
+            }
             onOpenRequestForm={() => navigate('/layanan/perubahan-data')}
           />
         ) : (
@@ -483,11 +488,14 @@ export function DataJemaatPublicPage({
             <div className="lg:col-span-7 min-w-0">
               <div className="surface-card p-5 sm:p-6">
                 <div className="mb-5">
-                  <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0f172a] mb-1">
-                    Formulir Pengajuan Pembaruan Data Jemaat
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0f172a]">
+                      {permohonanFormText.title}
+                    </h2>
+                    <PortalEditButton textKey="data_jemaat.permohonan_form" />
+                  </div>
                   <p className="text-[15px] text-slate-600 leading-relaxed">
-                    Alur verifikasi berjenjang: pengajuan diteruskan ke Sintua Wijk untuk divalidasi lalu diterapkan oleh Sekretaris / Admin ke Database Induk Jemaat.
+                    {permohonanFormText.description}
                   </p>
                 </div>
 

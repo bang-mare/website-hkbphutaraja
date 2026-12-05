@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BookOpen, Calendar, Download, FileText, Music } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { fetchPublicIbadahMinggu, fetchPublishedPosts } from '../../lib/publicData';
 import type { IbadahMinggu, PostRecord } from '../../types/cms';
 
@@ -24,9 +25,13 @@ export function TataIbadahPublicPage() {
   const primaryColor = options.theme_primary_color || '#0f294a';
   const accentColor = options.theme_accent_color || '#d97706';
 
+  const headerText = usePortalText('tata_ibadah.header');
+  const highlightText = usePortalText('tata_ibadah.highlight_eyebrow');
+  const berkasText = usePortalText('tata_ibadah.berkas_section');
+
   usePageSeo({
-    title: 'Tata Ibadah Minggu',
-    description: `Tata ibadah Minggu, nats khotbah, lagu pujian, dan warta liturgi ${options.site_title}.`,
+    title: headerText.title,
+    description: headerText.description,
     siteTitle: options.site_title,
   });
 
@@ -67,17 +72,20 @@ export function TataIbadahPublicPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="max-w-3xl">
-            <p
-              className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
-              style={{ color: accentColor }}
-            >
-              Publikasi Liturgi Huria
-            </p>
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+              <p
+                className="text-xs uppercase tracking-[0.12em] font-semibold"
+                style={{ color: accentColor }}
+              >
+                {headerText.eyebrow}
+              </p>
+              <PortalEditButton textKey="tata_ibadah.header" />
+            </div>
             <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2">
-              Tata Ibadah Minggu
+              {headerText.title}
             </h1>
             <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
-              Panduan tata kebaktian Minggu sesuai Agenda HKBP, lengkap dengan nats firman, tema minggu liturgi, dan berkas unduhan Warta/Tata Ibadah resmi.
+              {headerText.description}
             </p>
           </div>
           <Link
@@ -99,9 +107,12 @@ export function TataIbadahPublicPage() {
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.12em] font-semibold text-amber-200 mb-1">
-                  Kebaktian Minggu Terdekat
-                </p>
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <p className="text-xs uppercase tracking-[0.12em] font-semibold text-amber-200">
+                    {highlightText.eyebrow}
+                  </p>
+                  <PortalEditButton textKey="tata_ibadah.highlight_eyebrow" tone="dark" />
+                </div>
                 <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
                   {loading
                     ? 'Memuat informasi ibadah...'
@@ -191,11 +202,14 @@ export function TataIbadahPublicPage() {
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                Berkas Warta &amp; Tata Ibadah Terbaru
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="heading-section font-display font-bold text-[#0f172a]">
+                  {berkasText.title}
+                </h2>
+                <PortalEditButton textKey="tata_ibadah.berkas_section" />
+              </div>
               <p className="text-sm text-slate-600">
-                Dokumen PDF mingguan yang dapat dibaca atau diunduh oleh jemaat.
+                {berkasText.description}
               </p>
             </div>
           </div>

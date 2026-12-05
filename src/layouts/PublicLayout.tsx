@@ -29,6 +29,7 @@ import {
   LEGACY_SUBMENU_URL_REWRITES,
 } from '../lib/publicData';
 import { PublicWidgetCard } from '../components/PublicWidgetCard';
+import { PortalTextEditProvider } from '../components/PortalSectionHeading';
 import type {
   MenuItemRecord,
   SiteOptionsMap,
@@ -696,9 +697,11 @@ export function PublicLayout() {
         </header>
 
         {/* Konten Halaman */}
-        <main className="flex-1 min-w-0">
-          <Outlet />
-        </main>
+        <PortalTextEditProvider>
+          <main className="flex-1 min-w-0">
+            <Outlet />
+          </main>
+        </PortalTextEditProvider>
 
         {/* Footer Modern Padat Berwarna Tema */}
         <footer

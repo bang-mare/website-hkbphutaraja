@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Cake } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { PublicJemaatStats } from '../types/cms';
 
 interface PublicJemaatStatsSectionProps {
@@ -12,6 +13,7 @@ interface PublicJemaatStatsSectionProps {
   title?: string;
   showCtaBar?: boolean;
   onOpenRequestForm?: () => void;
+  headerEditControl?: ReactNode;
 }
 
 const BULAN_INDO = [
@@ -89,6 +91,7 @@ export function PublicJemaatStatsSection({
   title = 'Skala Pelayanan & Demografi Jemaat',
   showCtaBar = true,
   onOpenRequestForm,
+  headerEditControl,
 }: PublicJemaatStatsSectionProps) {
   const [wijkMetric, setWijkMetric] = useState<'jiwa' | 'kk'>('jiwa');
   const [hoveredWijkId, setHoveredWijkId] = useState<string | null>(null);
@@ -243,12 +246,15 @@ export function PublicJemaatStatsSection({
         <div className="px-5 py-5 sm:px-6 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
           {/* Kiri: Identitas & Narasi Ringkas */}
           <div className="lg:col-span-6 min-w-0">
-            <p
-              className="text-[11px] uppercase tracking-[0.12em] font-semibold mb-1"
-              style={{ color: heroGoldTint }}
-            >
-              {subtitle}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <p
+                className="text-[11px] uppercase tracking-[0.12em] font-semibold"
+                style={{ color: heroGoldTint }}
+              >
+                {subtitle}
+              </p>
+              {headerEditControl}
+            </div>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-white leading-tight [text-wrap:balance]">
               {title}
             </h2>

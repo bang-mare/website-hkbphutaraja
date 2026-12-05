@@ -84,7 +84,15 @@ function getDateTileParts(dateStr: string): {
   };
 }
 
-type HomeEditTarget = 'hero_card_title' | 'schedule' | 'seasonal_schedule';
+type HomeEditTarget =
+  | 'hero'
+  | 'hero_card_title'
+  | 'jemaat_stats'
+  | 'schedule'
+  | 'seasonal_schedule'
+  | 'warta'
+  | 'news'
+  | 'wijk';
 
 export function PublicHomePage() {
   const { options, wijkList, updateSiteOptions } = usePublicSite();
@@ -132,6 +140,7 @@ export function PublicHomePage() {
   const [editingTarget, setEditingTarget] = useState<HomeEditTarget | null>(null);
   const [draftSubtitle, setDraftSubtitle] = useState('');
   const [draftTitle, setDraftTitle] = useState('');
+  const [draftDescription, setDraftDescription] = useState('');
   const [draftCardTitle, setDraftCardTitle] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -154,17 +163,23 @@ export function PublicHomePage() {
 
   const openHomeEditor = (target: HomeEditTarget) => {
     setEditError(null);
-    if (target === 'hero_card_title') {
+    if (target === 'hero') {
+      const sec = layoutSections.find((s) => s.id === 'hero');
+      setDraftSubtitle(
+        sec?.subtitle?.trim() || 'Distrik VI Dairi · Huria Kristen Batak Protestan'
+      );
+      setDraftTitle(sec?.title?.trim() || '');
+      setDraftDescription(
+        sec?.description?.trim() ||
+          'Melayani persekutuan (Koinonia), kesaksian (Marturia), dan pelayanan kasih (Diakonia) bagi seluruh ruas ni huria yang tersebar di enam lingkungan (Wijk) pelayanan.'
+      );
+    } else if (target === 'hero_card_title') {
       const heroSec = layoutSections.find((s) => s.id === 'hero');
       setDraftCardTitle(heroSec?.card_title?.trim() || 'Kegiatan Gereja Terdekat');
-    } else if (target === 'schedule') {
-      const schedSec = layoutSections.find((s) => s.id === 'schedule');
-      setDraftSubtitle(schedSec?.subtitle || 'Jadwal Pelayanan Terdekat');
-      setDraftTitle(schedSec?.title || 'Ibadah Minggu & Kategorial');
-    } else if (target === 'seasonal_schedule') {
-      const seasonalSec = layoutSections.find((s) => s.id === 'seasonal_schedule');
-      setDraftSubtitle(seasonalSec?.subtitle || 'Agenda Khusus & Perayaan Huria');
-      setDraftTitle(seasonalSec?.title || 'Jadwal Kegiatan Musiman');
+    } else {
+      const sec = layoutSections.find((s) => s.id === target);
+      setDraftSubtitle(sec?.subtitle || '');
+      setDraftTitle(sec?.title || '');
     }
     setEditingTarget(target);
   };
@@ -176,24 +191,25 @@ export function PublicHomePage() {
     setEditError(null);
 
     const updatedLayout = layoutSections.map((sec) => {
+      if (editingTarget === 'hero' && sec.id === 'hero') {
+        return {
+          ...sec,
+          subtitle: draftSubtitle.trim(),
+          title: draftTitle.trim(),
+          description: draftDescription.trim(),
+        };
+      }
       if (editingTarget === 'hero_card_title' && sec.id === 'hero') {
         return {
           ...sec,
           card_title: draftCardTitle.trim() || 'Kegiatan Gereja Terdekat',
         };
       }
-      if (editingTarget === 'schedule' && sec.id === 'schedule') {
+      if (sec.id === editingTarget) {
         return {
           ...sec,
-          subtitle: draftSubtitle.trim() || 'Jadwal Pelayanan Terdekat',
-          title: draftTitle.trim() || 'Ibadah Minggu & Kategorial',
-        };
-      }
-      if (editingTarget === 'seasonal_schedule' && sec.id === 'seasonal_schedule') {
-        return {
-          ...sec,
-          subtitle: draftSubtitle.trim() || 'Agenda Khusus & Perayaan Huria',
-          title: draftTitle.trim() || 'Jadwal Kegiatan Musiman',
+          subtitle: draftSubtitle.trim() || sec.subtitle,
+          title: draftTitle.trim() || sec.title,
         };
       }
       return sec;
@@ -216,7 +232,11 @@ export function PublicHomePage() {
     setEditSuccess('Perubahan teks bagian beranda berhasil disimpan.');
   };
 
-  const renderInlineEditButton = (target: HomeEditTarget, label: string) => {
+  const renderInlineEditButton = (
+    target: HomeEditTarget,
+    label: string,
+    tone: 'light' | 'dark' = 'light'
+  ) => {
     if (!canEditHomepage) return null;
     return (
       <button
@@ -224,7 +244,11 @@ export function PublicHomePage() {
         onClick={() => openHomeEditor(target)}
         aria-label={label}
         title={label}
-        className="inline-flex items-center gap-1 px-2 py-0.5 min-h-[24px] rounded-md border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 hover:border-amber-400 text-[11px] font-semibold transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+        className={
+          tone === 'dark'
+            ? 'inline-flex items-center gap-1 px-2 py-0.5 min-h-[24px] rounded-md border border-amber-300/60 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25 hover:border-amber-200 text-[11px] font-semibold transition-colors shrink-0 cursor-pointer whitespace-nowrap'
+            : 'inline-flex items-center gap-1 px-2 py-0.5 min-h-[24px] rounded-md border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 hover:border-amber-400 text-[11px] font-semibold transition-colors shrink-0 cursor-pointer whitespace-nowrap'
+        }
       >
         <Pencil className="w-3 h-3" aria-hidden="true" />
         <span>Edit</span>
@@ -430,9 +454,12 @@ export function PublicHomePage() {
           >
             {isCentered ? (
               <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center">
-                <p className="text-xs uppercase tracking-[0.14em] font-semibold text-[#fbbf24] mb-2">
-                  {heroEyebrow}
-                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2 mb-2">
+                  <p className="text-xs uppercase tracking-[0.14em] font-semibold text-[#fbbf24]">
+                    {heroEyebrow}
+                  </p>
+                  {renderInlineEditButton('hero', 'Edit teks utama Hero', 'dark')}
+                </div>
                 <h1 className="font-display heading-hero font-bold text-white tracking-tight mb-3 [text-wrap:balance]">
                   {heroHeading}
                 </h1>
@@ -476,9 +503,12 @@ export function PublicHomePage() {
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 {/* Kolom Kiri: Identitas, Visi & Ayat Renungan */}
                 <div className="lg:col-span-7 flex flex-col justify-center min-w-0">
-                  <p className="text-xs uppercase tracking-[0.14em] font-semibold text-[#fbbf24] mb-2">
-                    {heroEyebrow}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <p className="text-xs uppercase tracking-[0.14em] font-semibold text-[#fbbf24]">
+                      {heroEyebrow}
+                    </p>
+                    {renderInlineEditButton('hero', 'Edit teks utama Hero', 'dark')}
+                  </div>
                   <h1 className="font-display heading-hero font-bold text-white tracking-tight mb-3 [text-wrap:balance]">
                     {heroHeading}
                   </h1>
@@ -821,6 +851,11 @@ export function PublicHomePage() {
                 subtitle={section.subtitle || 'Statistik Ruas Ni Huria (Aktif)'}
                 title={section.title || 'Skala Pelayanan & Demografi Jemaat'}
                 showCtaBar
+                headerEditControl={renderInlineEditButton(
+                  'jemaat_stats',
+                  'Edit label dan judul Statistik Jemaat',
+                  'dark'
+                )}
               />
             </div>
           </section>
@@ -1293,12 +1328,19 @@ export function PublicHomePage() {
                   }}
                 >
                   <div className="min-w-0">
-                    <p
-                      className="text-[11px] uppercase tracking-[0.12em] font-semibold"
-                      style={{ color: wijkGoldTint }}
-                    >
-                      {section.subtitle || 'Persekutuan Jemaat'}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 mb-0.5">
+                      <p
+                        className="text-[11px] uppercase tracking-[0.12em] font-semibold"
+                        style={{ color: wijkGoldTint }}
+                      >
+                        {section.subtitle || 'Persekutuan Jemaat'}
+                      </p>
+                      {renderInlineEditButton(
+                        'wijk',
+                        'Edit label dan judul Seksi Enam Lingkungan (Wijk)',
+                        'dark'
+                      )}
+                    </div>
                     <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
                       {section.title || 'Enam Lingkungan (Wijk) Pelayanan'}
                     </h2>
@@ -1433,12 +1475,19 @@ export function PublicHomePage() {
           }}
         >
           <div className="min-w-0">
-            <p
-              className="text-[11px] uppercase tracking-[0.12em] font-semibold"
-              style={{ color: wijkGoldTint }}
-            >
-              {section.subtitle || 'Tingting Huria'}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 mb-0.5">
+              <p
+                className="text-[11px] uppercase tracking-[0.12em] font-semibold"
+                style={{ color: wijkGoldTint }}
+              >
+                {section.subtitle || 'Tingting Huria'}
+              </p>
+              {renderInlineEditButton(
+                'warta',
+                'Edit label dan judul Warta Jemaat',
+                'dark'
+              )}
+            </div>
             <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug truncate">
               {section.title || 'Warta Jemaat Terbaru'}
             </h2>
@@ -1562,12 +1611,19 @@ export function PublicHomePage() {
           }}
         >
           <div className="min-w-0">
-            <p
-              className="text-[11px] uppercase tracking-[0.12em] font-semibold"
-              style={{ color: wijkGoldTint }}
-            >
-              {section.subtitle || 'Publikasi & Renungan'}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 mb-0.5">
+              <p
+                className="text-[11px] uppercase tracking-[0.12em] font-semibold"
+                style={{ color: wijkGoldTint }}
+              >
+                {section.subtitle || 'Publikasi & Renungan'}
+              </p>
+              {renderInlineEditButton(
+                'news',
+                'Edit label dan judul Berita & Artikel Huria',
+                'dark'
+              )}
+            </div>
             <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-snug truncate">
               {section.title || 'Berita & Artikel Huria'}
             </h2>
@@ -1838,11 +1894,21 @@ export function PublicHomePage() {
                 id="home-edit-modal-title"
                 className="font-display text-lg font-bold text-[#0f172a]"
               >
-                {editingTarget === 'hero_card_title'
-                  ? 'Sunting Label Kegiatan Terdekat'
-                  : editingTarget === 'schedule'
-                    ? 'Sunting Seksi Jadwal Pelayanan'
-                    : 'Sunting Seksi Agenda Kegiatan'}
+                {editingTarget === 'hero'
+                  ? 'Sunting Identitas Hero Beranda'
+                  : editingTarget === 'hero_card_title'
+                    ? 'Sunting Label Kegiatan Terdekat'
+                    : editingTarget === 'jemaat_stats'
+                      ? 'Sunting Seksi Statistik Jemaat'
+                      : editingTarget === 'schedule'
+                        ? 'Sunting Seksi Jadwal Pelayanan'
+                        : editingTarget === 'seasonal_schedule'
+                          ? 'Sunting Seksi Agenda Kegiatan'
+                          : editingTarget === 'warta'
+                            ? 'Sunting Seksi Warta Jemaat'
+                            : editingTarget === 'news'
+                              ? 'Sunting Seksi Berita & Artikel'
+                              : 'Sunting Seksi Enam Lingkungan (Wijk)'}
               </h2>
               <button
                 type="button"
@@ -1888,6 +1954,44 @@ export function PublicHomePage() {
                     .
                   </p>
                 </div>
+              ) : editingTarget === 'hero' ? (
+                <>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1.5">
+                      Label Atas (Eyebrow Hero)
+                    </label>
+                    <input
+                      type="text"
+                      value={draftSubtitle}
+                      onChange={(e) => setDraftSubtitle(e.target.value)}
+                      placeholder="Distrik VI Dairi · Huria Kristen Batak Protestan"
+                      className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-lg text-[#0f172a]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1.5">
+                      Judul Utama Hero (Opsional, kosongkan untuk pakai Nama Situs)
+                    </label>
+                    <input
+                      type="text"
+                      value={draftTitle}
+                      onChange={(e) => setDraftTitle(e.target.value)}
+                      placeholder={options.site_title}
+                      className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-lg text-[#0f172a]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1.5">
+                      Deskripsi Singkat Hero
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={draftDescription}
+                      onChange={(e) => setDraftDescription(e.target.value)}
+                      className="w-full p-3 border border-slate-300 rounded-lg text-[#0f172a] leading-relaxed"
+                    />
+                  </div>
+                </>
               ) : (
                 <>
                   <div>
@@ -1899,11 +2003,6 @@ export function PublicHomePage() {
                       required
                       value={draftSubtitle}
                       onChange={(e) => setDraftSubtitle(e.target.value)}
-                      placeholder={
-                        editingTarget === 'schedule'
-                          ? 'Jadwal Pelayanan Terdekat'
-                          : 'Agenda Khusus & Perayaan Huria'
-                      }
                       className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-lg text-[#0f172a]"
                     />
                   </div>
@@ -1916,31 +2015,28 @@ export function PublicHomePage() {
                       required
                       value={draftTitle}
                       onChange={(e) => setDraftTitle(e.target.value)}
-                      placeholder={
-                        editingTarget === 'schedule'
-                          ? 'Ibadah Minggu & Kategorial'
-                          : 'Jadwal Kegiatan Musiman'
-                      }
                       className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-lg text-[#0f172a]"
                     />
                   </div>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    Untuk mengubah isi daftar jadwal pada bagian ini, buka{' '}
-                    <Link
-                      to={
-                        editingTarget === 'schedule'
-                          ? '/admin/jadwal'
-                          : '/admin/jadwal/musiman'
-                      }
-                      className="font-semibold underline"
-                      style={{ color: primaryColor }}
-                    >
-                      {editingTarget === 'schedule'
-                        ? 'Pengelola Jadwal Ibadah'
-                        : 'Pengelola Kegiatan Musiman'}
-                    </Link>
-                    .
-                  </p>
+                  {(editingTarget === 'schedule' || editingTarget === 'seasonal_schedule') && (
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Untuk mengubah isi daftar jadwal pada bagian ini, buka{' '}
+                      <Link
+                        to={
+                          editingTarget === 'schedule'
+                            ? '/admin/jadwal'
+                            : '/admin/jadwal/musiman'
+                        }
+                        className="font-semibold underline"
+                        style={{ color: primaryColor }}
+                      >
+                        {editingTarget === 'schedule'
+                          ? 'Pengelola Jadwal Ibadah'
+                          : 'Pengelola Kegiatan Musiman'}
+                      </Link>
+                      .
+                    </p>
+                  )}
                 </>
               )}
 

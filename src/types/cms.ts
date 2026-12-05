@@ -340,6 +340,14 @@ export interface SeasonalScheduleGroup {
   items: SeasonalEventItem[];
 }
 
+export interface PortalTextEntry {
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+}
+
+export type PortalTextsMap = Record<string, PortalTextEntry>;
+
 export interface SiteOptionsMap {
   site_title: string;
   site_tagline: string;
@@ -367,6 +375,7 @@ export interface SiteOptionsMap {
   homepage_layout?: HomepageSectionConfig[];
   church_profile?: ChurchProfileData;
   seasonal_schedules?: SeasonalScheduleGroup[];
+  portal_texts?: PortalTextsMap;
 }
 
 export interface JemaatRecord {

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, Search, User } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { sanitizeHtml } from '../../lib/blocks';
 import { fetchTerms } from '../../lib/cmsData';
 import {
@@ -84,8 +85,10 @@ export function BlogPublicPage({
   );
   const [page, setPage] = useState(1);
 
+  const headerText = usePortalText('berita.header');
+
   usePageSeo({
-    title: isDetail && detail ? detail.title : 'Berita & Artikel Huria',
+    title: isDetail && detail ? detail.title : headerText.title,
     description:
       isDetail && detail
         ? detail.excerpt
@@ -270,14 +273,17 @@ export function BlogPublicPage({
     <div className="bg-[#f8fafc]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
         <header className="mb-8">
-          <p
-            className="text-xs uppercase tracking-[0.12em] font-semibold mb-2"
-            style={{ color: accentColor }}
-          >
-            Kabar Pelayanan &amp; Renungan
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <p
+              className="text-xs uppercase tracking-[0.12em] font-semibold"
+              style={{ color: accentColor }}
+            >
+              {headerText.eyebrow}
+            </p>
+            <PortalEditButton textKey="berita.header" />
+          </div>
           <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2">
-            Berita &amp; Artikel Huria
+            {headerText.title}
           </h1>
         </header>
 

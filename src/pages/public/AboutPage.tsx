@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import { hasCapability } from '../../lib/roles';
 import { normalizeChurchProfile, saveSiteOptions } from '../../lib/publicData';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import type {
   ChurchProfileData,
   ChurchProfileFunctionary,
@@ -59,12 +60,23 @@ export function AboutPage() {
   const primaryColor = options.theme_primary_color || '#0f294a';
   const accentColor = options.theme_accent_color || '#d97706';
 
+  const headerText = usePortalText('profil.header');
+  const visiEyebrowText = usePortalText('profil.visi_misi_eyebrow');
+  const konfesiEyebrowText = usePortalText('profil.konfesi_eyebrow');
+  const fulltimerHeaderText = usePortalText('profil.parhalado_fulltimer');
+  const sintuaHeaderText = usePortalText('profil.parhalado_sintua');
+  const fungsionarisHeaderText = usePortalText('profil.fungsionaris');
+  const pagaranHeaderText = usePortalText('profil.pagaran', {
+    description: `Gereja-gereja yang terhimpun dan dilayani bersama dalam kesatuan ${options.site_title}, Distrik VI Dairi.`,
+  });
+
   const activeTabLabel =
     PROFILE_TABS.find((t) => t.key === activeTab)?.label || 'Sejarah';
 
   usePageSeo({
     title: `Profil · ${activeTabLabel}`,
     description:
+      headerText.description ||
       churchProfile.page_subtitle ||
       `Profil gereja, sejarah, visi-misi & konfesi, pimpinan, sintua, fungsionaris, dan Huria Pagaran ${options.site_title}.`,
     siteTitle: options.site_title,
@@ -213,14 +225,17 @@ export function AboutPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-12 sm:pb-16 space-y-7">
         {/* Header Halaman Profil */}
         <header className="space-y-2.5 max-w-4xl">
-          <p className="text-xs uppercase tracking-[0.12em] font-semibold text-slate-600">
-            {churchProfile.eyebrow || 'INFO HURIA · PROFIL GEREJA'}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs uppercase tracking-[0.12em] font-semibold text-slate-600">
+              {headerText.eyebrow}
+            </p>
+            <PortalEditButton textKey="profil.header" />
+          </div>
           <h1 className="heading-page font-display font-bold text-[#0f172a]">
-            {churchProfile.page_title || `Profil & Struktur ${options.site_title}`}
+            {headerText.title || `Profil & Struktur ${options.site_title}`}
           </h1>
           <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
-            {churchProfile.page_subtitle}
+            {headerText.description}
           </p>
         </header>
 
@@ -337,12 +352,15 @@ export function AboutPage() {
             <article className="surface-card p-6 sm:p-8 space-y-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p
-                    className="text-xs uppercase tracking-[0.08em] font-semibold mb-1"
-                    style={{ color: accentColor }}
-                  >
-                    Arah &amp; Panggilan Pelayanan
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <p
+                      className="text-xs uppercase tracking-[0.08em] font-semibold"
+                      style={{ color: accentColor }}
+                    >
+                      {visiEyebrowText.eyebrow}
+                    </p>
+                    <PortalEditButton textKey="profil.visi_misi_eyebrow" />
+                  </div>
                   <h2 className="font-display text-xl sm:text-[22px] font-bold text-[#0f172a] leading-snug">
                     {churchProfile.visi_title}
                   </h2>
@@ -380,9 +398,12 @@ export function AboutPage() {
             <article className="surface-card p-6 sm:p-8 space-y-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500 mb-1">
-                    Dasar Pengakuan Iman
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500">
+                      {konfesiEyebrowText.eyebrow}
+                    </p>
+                    <PortalEditButton textKey="profil.konfesi_eyebrow" />
+                  </div>
                   <h2 className="font-display text-xl sm:text-[22px] font-bold text-[#0f172a] leading-snug">
                     {churchProfile.konfesi_title}
                   </h2>
@@ -431,11 +452,14 @@ export function AboutPage() {
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500 mb-1">
-                    Fulltimer Huria &amp; Ressort
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500">
+                      {fulltimerHeaderText.eyebrow}
+                    </p>
+                    <PortalEditButton textKey="profil.parhalado_fulltimer" />
+                  </div>
                   <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                    Pelayan Penuh Waktu (Fulltimer)
+                    {fulltimerHeaderText.title}
                   </h2>
                 </div>
                 {renderEditButton('leaders', 'Sunting Daftar Pelayan Penuh Waktu')}
@@ -470,11 +494,14 @@ export function AboutPage() {
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500 mb-1">
-                    Majelis Sintua Lingkungan
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500">
+                      {sintuaHeaderText.eyebrow}
+                    </p>
+                    <PortalEditButton textKey="profil.parhalado_sintua" />
+                  </div>
                   <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                    Koordinator Sintua &amp; Enam Wijk Pelayanan
+                    {sintuaHeaderText.title}
                   </h2>
                 </div>
                 <Link
@@ -538,11 +565,14 @@ export function AboutPage() {
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500 mb-1">
-                    Struktur Fungsionaris
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500">
+                      {fungsionarisHeaderText.eyebrow}
+                    </p>
+                    <PortalEditButton textKey="profil.fungsionaris" />
+                  </div>
                   <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                    Fungsionaris Gereja &amp; Dewan Pelayanan
+                    {fungsionarisHeaderText.title}
                   </h2>
                 </div>
                 {renderEditButton(
@@ -594,15 +624,17 @@ export function AboutPage() {
             <div className="space-y-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="max-w-3xl">
-                  <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500 mb-1">
-                    Jaringan Gereja Seressort
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <p className="text-xs uppercase tracking-[0.08em] font-semibold text-slate-500">
+                      {pagaranHeaderText.eyebrow}
+                    </p>
+                    <PortalEditButton textKey="profil.pagaran" />
+                  </div>
                   <h2 className="heading-section font-display font-bold text-[#0f172a]">
-                    Huria Induk &amp; Huria Pagaran
+                    {pagaranHeaderText.title}
                   </h2>
                   <p className="text-[15px] text-slate-600 mt-1">
-                    Gereja-gereja yang terhimpun dan dilayani bersama dalam kesatuan{' '}
-                    {options.site_title}, Distrik VI Dairi.
+                    {pagaranHeaderText.description}
                   </p>
                 </div>
                 {renderEditButton('pagaran', 'Sunting Daftar Huria Pagaran')}

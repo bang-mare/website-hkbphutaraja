@@ -1,12 +1,15 @@
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 
 export function ContactPublicPage() {
   const { options } = usePublicSite();
+  const headerText = usePortalText('kontak.header');
+
   usePageSeo({
-    title: 'Kontak & Lokasi',
-    description: `Alamat sekretariat, kontak pelayanan, dan peta lokasi ${options.site_title}.`,
+    title: headerText.title,
+    description: headerText.description,
     siteTitle: options.site_title,
   });
 
@@ -17,17 +20,20 @@ export function ContactPublicPage() {
     <div className="bg-[#f8fafc]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-8 sm:space-y-10">
         <header>
-          <p
-            className="text-xs uppercase tracking-[0.12em] font-semibold mb-2"
-            style={{ color: accentColor }}
-          >
-            Sekretariat Gereja
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <p
+              className="text-xs uppercase tracking-[0.12em] font-semibold"
+              style={{ color: accentColor }}
+            >
+              {headerText.eyebrow}
+            </p>
+            <PortalEditButton textKey="kontak.header" />
+          </div>
           <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2">
-            Kontak &amp; Peta Lokasi
+            {headerText.title}
           </h1>
           <p className="text-[15px] sm:text-base text-slate-600 max-w-2xl leading-relaxed">
-            Hubungi sekretariat {options.site_title} untuk pelayanan administrasi gerejawi, pendaftaran baptisan, sidi, pemberkatan nikah, atau surat keterangan pindah jemaat.
+            {headerText.description}
           </p>
         </header>
 

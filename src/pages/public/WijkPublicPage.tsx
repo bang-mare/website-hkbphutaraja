@@ -3,6 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, MapPin, Phone, Search, Users } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { fetchPublicPhdLingkungan } from '../../lib/publicData';
 import { createEmptyPublicStats, fetchPublicJemaatStats } from '../../lib/jemaatData';
 import type { PhdLingkungan, PublicJemaatStats } from '../../types/cms';
@@ -44,12 +45,13 @@ export function WijkPublicPage({ mode = 'wilayah' }: { mode?: WijkPageMode }) {
     setSelectedWijkId(initialWijkParam || 'all');
   }, [initialWijkParam]);
 
+  const headerKey =
+    mode === 'partangiangan' ? 'wijk.partangiangan_header' : 'wijk.wilayah_header';
+  const headerText = usePortalText(headerKey);
+
   usePageSeo({
-    title:
-      mode === 'partangiangan'
-        ? 'Jadwal & Informasi Partangiangan Wijk'
-        : 'Daftar & Wilayah Wijk (6 Lingkungan)',
-    description: `Informasi wilayah 6 lingkungan (Wijk), koordinator sintua, dan jadwal Partangiangan / PHD Wijk ${options.site_title}.`,
+    title: headerText.title,
+    description: headerText.description,
     siteTitle: options.site_title,
   });
 
@@ -104,23 +106,20 @@ export function WijkPublicPage({ mode = 'wilayah' }: { mode?: WijkPageMode }) {
         <header className="space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-3xl">
-              <p
-                className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
-                style={{ color: accentColor }}
-              >
-                {mode === 'partangiangan'
-                  ? 'Persekutuan Ibadah Rumah Tangga'
-                  : 'Persekutuan Jemaat Lingkungan'}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <p
+                  className="text-xs uppercase tracking-[0.12em] font-semibold"
+                  style={{ color: accentColor }}
+                >
+                  {headerText.eyebrow}
+                </p>
+                <PortalEditButton textKey={headerKey} />
+              </div>
               <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2 [text-wrap:balance]">
-                {mode === 'partangiangan'
-                  ? 'Jadwal & Informasi Partangiangan Wijk'
-                  : 'Daftar & Wilayah Wijk (6 Lingkungan)'}
+                {headerText.title}
               </h1>
               <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
-                {mode === 'partangiangan'
-                  ? `Informasi tuan rumah, waktu pelaksanaan, alamat, serta pemimpin ibadah Partangiangan / PHD rutin mingguan di ${wijkList.length} lingkungan pelayanan.`
-                  : `Mengenal pembagian enam lingkungan pelayanan (${wijkList.map((w) => w.name).join(', ')}), Koordinator Sintua masing-masing Wijk, serta sebaran keluarga jemaat.`}
+                {headerText.description}
               </p>
             </div>
 

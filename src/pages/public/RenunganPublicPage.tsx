@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BookOpen, Calendar, Search } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { fetchPublishedPosts, resolvePostFeaturedImage } from '../../lib/publicData';
 import { PostThumbnail } from '../../components/PostThumbnail';
 import type { PostRecord } from '../../types/cms';
@@ -16,9 +17,12 @@ export function RenunganPublicPage() {
   const primaryColor = options.theme_primary_color || '#0f294a';
   const accentColor = options.theme_accent_color || '#d97706';
 
+  const headerText = usePortalText('renungan.header');
+  const ayatEyebrowText = usePortalText('renungan.ayat_eyebrow');
+
   usePageSeo({
-    title: 'Renungan Harian',
-    description: `Ayat harian dan kumpulan renungan rohani jemaat ${options.site_title}.`,
+    title: headerText.title,
+    description: headerText.description,
     siteTitle: options.site_title,
   });
 
@@ -64,17 +68,20 @@ export function RenunganPublicPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="max-w-3xl">
-            <p
-              className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
-              style={{ color: accentColor }}
-            >
-              Publikasi Rohani Huria
-            </p>
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+              <p
+                className="text-xs uppercase tracking-[0.12em] font-semibold"
+                style={{ color: accentColor }}
+              >
+                {headerText.eyebrow}
+              </p>
+              <PortalEditButton textKey="renungan.header" />
+            </div>
             <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2">
-              Renungan Harian &amp; Firman
+              {headerText.title}
             </h1>
             <p className="text-[15px] sm:text-base text-slate-600 leading-relaxed">
-              Ayat harian pegangan iman keluarga serta arsip renungan rohani yang ditulis oleh pelayan firman {options.site_title}.
+              {headerText.description}
             </p>
           </div>
           <Link
@@ -94,9 +101,12 @@ export function RenunganPublicPage() {
           }}
         >
           <div className="p-6 sm:p-8 space-y-3 max-w-4xl">
-            <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.12em] font-semibold text-amber-200">
-              <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Ayat Harian Huria</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.12em] font-semibold text-amber-200">
+                <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{ayatEyebrowText.eyebrow}</span>
+              </div>
+              <PortalEditButton textKey="renungan.ayat_eyebrow" tone="dark" />
             </div>
             <blockquote className="font-display text-xl sm:text-2xl font-bold leading-snug text-white">
               &ldquo;{verseText}&rdquo;

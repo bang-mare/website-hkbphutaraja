@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { extractYouTubeId } from '../../lib/blocks';
 import {
   fetchPublishedPostBySlug,
@@ -34,9 +35,14 @@ export function GalleryPublicPage() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const touchStartXRef = useRef<number | null>(null);
 
+  const headerText = usePortalText('galeri.header');
+
   usePageSeo({
-    title: slug && detail ? detail.title : 'Galeri Foto & Video',
-    description: `Dokumentasi foto dan video kegiatan pelayanan ${options.site_title}.`,
+    title: slug && detail ? detail.title : headerText.title,
+    description:
+      slug && detail
+        ? detail.excerpt || headerText.description
+        : headerText.description,
     siteTitle: options.site_title,
   });
 
@@ -286,17 +292,20 @@ export function GalleryPublicPage() {
     <div className="bg-[#f8fafc]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-8">
         <header>
-          <p
-            className="text-xs uppercase tracking-[0.12em] font-semibold mb-2"
-            style={{ color: accentColor }}
-          >
-            Dokumentasi Kegiatan
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <p
+              className="text-xs uppercase tracking-[0.12em] font-semibold"
+              style={{ color: accentColor }}
+            >
+              {headerText.eyebrow}
+            </p>
+            <PortalEditButton textKey="galeri.header" />
+          </div>
           <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2">
-            Galeri Foto &amp; Video Huria
+            {headerText.title}
           </h1>
           <p className="text-[15px] sm:text-base text-slate-600 max-w-2xl leading-relaxed">
-            Kumpulan album dokumentasi ibadah, perayaan hari besar gerejawi, dan kegiatan enam lingkungan.
+            {headerText.description}
           </p>
         </header>
 

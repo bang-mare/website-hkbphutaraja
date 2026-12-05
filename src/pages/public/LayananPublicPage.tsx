@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { DEFAULT_WIJK, fetchPublicWijk } from '../../lib/publicData';
 import type { Wijk } from '../../types/cms';
 
@@ -91,24 +92,15 @@ export function LayananPublicPage({ mode = 'overview' }: { mode?: LayananPageMod
   const primaryColor = options.theme_primary_color || '#0f294a';
   const accentColor = options.theme_accent_color || '#d97706';
 
-  const pageMeta =
+  const headerTextKey =
     mode === 'katekisasi'
-      ? {
-          eyebrow: 'Pembinaan Iman Remaja / Pemuda',
-          title: 'Pendaftaran Katekisasi Sidi',
-          description: `Syarat berkas, jadwal kelas, serta formulir pendaftaran calon pelajar Sidi (Parguru Malua) di ${options.site_title}.`,
-        }
+      ? 'layanan.katekisasi_header'
       : mode === 'pelayanan-khusus'
-      ? {
-          eyebrow: 'Sakramen & Pendampingan Keluarga',
-          title: 'Pelayanan Khusus (Baptis, Nikah, Pembinaan)',
-          description: `Panduan syarat dan permohonan Sakramen Baptisan Kudus, Martumpol/Pemberkatan Nikah, serta Pembinaan Pastoral di ${options.site_title}.`,
-        }
-      : {
-          eyebrow: 'Pelayanan Administrasi & Pastoral',
-          title: 'Layanan Jemaat Huria',
-          description: `Pusat layanan administrasi dan pastoral jemaat ${options.site_title}: Pendaftaran Katekisasi Sidi, Pelayanan Khusus, serta Usulan Perubahan Data Jemaat.`,
-        };
+      ? 'layanan.khusus_header'
+      : 'layanan.overview_header';
+  const pageMeta = usePortalText(headerTextKey);
+  const katekisasiCardText = usePortalText('layanan.katekisasi_card');
+  const katekisasiFormText = usePortalText('layanan.katekisasi_form');
 
   usePageSeo({
     title: pageMeta.title,
@@ -194,12 +186,15 @@ export function LayananPublicPage({ mode = 'overview' }: { mode?: LayananPageMod
       <div className="bg-[#f8fafc] min-h-[70vh]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
           <header className="max-w-3xl space-y-2">
-            <p
-              className="text-xs uppercase tracking-[0.12em] font-semibold"
-              style={{ color: accentColor }}
-            >
-              {pageMeta.eyebrow}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p
+                className="text-xs uppercase tracking-[0.12em] font-semibold"
+                style={{ color: accentColor }}
+              >
+                {pageMeta.eyebrow}
+              </p>
+              <PortalEditButton textKey="layanan.overview_header" />
+            </div>
             <h1 className="heading-page font-display font-bold text-[#0f172a] [text-wrap:balance]">
               {pageMeta.title}
             </h1>
@@ -304,12 +299,15 @@ export function LayananPublicPage({ mode = 'overview' }: { mode?: LayananPageMod
 
           <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-3xl">
-              <p
-                className="text-xs uppercase tracking-[0.12em] font-semibold mb-1.5"
-                style={{ color: accentColor }}
-              >
-                {pageMeta.eyebrow}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <p
+                  className="text-xs uppercase tracking-[0.12em] font-semibold"
+                  style={{ color: accentColor }}
+                >
+                  {pageMeta.eyebrow}
+                </p>
+                <PortalEditButton textKey={headerTextKey} />
+              </div>
               <h1 className="heading-page font-display font-bold text-[#0f172a] mb-2">
                 {pageMeta.title}
               </h1>
@@ -338,11 +336,14 @@ export function LayananPublicPage({ mode = 'overview' }: { mode?: LayananPageMod
                   borderBottom: `3px solid ${accentColor}`,
                 }}
               >
-                <p className="text-xs uppercase tracking-[0.12em] font-semibold text-amber-200">
-                  Pembinaan Iman Remaja / Pemuda
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs uppercase tracking-[0.12em] font-semibold text-amber-200">
+                    {katekisasiCardText.eyebrow}
+                  </p>
+                  <PortalEditButton textKey="layanan.katekisasi_card" tone="dark" />
+                </div>
                 <h2 className="font-display text-xl font-bold text-white mt-0.5">
-                  Katekisasi Sidi (Manghatindanghon Haporseaon)
+                  {katekisasiCardText.title}
                 </h2>
               </div>
 
@@ -380,11 +381,14 @@ export function LayananPublicPage({ mode = 'overview' }: { mode?: LayananPageMod
             {/* Formulir Pendaftaran Katekisasi Sidi */}
             <section className="lg:col-span-7 surface-card p-5 sm:p-6 space-y-5">
               <div>
-                <h2 className="font-display text-xl font-bold text-[#0f172a]">
-                  Formulir Pendaftaran Calon Pelajar Sidi
-                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-xl font-bold text-[#0f172a]">
+                    {katekisasiFormText.title}
+                  </h2>
+                  <PortalEditButton textKey="layanan.katekisasi_form" />
+                </div>
                 <p className="text-sm text-slate-600 mt-1">
-                  Isi data di bawah ini untuk membuat ringkasan pendaftaran resmi dan langsung mengirimkannya ke Sekretariat Huria.
+                  {katekisasiFormText.description}
                 </p>
               </div>
 

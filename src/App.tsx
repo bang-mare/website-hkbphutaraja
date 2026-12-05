@@ -41,6 +41,7 @@ import { GalleryAdminPage } from './pages/admin/GalleryAdminPage';
 import { AttendancePage } from './pages/admin/AttendancePage';
 import { FinancePage } from './pages/admin/FinancePage';
 import { HomepageLayoutPage } from './pages/admin/HomepageLayoutPage';
+import { PortalTextsAdminPage } from './pages/admin/PortalTextsAdminPage';
 import { MenusPage } from './pages/admin/MenusPage';
 import { WidgetsPage } from './pages/admin/WidgetsPage';
 import { CustomizeThemePage } from './pages/admin/CustomizeThemePage';
@@ -356,6 +357,14 @@ export default function App() {
                 element={
                   <ProtectedRoute requiredCapability="manage_appearance">
                     <HomepageLayoutPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="appearance/texts"
+                element={
+                  <ProtectedRoute requiredCapability="manage_appearance">
+                    <PortalTextsAdminPage />
                   </ProtectedRoute>
                 }
               />

@@ -6,6 +6,7 @@ import { usePageSeo } from '../../hooks/usePageSeo';
 import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { fetchPublishedPosts, resolvePostFeaturedImage } from '../../lib/publicData';
 import { PostThumbnail } from '../../components/PostThumbnail';
+import { ShareButtons } from '../../components/ShareButtons';
 import type { PostRecord } from '../../types/cms';
 
 export function RenunganPublicPage() {
@@ -208,7 +209,7 @@ export function RenunganPublicPage() {
                         )}
                       </div>
                     </div>
-                    <div className="px-5 pb-5 pt-2">
+                    <div className="px-5 pb-5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
                       <Link
                         to={`/berita/${post.slug}`}
                         className="inline-flex items-center text-sm font-semibold hover:underline"
@@ -216,6 +217,13 @@ export function RenunganPublicPage() {
                       >
                         Baca renungan &rarr;
                       </Link>
+                      <ShareButtons
+                        variant="compact"
+                        title={post.title}
+                        path={`/berita/${post.slug}`}
+                        excerpt={post.excerpt}
+                        primaryColor={primaryColor}
+                      />
                     </div>
                   </article>
                 );

@@ -15,6 +15,7 @@ import { usePageSeo } from '../../hooks/usePageSeo';
 import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
 import { fetchPublishedPosts, resolvePostFeaturedImage } from '../../lib/publicData';
 import { PostThumbnail } from '../../components/PostThumbnail';
+import { ShareButtons } from '../../components/ShareButtons';
 import type { PostRecord } from '../../types/cms';
 
 export type PublikasiPageMode = 'hub' | 'artikel-galeri';
@@ -290,7 +291,7 @@ export function PublikasiPublicPage({ mode = 'hub' }: { mode?: PublikasiPageMode
                             )}
                           </div>
                         </div>
-                        <div className="px-5 pb-5 pt-1">
+                        <div className="px-5 pb-5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
                           <Link
                             to={`/berita/${post.slug}`}
                             className="text-sm font-semibold hover:underline"
@@ -298,6 +299,13 @@ export function PublikasiPublicPage({ mode = 'hub' }: { mode?: PublikasiPageMode
                           >
                             Baca selengkapnya &rarr;
                           </Link>
+                          <ShareButtons
+                            variant="compact"
+                            title={post.title}
+                            path={`/berita/${post.slug}`}
+                            excerpt={post.excerpt}
+                            primaryColor={primaryColor}
+                          />
                         </div>
                       </article>
                     );

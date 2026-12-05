@@ -73,9 +73,11 @@ export function WartaPublicPage() {
 
     const pdfUrl = (detail.meta?.warta_pdf_url as string) || '';
     const wartaDate = (detail.meta?.warta_date as string) || '';
+    const subtitle =
+      typeof detail.meta?.subtitle === 'string' ? detail.meta.subtitle.trim() : '';
 
     return (
-      <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-6">
+      <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-6">
         <Link
           to="/warta"
           className="inline-flex items-center gap-1.5 min-h-[44px] text-[15px] font-semibold hover:underline"
@@ -85,39 +87,48 @@ export function WartaPublicPage() {
           <span>Semua Warta Jemaat</span>
         </Link>
 
-        <header className="pb-6 border-b border-[#e2e8f0] space-y-3">
-          <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500 font-mono-num">
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
-              {wartaDate ||
-                new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
-                  new Date(detail.published_at || detail.created_at)
-                )}
-            </span>
-          </div>
-          <h1 className="heading-page font-display font-bold text-[#0f172a]">
-            {detail.title}
-          </h1>
-          {pdfUrl && (
-            <div className="pt-2">
-              <a
-                href={pdfUrl}
-                style={{ backgroundColor: accentColor, borderColor: accentColor }}
-                className="btn-gold inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-sm rounded-lg whitespace-nowrap"
-              >
-                <Download className="w-4 h-4 shrink-0" />
-                <span>Unduh Dokumen PDF Warta</span>
-              </a>
+        <div className="bg-white border border-[#e2e8f0] rounded-xl p-6 sm:p-10 md:p-12 shadow-2xs space-y-6">
+          <header className="pb-5 border-b border-[#e2e8f0] space-y-3">
+            <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500 font-mono-num">
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
+                {wartaDate ||
+                  new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
+                    new Date(detail.published_at || detail.created_at)
+                  )}
+              </span>
             </div>
-          )}
-        </header>
+            <div>
+              <h1 className="font-display text-[1.75rem] sm:text-[2.25rem] font-semibold text-[#0f172a] leading-[1.2] tracking-[-0.01em]">
+                {detail.title}
+              </h1>
+              {subtitle && (
+                <p className="mt-2 italic text-base sm:text-[17px] text-slate-600 leading-relaxed">
+                  {subtitle}
+                </p>
+              )}
+            </div>
+            {pdfUrl && (
+              <div className="pt-2">
+                <a
+                  href={pdfUrl}
+                  style={{ backgroundColor: accentColor, borderColor: accentColor }}
+                  className="btn-gold inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-sm rounded-lg whitespace-nowrap"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>Unduh Dokumen PDF Warta</span>
+                </a>
+              </div>
+            )}
+          </header>
 
-        <div
-          className="surface-card p-5 sm:p-8 space-y-4 text-base sm:text-[17px] text-slate-800 leading-[1.75] hkbp-prose [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-[#0f172a] [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-[#0f172a] [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:p-4 [&_blockquote]:bg-slate-50 [&_blockquote]:border [&_blockquote]:border-[#e2e8f0] [&_blockquote]:rounded-lg [&_blockquote]:italic"
-          dangerouslySetInnerHTML={{
-            __html: sanitizeHtml(detail.content_html || '<p>Isi warta belum tersedia.</p>'),
-          }}
-        />
+          <div
+            className="hkbp-prose max-w-[68ch]"
+            dangerouslySetInnerHTML={{
+              __html: sanitizeHtml(detail.content_html || '<p>Isi warta belum tersedia.</p>'),
+            }}
+          />
+        </div>
       </article>
     );
   }

@@ -28,6 +28,7 @@ import {
 } from '../../lib/publicData';
 import { PostThumbnail } from '../../components/PostThumbnail';
 import { PublicJemaatStatsSection } from '../../components/PublicJemaatStatsSection';
+import { ShareButtons } from '../../components/ShareButtons';
 import { createEmptyPublicStats, fetchPublicJemaatStats } from '../../lib/jemaatData';
 import type {
   HomepageSectionConfig,
@@ -1663,21 +1664,23 @@ export function PublicHomePage() {
               const thumb = resolvePostFeaturedImage(post);
               const categoryName = post.terms?.find((t) => t.taxonomy === 'category')?.name;
               return (
-                <Link
+                <div
                   key={post.id}
-                  to={`/berita/${post.slug}`}
                   className="px-4 py-3 flex items-center gap-3.5 transition-colors hover:bg-amber-50/35"
                   style={{
                     backgroundColor: idx % 2 === 1 ? wijkZebraTint : '#ffffff',
                   }}
                 >
-                  <div className="w-20 h-16 sm:w-24 sm:h-[68px] rounded-lg overflow-hidden shrink-0 border border-slate-200">
+                  <Link
+                    to={`/berita/${post.slug}`}
+                    className="w-20 h-16 sm:w-24 sm:h-[68px] rounded-lg overflow-hidden shrink-0 border border-slate-200 block"
+                  >
                     <PostThumbnail
                       src={thumb}
                       alt={post.title}
                       className="w-full h-full"
                     />
-                  </div>
+                  </Link>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-mono-num text-slate-500 truncate">
                       {new Intl.DateTimeFormat('id-ID', {
@@ -1685,16 +1688,26 @@ export function PublicHomePage() {
                       }).format(new Date(post.published_at || post.created_at))}
                       {categoryName ? ` · ${categoryName}` : ''}
                     </p>
-                    <h3 className="font-display text-[15px] font-bold text-[#0f172a] leading-snug line-clamp-2 mt-0.5">
+                    <Link
+                      to={`/berita/${post.slug}`}
+                      className="font-display text-[15px] font-bold text-[#0f172a] hover:underline leading-snug line-clamp-2 mt-0.5 block"
+                    >
                       {post.title}
-                    </h3>
+                    </Link>
                     {post.excerpt && (
                       <p className="text-xs text-slate-600 line-clamp-1 mt-0.5 hidden sm:block">
                         {post.excerpt}
                       </p>
                     )}
                   </div>
-                </Link>
+                  <ShareButtons
+                    variant="compact"
+                    title={post.title}
+                    path={`/berita/${post.slug}`}
+                    excerpt={post.excerpt}
+                    primaryColor={primaryColor}
+                  />
+                </div>
               );
             })}
           </div>
@@ -1771,13 +1784,22 @@ export function PublicHomePage() {
                       <p className="text-xs text-slate-600 line-clamp-2 flex-1 mb-2 leading-snug">
                         {post.excerpt}
                       </p>
-                      <Link
-                        to={`/berita/${post.slug}`}
-                        className="inline-flex items-center text-xs font-semibold hover:underline"
-                        style={{ color: primaryColor }}
-                      >
-                        Baca selengkapnya &rarr;
-                      </Link>
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <Link
+                          to={`/berita/${post.slug}`}
+                          className="inline-flex items-center text-xs font-semibold hover:underline"
+                          style={{ color: primaryColor }}
+                        >
+                          Baca selengkapnya &rarr;
+                        </Link>
+                        <ShareButtons
+                          variant="compact"
+                          title={post.title}
+                          path={`/berita/${post.slug}`}
+                          excerpt={post.excerpt}
+                          primaryColor={primaryColor}
+                        />
+                      </div>
                     </div>
                   </article>
                 );

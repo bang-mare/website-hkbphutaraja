@@ -80,6 +80,7 @@ import {
 import { getMediaProxyUrl } from '../../lib/mediaClient';
 import {
   PAGE_TEMPLATES,
+  POST_TEMPLATES,
   type PageTemplateDefinition,
 } from '../../lib/pageTemplates';
 import type {
@@ -132,6 +133,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
   const [postId, setPostId] = useState<string | undefined>(id);
   const [loading, setLoading] = useState(Boolean(id));
   const [title, setTitle] = useState('');
+  const [subtitle, setSubtitle] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
   const [blocks, setBlocks] = useState<GutenbergBlock[]>([createBlock('paragraph')]);
@@ -184,7 +186,12 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
   const [autosaveStatus, setAutosaveStatus] = useState<string>('');
   const [isDirty, setIsDirty] = useState(false);
 
-  // Template Halaman (khusus postType === 'page')
+  // Template Halaman & Artikel (postType === 'page' | 'post')
+  const canUseTemplates = postType === 'page' || postType === 'post';
+  const activeTemplates = useMemo(
+    () => (postType === 'post' ? POST_TEMPLATES : PAGE_TEMPLATES),
+    [postType]
+  );
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
   const [pendingTemplate, setPendingTemplate] =
     useState<PageTemplateDefinition | null>(null);
@@ -255,6 +262,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
 
         setPostId(post.id);
         setTitle(post.title);
+        setSubtitle((post.meta?.subtitle as string) || '');
         setSlug(post.slug);
         setSlugTouched(true);
         setBlocks(post.content.length > 0 ? post.content : [createBlock('paragraph')]);
@@ -286,6 +294,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
       } else {
         setPostId(undefined);
         setTitle('');
+        setSubtitle('');
         setSlug('');
         setSlugTouched(false);
         setBlocks([createBlock('paragraph')]);
@@ -324,7 +333,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
   };
 
   const hasMeaningfulContent = useMemo(() => {
-    if (title.trim() !== '') return true;
+    if (title.trim() !== '' || subtitle.trim() !== '') return true;
     if (blocks.length > 1) return true;
     const first = blocks[0];
     if (!first) return false;
@@ -333,7 +342,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
       (first.content || '').trim() !== '' ||
       (first.contentHtml || '').trim() !== ''
     );
-  }, [title, blocks]);
+  }, [title, subtitle, blocks]);
 
   const applyPageTemplate = (
     tpl: PageTemplateDefinition,
@@ -351,9 +360,15 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
       } else if (!title.trim()) {
         setTitle('');
       }
+      setSubtitle(tpl.defaultSubtitle || '');
       setExcerpt(tpl.defaultExcerpt);
-    } else if (!excerpt.trim() && tpl.defaultExcerpt) {
-      setExcerpt(tpl.defaultExcerpt);
+    } else {
+      if (!subtitle.trim() && tpl.defaultSubtitle) {
+        setSubtitle(tpl.defaultSubtitle);
+      }
+      if (!excerpt.trim() && tpl.defaultExcerpt) {
+        setExcerpt(tpl.defaultExcerpt);
+      }
     }
 
     setSelectedBlockId(nextBlocks[0]?.id || null);
@@ -362,7 +377,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
     setPendingTemplate(null);
     addNotice({
       type: 'info',
-      message: `Template "${tpl.name}" diterapkan ke halaman.`,
+      message: `Template "${tpl.name}" diterapkan ke ${metaInfo.singular.toLowerCase()}.`,
     });
   };
 
@@ -488,6 +503,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
         menu_order: postType === 'page' ? menuOrder : 0,
         meta: {
           featured_url: isSafeHttpOrRelativeUrl(featuredUrl),
+          subtitle: subtitle.trim(),
           warta_date: wartaDate,
           warta_pdf_url: isSafeHttpOrRelativeUrl(wartaPdfUrl),
         },
@@ -564,6 +580,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
       selectedCatIds,
       selectedTagIds,
       slug,
+      subtitle,
       title,
       wartaDate,
       wartaPdfUrl,
@@ -854,14 +871,14 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
             <Redo2 className="w-4 h-4" />
           </button>
 
-          {postType === 'page' && (
+          {canUseTemplates && (
             <button
               type="button"
               onClick={() => {
                 setPendingTemplate(null);
                 setTemplateModalOpen(true);
               }}
-              title="Pilih Template Halaman"
+              title={`Pilih Template ${metaInfo.singular}`}
               className="ml-1 h-9 px-2.5 inline-flex items-center gap-1.5 border border-[#c3c4c7] bg-[#f6f7f7] hover:bg-[#f0f6fc] hover:border-[#2271b1] text-[#1d2327] rounded-[2px] text-[12px] font-medium cursor-pointer"
             >
               <LayoutTemplate className="w-3.5 h-3.5 text-[#2271b1]" />
@@ -1348,14 +1365,14 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
           }}
         >
           <div className="max-w-3xl mx-auto">
-            {/* Pemilih Cepat Template saat membuat halaman baru kosong */}
-            {postType === 'page' && !id && !hasMeaningfulContent && (
+            {/* Pemilih Cepat Template saat membuat halaman/artikel baru kosong */}
+            {canUseTemplates && !id && !hasMeaningfulContent && (
               <div className="mb-6 p-4 sm:p-5 bg-[#f8fafc] border border-[#c3c4c7] rounded-[3px] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <LayoutTemplate className="w-4 h-4 text-[#2271b1] shrink-0" />
                     <h2 className="text-[14px] font-semibold text-[#1d2327]">
-                      Mulai Cepat dengan Template Halaman
+                      Mulai Cepat dengan Template {metaInfo.singular}
                     </h2>
                   </div>
                   <button
@@ -1366,14 +1383,15 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
                     }}
                     className="text-[12px] font-medium text-[#2271b1] hover:underline cursor-pointer"
                   >
-                    Lihat Semua ({PAGE_TEMPLATES.length} Template) &rarr;
+                    Lihat Semua ({activeTemplates.length} Template) &rarr;
                   </button>
                 </div>
                 <p className="text-[12px] text-[#50575e]">
-                  Pilih kerangka halaman siap pakai agar tidak perlu menyusun blok dari nol, atau langsung ketik judul di bawah untuk halaman kosong.
+                  Pilih kerangka siap pakai (seperti Renungan Editorial atau Berita Kegiatan) agar tidak perlu menyusun blok dari nol, atau langsung ketik judul di bawah.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {PAGE_TEMPLATES.filter((t) => t.id !== 'blank')
+                  {activeTemplates
+                    .filter((t) => t.id !== 'blank' && t.id !== 'post-blank')
                     .slice(0, 4)
                     .map((tpl) => (
                       <button
@@ -1399,7 +1417,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
               </div>
             )}
 
-            {postType === 'page' && appliedTemplateName && (
+            {canUseTemplates && appliedTemplateName && (
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#f0f6fc] border border-[#c5d9ed] rounded-[2px] text-[12px] text-[#1d2327]">
                 <span>
                   Template aktif: <strong>{appliedTemplateName}</strong>
@@ -1417,17 +1435,29 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
               </div>
             )}
 
-            {/* Judul Besar ala Gutenberg */}
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                setIsDirty(true);
-              }}
-              placeholder="Tambahkan judul"
-              className="w-full font-display text-3xl sm:text-4xl font-semibold text-[#1d2327] placeholder:text-[#8c8f94] focus:outline-none mb-6 border-b border-transparent focus:border-[#e0e0e0] pb-2"
-            />
+            {/* Judul Besar & Subjudul Opsional ala Editorial */}
+            <div className="mb-6 space-y-1">
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setIsDirty(true);
+                }}
+                placeholder="Tambahkan judul"
+                className="w-full font-display text-3xl sm:text-4xl font-semibold text-[#1d2327] placeholder:text-[#8c8f94] focus:outline-none border-b border-transparent focus:border-[#e0e0e0] pb-1.5"
+              />
+              <input
+                type="text"
+                value={subtitle}
+                onChange={(e) => {
+                  setSubtitle(e.target.value);
+                  setIsDirty(true);
+                }}
+                placeholder="Subjudul / ayat pembuka (opsional, tampil miring di bawah judul)..."
+                className="w-full italic text-[16px] sm:text-[17px] text-[#475569] placeholder:text-[#a7aaad] focus:outline-none border-b border-transparent focus:border-[#e0e0e0] pb-1"
+              />
+            </div>
 
             {/* Daftar Blok */}
             <div className="space-y-4">
@@ -1443,6 +1473,8 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
                       setSelectedBlockId(block.id);
                     }}
                     className={`relative group rounded-[2px] p-2 -mx-2 transition-colors ${
+                      block.type === 'heading' && index > 0 ? 'mt-4' : ''
+                    } ${
                       isSelected
                         ? 'ring-1 ring-[#2271b1] bg-[#f8fafc]/60'
                         : 'hover:ring-1 hover:ring-[#dcdcde]'
@@ -1838,7 +1870,9 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
                     {block.type === 'quote' && (
                       <div
                         style={getBlockTypographyStyle(block)}
-                        className="p-4 bg-[#FBF9F5] border border-stone-200 rounded-[2px] space-y-2"
+                        className={`ml-1 border-l-2 border-slate-300 pl-4 py-1 space-y-1.5 ${
+                          block.backgroundColor ? 'p-3.5 rounded-[4px]' : ''
+                        }`}
                       >
                         <RichTextInput
                           ref={(handle) => {
@@ -1865,18 +1899,16 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
                             color: getBlockTypographyStyle(block).color,
                             textAlign: block.align,
                           }}
-                          className={`w-full italic bg-transparent ${
-                            !block.fontFamily || block.fontFamily === 'default' ? 'font-display' : ''
-                          } ${
-                            !block.fontSize || block.fontSize === 'base' ? 'text-lg' : ''
-                          } ${!block.textColor ? 'text-[#1C1917]' : ''}`}
+                          className={`w-full leading-[1.7] bg-transparent ${
+                            !block.fontSize || block.fontSize === 'base' ? 'text-[16px]' : ''
+                          } ${!block.textColor ? 'text-[#1e293b]' : ''}`}
                         />
                         <input
                           type="text"
                           value={block.citation || ''}
                           onChange={(e) => updateBlock(block.id, { citation: e.target.value })}
-                          placeholder="Sumber / Referensi ayat (mis. Mazmur 23:1)"
-                          className="w-full text-[13px] text-stone-600 bg-transparent focus:outline-none"
+                          placeholder="Referensi terpisah (opsional, mis. Yeremia 31:3)..."
+                          className="w-full text-[13px] text-slate-500 placeholder:text-slate-400 bg-transparent focus:outline-none"
                         />
                       </div>
                     )}
@@ -2898,20 +2930,27 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-5 sm:p-8 overflow-y-auto bg-[#FBF9F5] text-[#1C1917]">
+            <div className="p-6 sm:p-10 overflow-y-auto bg-white text-[#0f172a]">
               {isSafeHttpOrRelativeUrl(featuredUrl) && (
                 <img
                   src={isSafeHttpOrRelativeUrl(featuredUrl)}
                   alt={title}
                   referrerPolicy="no-referrer"
-                  className="w-full max-h-72 object-cover rounded mb-6 border border-stone-200"
+                  className="w-full max-h-72 object-cover rounded-xl mb-6 border border-[#e2e8f0]"
                 />
               )}
-              <h1 className="font-display text-2xl sm:text-3xl font-semibold mb-4">
-                {title || '(Tanpa Judul)'}
-              </h1>
+              <div className="mb-5">
+                <h1 className="font-display text-2xl sm:text-[2.125rem] font-semibold text-[#0f172a] leading-[1.2]">
+                  {title || '(Tanpa Judul)'}
+                </h1>
+                {subtitle.trim() && (
+                  <p className="mt-2 italic text-[16px] sm:text-[17px] text-slate-600 leading-relaxed">
+                    {subtitle.trim()}
+                  </p>
+                )}
+              </div>
               <div
-                className="hkbp-prose space-y-4 leading-relaxed text-[16px]"
+                className="hkbp-prose max-w-[68ch]"
                 dangerouslySetInnerHTML={{
                   __html: sanitizeHtml(previewHtml || '<p>(Belum ada konten)</p>'),
                 }}
@@ -3037,8 +3076,8 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
         }}
       />
 
-      {/* Modal Pemilih Template Halaman */}
-      {postType === 'page' && templateModalOpen && (
+      {/* Modal Pemilih Template Halaman & Artikel */}
+      {canUseTemplates && templateModalOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4"
           onClick={() => {
@@ -3060,7 +3099,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
                   id="page-template-modal-title"
                   className="text-[15px] font-semibold text-[#1d2327]"
                 >
-                  Pilih Template Halaman
+                  Pilih Template {metaInfo.singular}
                 </h2>
               </div>
               <button
@@ -3080,7 +3119,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
               {pendingTemplate && (
                 <div className="p-4 bg-[#fcf9e8] border border-[#dba617] rounded-[3px] space-y-3">
                   <p className="text-[13px] font-semibold text-[#1d2327]">
-                    Halaman sudah memiliki isi. Terapkan template &ldquo;
+                    {metaInfo.singular} sudah memiliki isi. Terapkan template &ldquo;
                     {pendingTemplate.name}&rdquo;?
                   </p>
                   <p className="text-[12px] text-[#50575e]">
@@ -3117,7 +3156,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
               )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {PAGE_TEMPLATES.map((tpl) => (
+                {activeTemplates.map((tpl) => (
                   <div
                     key={tpl.id}
                     className={`p-4 border rounded-[3px] flex flex-col justify-between gap-3 transition-colors ${

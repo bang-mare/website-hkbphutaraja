@@ -13,6 +13,7 @@ import {
 } from '../../lib/publicData';
 import { PostThumbnail } from '../../components/PostThumbnail';
 import { PublicWidgetCard } from '../../components/PublicWidgetCard';
+import { ShareButtons } from '../../components/ShareButtons';
 import type { PostRecord, Term } from '../../types/cms';
 
 function normalizeMediaRef(url: string): string {
@@ -190,82 +191,115 @@ export function BlogPublicPage({
       detail.content_html || '',
       cover
     );
+    const subtitle =
+      typeof detail.meta?.subtitle === 'string' ? detail.meta.subtitle.trim() : '';
 
     return (
-      <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-6">
-        <Link
-          to="/berita"
-          className="inline-flex items-center gap-1.5 min-h-[44px] text-[15px] font-semibold hover:underline"
-          style={{ color: primaryColor }}
-        >
-          <ArrowLeft className="w-4 h-4 shrink-0" />
-          <span>Semua Berita &amp; Artikel</span>
-        </Link>
+      <div className="bg-[#f8fafc] min-h-[70vh]">
+        <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-5">
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              to="/berita"
+              className="inline-flex items-center gap-1.5 min-h-[44px] text-[15px] font-semibold hover:underline"
+              style={{ color: primaryColor }}
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span>Semua Berita &amp; Artikel</span>
+            </Link>
 
-        <header className="space-y-4">
-          <div className="flex flex-wrap items-center gap-4 text-sm text-slate-500 font-mono-num">
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
-              {new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
-                new Date(detail.published_at || detail.created_at)
-              )}
-            </span>
-            {detail.author?.display_name && (
-              <span className="inline-flex items-center gap-1.5 font-sans">
-                <User className="w-4 h-4 shrink-0" style={{ color: primaryColor }} />
-                {detail.author.display_name}
-              </span>
-            )}
+            <ShareButtons
+              variant="compact"
+              title={detail.title}
+              path={`/berita/${detail.slug}`}
+              excerpt={detail.excerpt}
+              primaryColor={primaryColor}
+            />
           </div>
 
-          <h1 className="heading-page font-display font-bold text-[#0f172a]">
-            {detail.title}
-          </h1>
+          <div className="bg-white border border-[#e2e8f0] rounded-xl p-6 sm:p-10 md:p-12 shadow-2xs space-y-6">
+            <header className="space-y-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-slate-500 font-mono-num">
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
+                  {new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
+                    new Date(detail.published_at || detail.created_at)
+                  )}
+                </span>
+                {detail.author?.display_name && (
+                  <span className="inline-flex items-center gap-1.5 font-sans">
+                    <User className="w-4 h-4 shrink-0" style={{ color: primaryColor }} />
+                    {detail.author.display_name}
+                  </span>
+                )}
+              </div>
 
-          {detail.terms && detail.terms.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium">
-              {detail.terms.map((t) => (
-                <Link
-                  key={t.id}
-                  to={
-                    t.taxonomy === 'category'
-                      ? `/kategori/${t.slug}`
-                      : `/tag/${t.slug}`
-                  }
-                  className="inline-flex items-center min-h-[36px] underline text-slate-600 hover:text-[#0f294a]"
-                >
-                  {t.taxonomy === 'post_tag' ? `#${t.name}` : t.name}
-                </Link>
-              ))}
-            </div>
-          )}
-        </header>
+              <div>
+                <h1 className="font-display text-[1.75rem] sm:text-[2.25rem] font-semibold text-[#0f172a] leading-[1.2] tracking-[-0.01em]">
+                  {detail.title}
+                </h1>
+                {subtitle && (
+                  <p className="mt-2 italic text-base sm:text-[17px] text-slate-600 leading-relaxed">
+                    {subtitle}
+                  </p>
+                )}
+              </div>
 
-        {cover && (
-          <figure className="space-y-2">
-            <div className="w-full aspect-[16/9] rounded-xl overflow-hidden border border-[#e2e8f0] bg-slate-100">
-              <img
-                src={cover}
-                alt={detail.title}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
+              {detail.terms && detail.terms.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium pt-0.5">
+                  {detail.terms.map((t) => (
+                    <Link
+                      key={t.id}
+                      to={
+                        t.taxonomy === 'category'
+                          ? `/kategori/${t.slug}`
+                          : `/tag/${t.slug}`
+                      }
+                      className="inline-flex items-center min-h-[32px] underline text-slate-600 hover:text-[#0f294a]"
+                    >
+                      {t.taxonomy === 'post_tag' ? `#${t.name}` : t.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </header>
+
+            {cover && (
+              <figure className="space-y-2">
+                <div className="w-full aspect-[16/9] rounded-xl overflow-hidden border border-[#e2e8f0] bg-slate-100">
+                  <img
+                    src={cover}
+                    alt={detail.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                {heroCaption && (
+                  <figcaption className="text-sm text-slate-500 italic">
+                    {heroCaption}
+                  </figcaption>
+                )}
+              </figure>
+            )}
+
+            <div
+              className="hkbp-prose max-w-[68ch] [&_iframe]:w-full [&_iframe]:aspect-video [&_img]:w-full [&_img]:aspect-[16/9] [&_img]:object-cover [&_img]:rounded-lg [&_img]:mx-auto"
+              dangerouslySetInnerHTML={{
+                __html: sanitizeHtml(bodyHtml || '<p>Belum ada isi artikel.</p>'),
+              }}
+            />
+
+            <div className="pt-6 border-t border-[#e2e8f0]">
+              <ShareButtons
+                variant="bar"
+                title={detail.title}
+                path={`/berita/${detail.slug}`}
+                excerpt={detail.excerpt}
+                primaryColor={primaryColor}
               />
             </div>
-            {heroCaption && (
-              <figcaption className="text-sm text-slate-500 italic">
-                {heroCaption}
-              </figcaption>
-            )}
-          </figure>
-        )}
-
-        <div
-          className="surface-card p-5 sm:p-8 space-y-4 text-base sm:text-[17px] text-slate-800 leading-[1.75] hkbp-prose [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-[#0f172a] [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-[#0f172a] [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:p-4 [&_blockquote]:bg-slate-50 [&_blockquote]:border [&_blockquote]:border-[#e2e8f0] [&_blockquote]:rounded-lg [&_blockquote]:italic [&_iframe]:w-full [&_iframe]:aspect-video [&_img]:w-full [&_img]:aspect-[16/9] [&_img]:object-cover [&_img]:rounded-lg [&_img]:mx-auto"
-          dangerouslySetInnerHTML={{
-            __html: sanitizeHtml(bodyHtml || '<p>Belum ada isi artikel.</p>'),
-          }}
-        />
-      </article>
+          </div>
+        </article>
+      </div>
     );
   }
 
@@ -362,13 +396,22 @@ export function BlogPublicPage({
                             {post.excerpt}
                           </p>
                         </div>
-                        <Link
-                          to={`/berita/${post.slug}`}
-                          className="inline-flex items-center min-h-[44px] sm:min-h-[32px] text-sm font-semibold hover:underline w-fit"
-                          style={{ color: primaryColor }}
-                        >
-                          Baca selengkapnya &rarr;
-                        </Link>
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                          <Link
+                            to={`/berita/${post.slug}`}
+                            className="inline-flex items-center min-h-[44px] sm:min-h-[32px] text-sm font-semibold hover:underline"
+                            style={{ color: primaryColor }}
+                          >
+                            Baca selengkapnya &rarr;
+                          </Link>
+                          <ShareButtons
+                            variant="compact"
+                            title={post.title}
+                            path={`/berita/${post.slug}`}
+                            excerpt={post.excerpt}
+                            primaryColor={primaryColor}
+                          />
+                        </div>
                       </div>
                     </article>
                   );

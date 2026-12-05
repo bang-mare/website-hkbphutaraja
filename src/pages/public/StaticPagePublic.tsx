@@ -71,30 +71,39 @@ export function StaticPagePublic() {
   }
 
   const cover = resolvePostFeaturedImage(page);
+  const subtitle =
+    typeof page.meta?.subtitle === 'string' ? page.meta.subtitle.trim() : '';
 
   return (
-    <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-6">
-      <header className="border-b border-[#e2e8f0] pb-5">
-        <h1 className="heading-page font-display font-bold text-[#0f172a]">
-          {page.title}
-        </h1>
-      </header>
+    <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+      <div className="bg-white border border-[#e2e8f0] rounded-xl p-6 sm:p-10 md:p-12 shadow-2xs space-y-6">
+        <header className="border-b border-[#e2e8f0] pb-5">
+          <h1 className="font-display text-[1.75rem] sm:text-[2.25rem] font-semibold text-[#0f172a] leading-[1.2] tracking-[-0.01em]">
+            {page.title}
+          </h1>
+          {subtitle && (
+            <p className="mt-2 italic text-base sm:text-[17px] text-slate-600 leading-relaxed">
+              {subtitle}
+            </p>
+          )}
+        </header>
 
-      {cover && (
-        <img
-          src={cover}
-          alt={page.title}
-          referrerPolicy="no-referrer"
-          className="w-full max-h-[60dvh] object-cover rounded-xl border border-[#e2e8f0]"
+        {cover && (
+          <img
+            src={cover}
+            alt={page.title}
+            referrerPolicy="no-referrer"
+            className="w-full max-h-[60dvh] object-cover rounded-xl border border-[#e2e8f0]"
+          />
+        )}
+
+        <div
+          className="hkbp-prose max-w-[68ch] [&_iframe]:w-full [&_iframe]:aspect-video"
+          dangerouslySetInnerHTML={{
+            __html: sanitizeHtml(page.content_html || ''),
+          }}
         />
-      )}
-
-      <div
-        className="surface-card p-5 sm:p-8 space-y-4 text-base sm:text-[17px] text-slate-800 leading-[1.75] hkbp-prose [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-[#0f172a] [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-[#0f172a] [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:p-4 [&_blockquote]:bg-slate-50 [&_blockquote]:border [&_blockquote]:border-[#e2e8f0] [&_blockquote]:rounded-lg [&_blockquote]:italic [&_iframe]:w-full [&_iframe]:aspect-video"
-        dangerouslySetInnerHTML={{
-          __html: sanitizeHtml(page.content_html || ''),
-        }}
-      />
+      </div>
     </article>
   );
 }

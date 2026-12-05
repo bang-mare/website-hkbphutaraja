@@ -3,9 +3,10 @@ import type { GutenbergBlock } from '../types/cms';
 export interface PageTemplateDefinition {
   id: string;
   name: string;
-  category: 'Standar' | 'Pelayanan' | 'Kegiatan' | 'Keuangan' | 'Informasi';
+  category: 'Standar' | 'Pelayanan' | 'Kegiatan' | 'Keuangan' | 'Informasi' | 'Renungan' | 'Berita';
   description: string;
   defaultTitle: string;
+  defaultSubtitle?: string;
   defaultExcerpt: string;
   highlights: string[];
   createBlocks: () => GutenbergBlock[];
@@ -14,6 +15,160 @@ export interface PageTemplateDefinition {
 function makeBlockId(prefix: string, index: number): string {
   return `tpl_${prefix}_${index}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 }
+
+export const POST_TEMPLATES: PageTemplateDefinition[] = [
+  {
+    id: 'post-blank',
+    name: 'Artikel Kosong (Standar)',
+    category: 'Standar',
+    description: 'Mulai menulis berita atau artikel dari satu blok paragraf kosong.',
+    defaultTitle: '',
+    defaultSubtitle: '',
+    defaultExcerpt: '',
+    highlights: ['1 Paragraf kosong'],
+    createBlocks: () => [
+      {
+        id: makeBlockId('pblank', 1),
+        type: 'paragraph',
+        content: '',
+        align: 'left',
+      },
+    ],
+  },
+  {
+    id: 'renungan-editorial',
+    name: 'Artikel Renungan & Refleksi Iman',
+    category: 'Renungan',
+    description:
+      'Tata letak editorial bersih dengan subjudul miring, paragraf pembuka tebal, kutipan ayat Alkitab, dan subjudul bagian.',
+    defaultTitle: 'Dikasihi dengan Kasih yang Kekal',
+    defaultSubtitle: 'Ayat Pembuka Bulan Ini',
+    defaultExcerpt:
+      'Teguhkan dan kuatkanlah hatimu di dalam Tuhan, sebab Ia mengasihi kita dengan kasih yang kekal dan menuntun kita dengan kasih setia-Nya.',
+    highlights: ['Subjudul Miring', 'Pembuka Tebal', 'Kutipan Ayat', '2 Bagian Subjudul'],
+    createBlocks: () => [
+      {
+        id: makeBlockId('renungan', 1),
+        type: 'paragraph',
+        content:
+          'Teguhkan dan kuatkanlah hatimu di dalam Tuhan, sebab Ia mengasihi kita dengan kasih yang kekal, dan Ia menuntun kita dengan kasih setia-Nya.',
+        contentHtml:
+          '<strong>Teguhkan dan kuatkanlah hatimu di dalam Tuhan, sebab Ia mengasihi kita dengan kasih yang kekal, dan Ia menuntun kita dengan kasih setia-Nya.</strong>',
+        align: 'left',
+      },
+      {
+        id: makeBlockId('renungan', 2),
+        type: 'quote',
+        content:
+          '“Dari jauh TUHAN menampakkan diri kepadanya: Aku mengasihi engkau dengan kasih yang kekal, sebab itu Aku melanjutkan kasih setia-Ku kepadamu.” (Yeremia 31:3)',
+        citation: '',
+      },
+      {
+        id: makeBlockId('renungan', 3),
+        type: 'paragraph',
+        content:
+          'Tuliskan paragraf pengantar renungan di sini. Sampaikan konteks kehidupan jemaat saat ini dan bagaimana firman Tuhan mengingatkan kita bahwa kasih-Nya tidak pernah berubah.',
+        align: 'left',
+      },
+      {
+        id: makeBlockId('renungan', 4),
+        type: 'heading',
+        level: 2,
+        content: 'Kasih yang Menjangkau dari Jauh',
+        align: 'left',
+      },
+      {
+        id: makeBlockId('renungan', 5),
+        type: 'paragraph',
+        content:
+          'Uraikan latar belakang nas Alkitab atau pesan khotbah dengan bahasa yang hangat, ringkas, dan mudah dipahami seluruh anggota keluarga.',
+        align: 'left',
+      },
+      {
+        id: makeBlockId('renungan', 6),
+        type: 'paragraph',
+        content:
+          'Tambahkan refleksi lanjutan mengenai bagaimana kehadiran Tuhan menguatkan kita dalam kesibukan, pergumulan, maupun sukacita pelayanan sehari-hari.',
+        align: 'left',
+      },
+      {
+        id: makeBlockId('renungan', 7),
+        type: 'heading',
+        level: 2,
+        content: 'Kasih yang Kekal dalam Pelayanan',
+        align: 'left',
+      },
+      {
+        id: makeBlockId('renungan', 8),
+        type: 'paragraph',
+        content:
+          'Tutup renungan dengan ajakan iman yang nyata untuk bertumbuh bersama di keluarga dan lingkungan Wijk. Tuhan Yesus memberkati.',
+        align: 'left',
+      },
+    ],
+  },
+  {
+    id: 'berita-kegiatan',
+    name: 'Berita Kegiatan & Liputan Huria',
+    category: 'Berita',
+    description:
+      'Format liputan acara jemaat dengan ringkasan pembuka, poin rangkaian kegiatan, dan kutipan pesan pelayanan.',
+    defaultTitle: 'Sukacita Perayaan & Pelayanan Jemaat Huria',
+    defaultSubtitle: 'Liputan Pelayanan HKBP Ressort Hutaraja',
+    defaultExcerpt:
+      'Laporan ringkas pelaksanaan kegiatan pelayanan bersama seluruh ruas ni huria, parhalado, dan panitia pelaksana.',
+    highlights: ['Pembuka Tebal', 'Rangkaian Acara', 'Kutipan Pelayan', 'Penutup'],
+    createBlocks: () => [
+      {
+        id: makeBlockId('berita', 1),
+        type: 'paragraph',
+        content:
+          'Pelayanan dan persekutuan jemaat berlangsung dengan penuh sukacita serta dihadiri oleh parhalado, seksi kategorial, dan keluarga jemaat dari seluruh Wijk.',
+        contentHtml:
+          '<strong>Pelayanan dan persekutuan jemaat berlangsung dengan penuh sukacita serta dihadiri oleh parhalado, seksi kategorial, dan keluarga jemaat dari seluruh Wijk.</strong>',
+        align: 'left',
+      },
+      {
+        id: makeBlockId('berita', 2),
+        type: 'paragraph',
+        content:
+          'Tuliskan kronologi singkat waktu pelaksanaan, tempat kegiatan, serta tujuan utama acara yang telah dilaksanakan bersama oleh gereja.',
+        align: 'left',
+      },
+      {
+        id: makeBlockId('berita', 3),
+        type: 'heading',
+        level: 2,
+        content: 'Rangkaian Kegiatan Utama',
+        align: 'left',
+      },
+      {
+        id: makeBlockId('berita', 4),
+        type: 'list',
+        ordered: false,
+        items: [
+          'Ibadah pembukaan dan pemberitaan firman Tuhan yang dipimpin oleh pelayan penuh waktu.',
+          'Persembahan pujian dari kelompok kategorial dan lingkungan Wijk.',
+          'Ramah tamah serta doa syukur penutup bersama seluruh peserta.',
+        ],
+      },
+      {
+        id: makeBlockId('berita', 5),
+        type: 'quote',
+        content:
+          '“Kiranya persekutuan ini semakin meneguhkan semangat kita untuk sehati sepikir melayani Tuhan dan sesama.”',
+        citation: 'Pesan Pelayanan Parhalado',
+      },
+      {
+        id: makeBlockId('berita', 6),
+        type: 'paragraph',
+        content:
+          'Terima kasih kepada seluruh panitia dan warga jemaat yang telah mengambil bagian dalam doa, tenaga, dan persembahan demi terselenggaranya kegiatan ini.',
+        align: 'left',
+      },
+    ],
+  },
+];
 
 export const PAGE_TEMPLATES: PageTemplateDefinition[] = [
   {

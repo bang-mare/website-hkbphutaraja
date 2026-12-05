@@ -306,7 +306,13 @@
 }
 
 .hkbp-prose figure.wp-block-image img {
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 80dvh;
+  object-fit: contain;
+  margin-inline: auto;
+  display: block;
   border-radius: 0.75rem;
   border: 1px solid #e2e8f0;
 }

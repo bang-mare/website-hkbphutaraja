@@ -2936,7 +2936,7 @@ export function PostEditorPage({ postType }: PostEditorPageProps) {
                   src={isSafeHttpOrRelativeUrl(featuredUrl)}
                   alt={title}
                   referrerPolicy="no-referrer"
-                  className="w-full max-h-72 object-cover rounded-xl mb-6 border border-[#e2e8f0]"
+                  className="w-auto max-w-full h-auto max-h-[75dvh] object-contain rounded-xl mb-6 border border-[#e2e8f0] mx-auto block"
                 />
               )}
               <div className="mb-5">

@@ -93,7 +93,7 @@ export function StaticPagePublic() {
             src={cover}
             alt={page.title}
             referrerPolicy="no-referrer"
-            className="w-full max-h-[60dvh] object-cover rounded-xl border border-[#e2e8f0]"
+            className="w-auto max-w-full h-auto max-h-[80dvh] object-contain rounded-xl border border-[#e2e8f0] mx-auto block"
           />
         )}
 

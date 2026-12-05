@@ -265,16 +265,14 @@ export function BlogPublicPage({
 
             {cover && (
               <figure className="space-y-2">
-                <div className="w-full aspect-[16/9] rounded-xl overflow-hidden border border-[#e2e8f0] bg-slate-100">
-                  <img
-                    src={cover}
-                    alt={detail.title}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+                <img
+                  src={cover}
+                  alt={detail.title}
+                  referrerPolicy="no-referrer"
+                  className="w-auto max-w-full h-auto max-h-[80dvh] object-contain rounded-xl border border-[#e2e8f0] mx-auto block"
+                />
                 {heroCaption && (
-                  <figcaption className="text-sm text-slate-500 italic">
+                  <figcaption className="text-sm text-slate-500 italic text-center">
                     {heroCaption}
                   </figcaption>
                 )}
@@ -282,7 +280,7 @@ export function BlogPublicPage({
             )}
 
             <div
-              className="hkbp-prose max-w-[68ch] [&_iframe]:w-full [&_iframe]:aspect-video [&_img]:w-full [&_img]:aspect-[16/9] [&_img]:object-cover [&_img]:rounded-lg [&_img]:mx-auto"
+              className="hkbp-prose max-w-[68ch] [&_iframe]:w-full [&_iframe]:aspect-video [&_img]:w-auto [&_img]:max-w-full [&_img]:h-auto [&_img]:max-h-[80dvh] [&_img]:object-contain [&_img]:rounded-lg [&_img]:mx-auto"
               dangerouslySetInnerHTML={{
                 __html: sanitizeHtml(bodyHtml || '<p>Belum ada isi artikel.</p>'),
               }}

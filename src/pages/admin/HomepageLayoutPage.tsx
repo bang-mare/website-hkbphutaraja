@@ -26,6 +26,8 @@ interface SectionDescriptor {
   hasTitle?: boolean;
   hasSubtitle?: boolean;
   hasDescription?: boolean;
+  hasCardTitle?: boolean;
+  cardTitleLabel?: string;
   columnOptions?: Array<1 | 2 | 3 | 4>;
   limitRange?: { min: number; max: number; label: string };
   variantOptions?: Array<{ value: NonNullable<HomepageSectionConfig['variant']>; label: string }>;
@@ -38,6 +40,8 @@ const SECTION_META: Record<HomepageSectionId, SectionDescriptor> = {
     hasSubtitle: true,
     hasTitle: true,
     hasDescription: true,
+    hasCardTitle: true,
+    cardTitleLabel: 'Label Kartu Kanan (Kegiatan Terdekat)',
     variantOptions: [
       { value: 'split', label: 'Kiri-Kanan (Teks + Kartu Ibadah & Foto)' },
       { value: 'centered', label: 'Terpusat (Teks & Ayat di Tengah)' },
@@ -458,6 +462,23 @@ export function HomepageLayoutPage() {
                               updateItem(item.id, { description: e.target.value })
                             }
                             className="w-full p-2.5 bg-white border border-[#8c8f94] rounded-[3px] leading-relaxed"
+                          />
+                        </div>
+                      )}
+
+                      {meta.hasCardTitle && (
+                        <div className="sm:col-span-2">
+                          <label className="block font-medium text-[#1d2327] mb-1">
+                            {meta.cardTitleLabel || 'Label Kartu'}
+                          </label>
+                          <input
+                            type="text"
+                            value={item.card_title || ''}
+                            placeholder="Kegiatan Gereja Terdekat"
+                            onChange={(e) =>
+                              updateItem(item.id, { card_title: e.target.value })
+                            }
+                            className="w-full h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
                           />
                         </div>
                       )}

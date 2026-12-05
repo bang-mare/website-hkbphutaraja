@@ -27,6 +27,7 @@ export const DEFAULT_HOMEPAGE_LAYOUT: HomepageSectionConfig[] = [
     subtitle: 'Distrik VI Dairi · Huria Kristen Batak Protestan',
     description:
       'Melayani persekutuan (Koinonia), kesaksian (Marturia), dan pelayanan kasih (Diakonia) bagi seluruh ruas ni huria yang tersebar di enam lingkungan (Wijk) pelayanan.',
+    card_title: 'Kegiatan Gereja Terdekat',
     variant: 'split',
   },
   {
@@ -131,6 +132,8 @@ export function normalizeHomepageLayout(
       subtitle: typeof item.subtitle === 'string' ? item.subtitle : base.subtitle,
       description:
         typeof item.description === 'string' ? item.description : base.description,
+      card_title:
+        typeof item.card_title === 'string' ? item.card_title : base.card_title,
       columns: validCols,
       limit: validLimit,
       variant: validVariant,

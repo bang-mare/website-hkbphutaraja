@@ -13,7 +13,7 @@
       "destination": "/api/og-page?path=/$1"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ]

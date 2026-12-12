@@ -471,7 +471,7 @@ export function PublicHomePage() {
           >
             {isCentered ? (
               <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center">
-                <div className="flex flex-wrap items-center justify-center gap-2 mb-2">
+                <div className="hidden sm:flex flex-wrap items-center justify-center gap-2 mb-2">
                   <p className="text-xs uppercase tracking-[0.14em] font-semibold text-[#fbbf24]">
                     {heroEyebrow}
                   </p>
@@ -520,7 +520,7 @@ export function PublicHomePage() {
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 {/* Kolom Kiri: Identitas, Visi & Ayat Renungan */}
                 <div className="lg:col-span-7 flex flex-col justify-center min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <div className="hidden sm:flex flex-wrap items-center gap-2 mb-2">
                     <p className="text-xs uppercase tracking-[0.14em] font-semibold text-[#fbbf24]">
                       {heroEyebrow}
                     </p>

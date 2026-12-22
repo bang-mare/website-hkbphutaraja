@@ -1,15 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BookOpen, Calendar, ChevronDown, ChevronUp, Clock, MapPin, Music, Search, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Calendar, ChevronDown, ChevronUp, Clock, Download, MapPin, Music, Search, Users } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
+import { isSafeHttpOrRelativeUrl } from '../../lib/blocks';
 import {
   fetchPublicIbadahMinggu,
   fetchPublicPhdLingkungan,
   normalizeSeasonalSchedules,
 } from '../../lib/publicData';
 import type { IbadahMinggu, PhdLingkungan } from '../../types/cms';
+
+function getSafeDownloadUrl(url?: string): string {
+  const safe = isSafeHttpOrRelativeUrl(url);
+  if (!safe || safe.startsWith('//')) return '';
+  return safe;
+}
 
 const BULAN_SINGKAT = [
   'JAN',
@@ -568,6 +575,27 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                       {item.notes}
                                     </p>
                                   )}
+                                  {getSafeDownloadUrl(item.download_url) && (
+                                    <a
+                                      href={getSafeDownloadUrl(item.download_url)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      download={
+                                        getSafeDownloadUrl(item.download_url).startsWith('/api/media/')
+                                          ? true
+                                          : undefined
+                                      }
+                                      className="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors hover:bg-amber-50"
+                                      style={{
+                                        borderColor: dateTileTintBorder,
+                                        color: primaryColor,
+                                        backgroundColor: '#ffffff',
+                                      }}
+                                    >
+                                      <Download className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
+                                      <span>Download Acara</span>
+                                    </a>
+                                  )}
                                 </div>
                               </article>
                             );
@@ -693,6 +721,27 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                         <p className="text-xs text-slate-600 mt-0.5 leading-snug">
                                           {item.notes}
                                         </p>
+                                      )}
+                                      {getSafeDownloadUrl(item.download_url) && (
+                                        <a
+                                          href={getSafeDownloadUrl(item.download_url)}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          download={
+                                            getSafeDownloadUrl(item.download_url).startsWith('/api/media/')
+                                              ? true
+                                              : undefined
+                                          }
+                                          className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors hover:bg-amber-50"
+                                          style={{
+                                            borderColor: dateTileTintBorder,
+                                            color: primaryColor,
+                                            backgroundColor: '#ffffff',
+                                          }}
+                                        >
+                                          <Download className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
+                                          <span>Download Acara</span>
+                                        </a>
                                       )}
                                     </td>
                                     <td className="py-2.5 px-3.5 align-middle text-[13.5px] text-slate-700">

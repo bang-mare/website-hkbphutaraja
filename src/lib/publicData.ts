@@ -5,6 +5,7 @@ import type {
   FeaturedHotlinkConfig,
   HomepageSectionConfig,
   HomepageSectionId,
+  HotlinkDownloadItem,
   IbadahMinggu,
   MenuItemRecord,
   MenuLocation,
@@ -373,11 +374,12 @@ export const DEFAULT_SITE_OPTIONS: SiteOptionsMap = {
     badge: 'ACARA SPESIAL · DESEMBER 2026',
     title: 'Perayaan Natal Tahun 2026',
     subtitle:
-      'Ikuti informasi dan rangkaian ibadah Perayaan Natal HKBP Ressort Hutaraja Tahun 2026 serta unduh berkas susunan acara.',
+      'Ikuti informasi dan rangkaian ibadah Perayaan Natal HKBP Ressort Hutaraja Tahun 2026 serta unduh berkas susunan acara per kegiatan.',
     event_label: 'Lihat Acara Natal 2026',
     event_url: '/jadwal-ibadah#kegiatan-musiman',
     download_label: 'Download Acara',
     download_url: '',
+    download_links: [],
   },
   church_profile: DEFAULT_CHURCH_PROFILE,
   seasonal_schedules: [],
@@ -389,19 +391,45 @@ export const DEFAULT_FEATURED_HOTLINK: FeaturedHotlinkConfig = {
   badge: 'ACARA SPESIAL · DESEMBER 2026',
   title: 'Perayaan Natal Tahun 2026',
   subtitle:
-    'Ikuti informasi dan rangkaian ibadah Perayaan Natal HKBP Ressort Hutaraja Tahun 2026 serta unduh berkas susunan acara.',
+    'Ikuti informasi dan rangkaian ibadah Perayaan Natal HKBP Ressort Hutaraja Tahun 2026 serta unduh berkas susunan acara per kegiatan.',
   event_label: 'Lihat Acara Natal 2026',
   event_url: '/jadwal-ibadah#kegiatan-musiman',
   download_label: 'Download Acara',
   download_url: '',
+  download_links: [],
 };
 
 export function normalizeFeaturedHotlink(
   raw?: Partial<FeaturedHotlinkConfig> | null
 ): FeaturedHotlinkConfig {
   if (!raw || typeof raw !== 'object') {
-    return { ...DEFAULT_FEATURED_HOTLINK };
+    return { ...DEFAULT_FEATURED_HOTLINK, download_links: [] };
   }
+  const rawLinks = Array.isArray(raw.download_links) ? raw.download_links : [];
+  const normalizedLinks: HotlinkDownloadItem[] = rawLinks
+    .filter((item): item is HotlinkDownloadItem => Boolean(item) && typeof item === 'object')
+    .map((item, idx) => ({
+      id:
+        typeof item.id === 'string' && item.id.trim()
+          ? item.id.trim()
+          : `hl-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+      label: typeof item.label === 'string' ? item.label : '',
+      url: typeof item.url === 'string' ? item.url.trim() : '',
+    }))
+    .filter((item) => item.label.trim().length > 0 || item.url.length > 0);
+
+  const legacyUrl = typeof raw.download_url === 'string' ? raw.download_url.trim() : '';
+  if (normalizedLinks.length === 0 && legacyUrl) {
+    normalizedLinks.push({
+      id: 'hl-legacy-0',
+      label:
+        typeof raw.download_label === 'string' && raw.download_label.trim()
+          ? raw.download_label.trim()
+          : 'Download Acara',
+      url: legacyUrl,
+    });
+  }
+
   return {
     enabled: typeof raw.enabled === 'boolean' ? raw.enabled : DEFAULT_FEATURED_HOTLINK.enabled,
     badge: typeof raw.badge === 'string' ? raw.badge : DEFAULT_FEATURED_HOTLINK.badge,
@@ -421,10 +449,8 @@ export function normalizeFeaturedHotlink(
       typeof raw.download_label === 'string'
         ? raw.download_label
         : DEFAULT_FEATURED_HOTLINK.download_label,
-    download_url:
-      typeof raw.download_url === 'string'
-        ? raw.download_url
-        : DEFAULT_FEATURED_HOTLINK.download_url,
+    download_url: legacyUrl,
+    download_links: normalizedLinks,
   };
 }
 
@@ -1062,6 +1088,7 @@ export function normalizeSeasonalSchedules(raw?: unknown): SeasonalScheduleGroup
           location: typeof ev.location === 'string' ? ev.location.trim() : '',
           leader_or_pic: typeof ev.leader_or_pic === 'string' ? ev.leader_or_pic.trim() : '',
           notes: typeof ev.notes === 'string' ? ev.notes.trim() : '',
+          download_url: typeof ev.download_url === 'string' ? ev.download_url.trim() : '',
         }));
 
       return {

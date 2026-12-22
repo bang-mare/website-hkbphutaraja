@@ -5,15 +5,20 @@ import {
   ArrowUp,
   Calendar,
   Copy,
+  Download,
   Eye,
   EyeOff,
   ExternalLink,
+  Paperclip,
   Plus,
   Save,
   Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useAdmin } from '../../contexts/AdminContext';
+import { MediaPickerModal } from './MediaPickerModal';
+import { getMediaProxyUrl } from '../../lib/mediaClient';
+import { isSafeHttpOrRelativeUrl } from '../../lib/blocks';
 import {
   buildSeasonalPresetGroup,
   fetchSiteOptions,
@@ -24,6 +29,12 @@ import {
   type SeasonalPresetKey,
 } from '../../lib/publicData';
 import type { SeasonalEventItem, SeasonalScheduleGroup } from '../../types/cms';
+
+function getSafeDownloadUrl(url?: string): string {
+  const safe = isSafeHttpOrRelativeUrl(url);
+  if (!safe || safe.startsWith('//')) return '';
+  return safe;
+}
 
 function formatReadableDate(dateStr: string): string {
   if (!dateStr) return 'Tanggal belum diisi';
@@ -67,6 +78,8 @@ export function SeasonalScheduleManager() {
   const [itemLocation, setItemLocation] = useState('Gereja Induk HKBP Hutaraja');
   const [itemLeader, setItemLeader] = useState('');
   const [itemNotes, setItemNotes] = useState('');
+  const [itemDownloadUrl, setItemDownloadUrl] = useState('');
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
 
   const selectedGroup = groups.find((g) => g.id === selectedId) || null;
 
@@ -95,6 +108,7 @@ export function SeasonalScheduleManager() {
     setItemLocation('Gereja Induk HKBP Hutaraja');
     setItemLeader('');
     setItemNotes('');
+    setItemDownloadUrl('');
   };
 
   const loadSchedules = async () => {
@@ -272,6 +286,16 @@ export function SeasonalScheduleManager() {
     e.preventDefault();
     if (!selectedGroup || !itemDate || !itemEventName.trim()) return;
 
+    const rawDownload = itemDownloadUrl.trim();
+    const safeDownload = getSafeDownloadUrl(rawDownload);
+    if (rawDownload && !safeDownload) {
+      addNotice({
+        type: 'error',
+        message: 'Link download acara harus diawali https://, http://, atau jalur internal /...',
+      });
+      return;
+    }
+
     const cleanItem: SeasonalEventItem = {
       id:
         editItemId ||
@@ -283,6 +307,7 @@ export function SeasonalScheduleManager() {
       location: itemLocation.trim(),
       leader_or_pic: itemLeader.trim(),
       notes: itemNotes.trim(),
+      download_url: safeDownload,
     };
 
     const next = groups.map((g) => {
@@ -778,6 +803,41 @@ export function SeasonalScheduleManager() {
                   </div>
                 </div>
 
+                <div>
+                  <label className="block text-[#50575e] mb-1">
+                    Link Download Acara (Opsional · 1 Link per Acara)
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={itemDownloadUrl}
+                      onChange={(e) => setItemDownloadUrl(e.target.value)}
+                      placeholder="Tempel URL PDF / Google Drive, atau pilih dari Pustaka Media"
+                      className="flex-1 h-9 px-2.5 border border-[#8c8f94] rounded-[2px]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setMediaPickerOpen(true)}
+                      className="inline-flex items-center justify-center gap-1.5 h-9 px-3 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[2px] text-[12px] font-medium whitespace-nowrap cursor-pointer"
+                    >
+                      <Paperclip className="w-3.5 h-3.5" />
+                      <span>Pilih / Unggah PDF</span>
+                    </button>
+                    {itemDownloadUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setItemDownloadUrl('')}
+                        className="h-9 px-2.5 text-[12px] text-[#d63638] hover:underline whitespace-nowrap cursor-pointer"
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-[#646970] mt-1">
+                    Jika diisi, tombol download khusus acara ini otomatis tampil di jadwal publik dan ikut muncul di banner Hotlink Beranda.
+                  </p>
+                </div>
+
                 <div className="flex items-center gap-2 pt-1">
                   <button
                     type="submit"
@@ -842,6 +902,17 @@ export function SeasonalScheduleManager() {
                           {item.notes && (
                             <p className="text-[12px] text-[#646970]">{item.notes}</p>
                           )}
+                          {getSafeDownloadUrl(item.download_url) && (
+                            <a
+                              href={getSafeDownloadUrl(item.download_url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[12px] font-medium text-[#2271b1] hover:underline"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Link Download Acara</span>
+                            </a>
+                          )}
                           <div className="flex items-center gap-3 pt-1 text-[12px]">
                             <button
                               type="button"
@@ -854,6 +925,7 @@ export function SeasonalScheduleManager() {
                                 setItemLocation(item.location);
                                 setItemLeader(item.leader_or_pic);
                                 setItemNotes(item.notes || '');
+                                setItemDownloadUrl(item.download_url || '');
                               }}
                               className="text-[#2271b1] hover:underline cursor-pointer"
                             >
@@ -904,6 +976,17 @@ export function SeasonalScheduleManager() {
                                     {item.notes}
                                   </div>
                                 )}
+                                {getSafeDownloadUrl(item.download_url) && (
+                                  <a
+                                    href={getSafeDownloadUrl(item.download_url)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#2271b1] hover:underline mt-1"
+                                  >
+                                    <Download className="w-3 h-3" />
+                                    <span>Link Download Acara</span>
+                                  </a>
+                                )}
                               </td>
                               <td className="p-2.5 text-[12px] text-[#3c434a] align-top">
                                 <div>{item.location || '-'}</div>
@@ -925,6 +1008,7 @@ export function SeasonalScheduleManager() {
                                     setItemLocation(item.location);
                                     setItemLeader(item.leader_or_pic);
                                     setItemNotes(item.notes || '');
+                                    setItemDownloadUrl(item.download_url || '');
                                   }}
                                   className="text-[#2271b1] hover:underline cursor-pointer"
                                 >
@@ -951,6 +1035,20 @@ export function SeasonalScheduleManager() {
           )}
         </div>
       )}
+
+      <MediaPickerModal
+        open={mediaPickerOpen}
+        onClose={() => setMediaPickerOpen(false)}
+        accept="all"
+        title="Pilih Berkas Acara"
+        onSelect={(items) => {
+          const picked = items[0];
+          if (picked) {
+            setItemDownloadUrl(getMediaProxyUrl(picked.id, { download: true }));
+          }
+          setMediaPickerOpen(false);
+        }}
+      />
     </div>
   );
 }

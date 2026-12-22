@@ -10,7 +10,9 @@ import {
   GripVertical,
   LayoutTemplate,
   Paperclip,
+  Plus,
   RotateCcw,
+  Trash2,
 } from 'lucide-react';
 import { useAdmin } from '../../contexts/AdminContext';
 import { MediaPickerModal } from '../../components/admin/MediaPickerModal';
@@ -28,6 +30,7 @@ import type {
   FeaturedHotlinkConfig,
   HomepageSectionConfig,
   HomepageSectionId,
+  HotlinkDownloadItem,
 } from '../../types/cms';
 
 interface SectionDescriptor {
@@ -134,8 +137,9 @@ export function HomepageLayoutPage() {
   );
   const [hotlink, setHotlink] = useState<FeaturedHotlinkConfig>(() => ({
     ...DEFAULT_FEATURED_HOTLINK,
+    download_links: [],
   }));
-  const [hotlinkMediaOpen, setHotlinkMediaOpen] = useState(false);
+  const [hotlinkMediaTargetId, setHotlinkMediaTargetId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<HomepageSectionId | null>('hero');
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -208,16 +212,32 @@ export function HomepageLayoutPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const safeEventUrl = isSafeHttpOrRelativeUrl(hotlink.event_url);
-    const safeDownloadUrl = isSafeHttpOrRelativeUrl(hotlink.download_url);
-    if (
-      (hotlink.event_url?.trim() && (!safeEventUrl || safeEventUrl.startsWith('//'))) ||
-      (hotlink.download_url?.trim() && (!safeDownloadUrl || safeDownloadUrl.startsWith('//')))
-    ) {
+    if (hotlink.event_url?.trim() && (!safeEventUrl || safeEventUrl.startsWith('//'))) {
       addNotice({
         type: 'error',
-        message: 'URL pada Hotlink Acara harus diawali https://, http://, atau jalur internal /...',
+        message: 'URL halaman acara pada Hotlink harus diawali https://, http://, atau jalur internal /...',
       });
       return;
+    }
+
+    const cleanedLinks: HotlinkDownloadItem[] = [];
+    for (const row of hotlink.download_links || []) {
+      const label = row.label.trim();
+      const rawUrl = row.url.trim();
+      if (!label && !rawUrl) continue;
+      const safeUrl = isSafeHttpOrRelativeUrl(rawUrl);
+      if (rawUrl && (!safeUrl || safeUrl.startsWith('//'))) {
+        addNotice({
+          type: 'error',
+          message: `URL unduhan untuk "${label || 'acara'}" harus diawali https://, http://, atau jalur internal /...`,
+        });
+        return;
+      }
+      cleanedLinks.push({
+        id: row.id || `hl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        label: label || 'Download Acara',
+        url: safeUrl,
+      });
     }
 
     setSaving(true);
@@ -231,7 +251,8 @@ export function HomepageLayoutPage() {
       event_label: hotlink.event_label?.trim() || DEFAULT_FEATURED_HOTLINK.event_label,
       event_url: safeEventUrl,
       download_label: hotlink.download_label?.trim() || DEFAULT_FEATURED_HOTLINK.download_label,
-      download_url: safeDownloadUrl,
+      download_url: '',
+      download_links: cleanedLinks,
     };
     const normalized = normalizeHomepageLayout(
       layout.map((sec) =>
@@ -682,9 +703,9 @@ export function HomepageLayoutPage() {
                               className="w-full h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
                             />
                           </div>
-                          <div>
+                          <div className="sm:col-span-2">
                             <label className="block font-medium text-[#1d2327] mb-1">
-                              Teks Tombol Download Acara
+                              Judul Bagian Download Acara
                             </label>
                             <input
                               type="text"
@@ -699,42 +720,115 @@ export function HomepageLayoutPage() {
                               className="w-full h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
                             />
                           </div>
-                          <div>
-                            <label className="block font-medium text-[#1d2327] mb-1">
-                              Link Download Acara (PDF / Google Drive)
-                            </label>
-                            <input
-                              type="text"
-                              value={hotlink.download_url || ''}
-                              onChange={(e) =>
-                                setHotlink((prev) => ({
-                                  ...prev,
-                                  download_url: e.target.value,
-                                }))
-                              }
-                              placeholder="Kosongkan jika berkas belum siap"
-                              className="w-full h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
-                            />
-                          </div>
-                          <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setHotlinkMediaOpen(true)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[3px] text-[12px] font-medium cursor-pointer"
-                            >
-                              <Paperclip className="w-3.5 h-3.5" />
-                              <span>Pilih / Unggah Berkas dari Pustaka Media</span>
-                            </button>
-                            {hotlink.download_url && (
+                          <div className="sm:col-span-2 space-y-2 pt-1">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <label className="font-medium text-[#1d2327]">
+                                Daftar Link Download (1 Link per Acara)
+                              </label>
                               <button
                                 type="button"
                                 onClick={() =>
-                                  setHotlink((prev) => ({ ...prev, download_url: '' }))
+                                  setHotlink((prev) => ({
+                                    ...prev,
+                                    download_links: [
+                                      ...(prev.download_links || []),
+                                      {
+                                        id: `hl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+                                        label: '',
+                                        url: '',
+                                      },
+                                    ],
+                                  }))
                                 }
-                                className="text-[12px] text-[#b32d2e] hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[3px] text-[12px] font-medium cursor-pointer"
                               >
-                                Hapus Link
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>Tambah Link Acara</span>
                               </button>
+                            </div>
+
+                            {(hotlink.download_links || []).length === 0 ? (
+                              <p className="text-[12px] text-[#50575e] bg-white border border-dashed border-[#c3c4c7] p-2.5 rounded-[3px]">
+                                Belum ada link khusus di sini. Klik <strong>Tambah Link Acara</strong>, atau isi link download pada tiap acara di{' '}
+                                <Link to="/admin/jadwal/musiman" className="text-[#2271b1] hover:underline font-medium">
+                                  Kegiatan Musiman
+                                </Link>{' '}
+                                agar otomatis muncul di banner beranda.
+                              </p>
+                            ) : (
+                              <div className="space-y-2">
+                                {(hotlink.download_links || []).map((row, rowIdx) => (
+                                  <div
+                                    key={row.id}
+                                    className="p-2.5 bg-white border border-[#c3c4c7] rounded-[3px] space-y-2"
+                                  >
+                                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                                      <span className="font-semibold text-[#50575e]">
+                                        Acara #{rowIdx + 1}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setHotlink((prev) => ({
+                                            ...prev,
+                                            download_links: (prev.download_links || []).filter(
+                                              (item) => item.id !== row.id
+                                            ),
+                                          }))
+                                        }
+                                        className="inline-flex items-center gap-1 text-[#b32d2e] hover:underline cursor-pointer"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                        <span>Hapus</span>
+                                      </button>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                      <input
+                                        type="text"
+                                        value={row.label}
+                                        onChange={(e) =>
+                                          setHotlink((prev) => ({
+                                            ...prev,
+                                            download_links: (prev.download_links || []).map(
+                                              (item) =>
+                                                item.id === row.id
+                                                  ? { ...item, label: e.target.value }
+                                                  : item
+                                            ),
+                                          }))
+                                        }
+                                        placeholder="Nama acara"
+                                        className="sm:col-span-5 h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                                      />
+                                      <input
+                                        type="text"
+                                        value={row.url}
+                                        onChange={(e) =>
+                                          setHotlink((prev) => ({
+                                            ...prev,
+                                            download_links: (prev.download_links || []).map(
+                                              (item) =>
+                                                item.id === row.id
+                                                  ? { ...item, url: e.target.value }
+                                                  : item
+                                            ),
+                                          }))
+                                        }
+                                        placeholder="URL PDF / Google Drive"
+                                        className="sm:col-span-5 h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => setHotlinkMediaTargetId(row.id)}
+                                        className="sm:col-span-2 inline-flex items-center justify-center gap-1 h-8 px-2 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[3px] text-[11px] font-medium cursor-pointer"
+                                      >
+                                        <Paperclip className="w-3 h-3" />
+                                        <span>Media</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
                             )}
                           </div>
                         </>
@@ -892,19 +986,22 @@ export function HomepageLayoutPage() {
       </form>
 
       <MediaPickerModal
-        open={hotlinkMediaOpen}
-        onClose={() => setHotlinkMediaOpen(false)}
+        open={Boolean(hotlinkMediaTargetId)}
+        onClose={() => setHotlinkMediaTargetId(null)}
         accept="all"
-        title="Pilih Berkas Acara Natal 2026"
+        title="Pilih Berkas Acara"
         onSelect={(items) => {
           const picked = items[0];
-          if (picked) {
+          if (picked && hotlinkMediaTargetId) {
+            const url = getMediaProxyUrl(picked.id, { download: true });
             setHotlink((prev) => ({
               ...prev,
-              download_url: getMediaProxyUrl(picked.id, { download: true }),
+              download_links: (prev.download_links || []).map((item) =>
+                item.id === hotlinkMediaTargetId ? { ...item, url } : item
+              ),
             }));
           }
-          setHotlinkMediaOpen(false);
+          setHotlinkMediaTargetId(null);
         }}
       />
     </div>

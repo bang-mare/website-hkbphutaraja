@@ -379,7 +379,16 @@ export const DEFAULT_SITE_OPTIONS: SiteOptionsMap = {
     event_url: '/jadwal-ibadah#kegiatan-musiman',
     download_label: 'Download Acara',
     download_url: '',
-    download_links: [],
+    download_links: [
+      {
+        id: 'hl-natal-ama-2026',
+        label: 'Tertib Acara Natal Ama 2026',
+        url: '',
+        mobile_url: '',
+        desktop_url: '',
+        online_url: 'https://mare-id.github.io/natal-ama/',
+      },
+    ],
   },
   church_profile: DEFAULT_CHURCH_PROFILE,
   seasonal_schedules: [],
@@ -396,14 +405,28 @@ export const DEFAULT_FEATURED_HOTLINK: FeaturedHotlinkConfig = {
   event_url: '/jadwal-ibadah#kegiatan-musiman',
   download_label: 'Download Acara',
   download_url: '',
-  download_links: [],
+  download_links: [
+    {
+      id: 'hl-natal-ama-2026',
+      label: 'Tertib Acara Natal Ama 2026',
+      url: '',
+      mobile_url: '',
+      desktop_url: '',
+      online_url: 'https://mare-id.github.io/natal-ama/',
+    },
+  ],
 };
 
 export function normalizeFeaturedHotlink(
   raw?: Partial<FeaturedHotlinkConfig> | null
 ): FeaturedHotlinkConfig {
   if (!raw || typeof raw !== 'object') {
-    return { ...DEFAULT_FEATURED_HOTLINK, download_links: [] };
+    return {
+      ...DEFAULT_FEATURED_HOTLINK,
+      download_links: (DEFAULT_FEATURED_HOTLINK.download_links || []).map((item) => ({
+        ...item,
+      })),
+    };
   }
   const rawLinks = Array.isArray(raw.download_links) ? raw.download_links : [];
   const normalizedLinks: HotlinkDownloadItem[] = rawLinks

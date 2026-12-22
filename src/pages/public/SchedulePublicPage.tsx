@@ -4,19 +4,15 @@ import { ArrowLeft, ArrowRight, BookOpen, Calendar, ChevronDown, ChevronUp, Cloc
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
-import { isSafeHttpOrRelativeUrl } from '../../lib/blocks';
 import {
   fetchPublicIbadahMinggu,
   fetchPublicPhdLingkungan,
+  getDirectDownloadLinkProps,
+  mergeHotlinkAndSeasonalEvents,
+  normalizeFeaturedHotlink,
   normalizeSeasonalSchedules,
 } from '../../lib/publicData';
 import type { IbadahMinggu, PhdLingkungan } from '../../types/cms';
-
-function getSafeDownloadUrl(url?: string): string {
-  const safe = isSafeHttpOrRelativeUrl(url);
-  if (!safe || safe.startsWith('//')) return '';
-  return safe;
-}
 
 const BULAN_SINGKAT = [
   'JAN',
@@ -141,6 +137,16 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
   const activeSeasonalGroups = useMemo(
     () => normalizeSeasonalSchedules(options.seasonal_schedules).filter((g) => g.is_active),
     [options.seasonal_schedules]
+  );
+
+  const hotlinkConfig = useMemo(
+    () => normalizeFeaturedHotlink(options.featured_hotlink),
+    [options.featured_hotlink]
+  );
+
+  const mergedEventResources = useMemo(
+    () => mergeHotlinkAndSeasonalEvents(hotlinkConfig, activeSeasonalGroups),
+    [hotlinkConfig, activeSeasonalGroups]
   );
 
   const visibleSeasonalGroups = useMemo(() => {
@@ -315,7 +321,9 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
         </header>
 
         {/* Kegiatan Musiman (Natal, Paskah, Pesta Huria, dll.) */}
-        {showMinggu && activeSeasonalGroups.length > 0 && (
+        {showMinggu &&
+          (activeSeasonalGroups.length > 0 ||
+            mergedEventResources.standaloneHotlinkEvents.length > 0) && (
           <section id="kegiatan-musiman" className="space-y-4 scroll-mt-24">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
               <div>
@@ -576,22 +584,21 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                     </p>
                                   )}
                                   {(() => {
-                                    const mUrl = getSafeDownloadUrl(item.download_mobile_url);
-                                    const dUrl = getSafeDownloadUrl(
-                                      item.download_desktop_url || item.download_url
-                                    );
-                                    const oUrl = getSafeDownloadUrl(item.online_url);
-                                    if (!mUrl && !dUrl && !oUrl) return null;
+                                    const links = mergedEventResources.getLinksForSeasonalItem(item);
+                                    const mProps = getDirectDownloadLinkProps(links.mobileUrl);
+                                    const dProps = getDirectDownloadLinkProps(links.desktopUrl);
+                                    const oUrl = links.onlineUrl;
+                                    if (!mProps && !dProps && !oUrl) return null;
                                     const isInternalOnline =
                                       oUrl.startsWith('/') && !oUrl.startsWith('/api/');
                                     return (
                                       <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                                        {mUrl && (
+                                        {mProps && (
                                           <a
-                                            href={mUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            download={mUrl.startsWith('/api/media/') ? true : undefined}
+                                            href={mProps.href}
+                                            target={mProps.target}
+                                            rel={mProps.rel}
+                                            download={mProps.download}
                                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-white transition-opacity hover:opacity-90"
                                             style={{ backgroundColor: primaryColor }}
                                           >
@@ -600,12 +607,12 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                             <Download className="w-3 h-3 shrink-0" aria-hidden="true" />
                                           </a>
                                         )}
-                                        {dUrl && (
+                                        {dProps && (
                                           <a
-                                            href={dUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            download={dUrl.startsWith('/api/media/') ? true : undefined}
+                                            href={dProps.href}
+                                            target={dProps.target}
+                                            rel={dProps.rel}
+                                            download={dProps.download}
                                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11.5px] font-semibold transition-colors hover:bg-amber-50"
                                             style={{
                                               borderColor: dateTileTintBorder,
@@ -771,22 +778,21 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                         </p>
                                       )}
                                       {(() => {
-                                        const mUrl = getSafeDownloadUrl(item.download_mobile_url);
-                                        const dUrl = getSafeDownloadUrl(
-                                          item.download_desktop_url || item.download_url
-                                        );
-                                        const oUrl = getSafeDownloadUrl(item.online_url);
-                                        if (!mUrl && !dUrl && !oUrl) return null;
+                                        const links = mergedEventResources.getLinksForSeasonalItem(item);
+                                        const mProps = getDirectDownloadLinkProps(links.mobileUrl);
+                                        const dProps = getDirectDownloadLinkProps(links.desktopUrl);
+                                        const oUrl = links.onlineUrl;
+                                        if (!mProps && !dProps && !oUrl) return null;
                                         const isInternalOnline =
                                           oUrl.startsWith('/') && !oUrl.startsWith('/api/');
                                         return (
                                           <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                                            {mUrl && (
+                                            {mProps && (
                                               <a
-                                                href={mUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                download={mUrl.startsWith('/api/media/') ? true : undefined}
+                                                href={mProps.href}
+                                                target={mProps.target}
+                                                rel={mProps.rel}
+                                                download={mProps.download}
                                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-semibold text-white transition-opacity hover:opacity-90"
                                                 style={{ backgroundColor: primaryColor }}
                                               >
@@ -795,12 +801,12 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                                 <Download className="w-3 h-3 shrink-0" aria-hidden="true" />
                                               </a>
                                             )}
-                                            {dUrl && (
+                                            {dProps && (
                                               <a
-                                                href={dUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                download={dUrl.startsWith('/api/media/') ? true : undefined}
+                                                href={dProps.href}
+                                                target={dProps.target}
+                                                rel={dProps.rel}
+                                                download={dProps.download}
                                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11.5px] font-semibold transition-colors hover:bg-amber-50"
                                                 style={{
                                                   borderColor: dateTileTintBorder,
@@ -910,6 +916,127 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                   </div>
                 );
               })}
+
+              {mergedEventResources.standaloneHotlinkEvents.length > 0 && (
+                <div
+                  className="rounded-xl overflow-hidden border bg-white shadow-xs"
+                  style={{ borderColor: dateTileTintBorder }}
+                >
+                  <div
+                    className="px-4 py-3 sm:px-5 sm:py-3.5 text-white flex flex-wrap items-center justify-between gap-2"
+                    style={{
+                      background: `linear-gradient(125deg, ${headerDarkBg} 0%, ${tableHeadBg} 72%, ${mixHex(
+                        tableHeadBg,
+                        accentColor,
+                        0.18
+                      )} 100%)`,
+                      borderBottom: `2px solid ${accentColor}`,
+                    }}
+                  >
+                    <div>
+                      <p
+                        className="text-[11px] font-bold uppercase tracking-[0.12em]"
+                        style={{ color: headerGoldTint }}
+                      >
+                        Unduhan &amp; Tertib Acara Online
+                      </p>
+                      <h3 className="font-display text-base sm:text-lg font-bold text-white leading-snug">
+                        {hotlinkConfig.title || 'Berkas & Tertib Acara Terkait'}
+                      </h3>
+                    </div>
+                  </div>
+                  <div
+                    className={`p-4 sm:p-5 grid gap-3 items-stretch ${
+                      mergedEventResources.standaloneHotlinkEvents.length === 1
+                        ? 'grid-cols-1'
+                        : 'grid-cols-1 md:grid-cols-2'
+                    }`}
+                  >
+                    {mergedEventResources.standaloneHotlinkEvents.map((ev) => {
+                      const mProps = getDirectDownloadLinkProps(ev.mobileUrl);
+                      const dProps = getDirectDownloadLinkProps(ev.desktopUrl);
+                      const oUrl = ev.onlineUrl;
+                      const isInternalOnline =
+                        oUrl.startsWith('/') && !oUrl.startsWith('/api/');
+                      return (
+                        <div
+                          key={ev.id}
+                          className="rounded-xl border p-4 flex flex-col justify-between gap-3 h-full"
+                          style={{
+                            borderColor: dateTileTintBorder,
+                            backgroundColor: rowZebraTint,
+                          }}
+                        >
+                          <h4
+                            className="font-display font-bold text-base leading-snug"
+                            style={{ color: primaryColor }}
+                          >
+                            {ev.label}
+                          </h4>
+                          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70 mt-auto">
+                            {mProps && (
+                              <a
+                                href={mProps.href}
+                                target={mProps.target}
+                                rel={mProps.rel}
+                                download={mProps.download}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white transition-opacity hover:opacity-90"
+                                style={{ backgroundColor: primaryColor }}
+                              >
+                                <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                <span>Versi Mobile</span>
+                                <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                              </a>
+                            )}
+                            {dProps && (
+                              <a
+                                href={dProps.href}
+                                target={dProps.target}
+                                rel={dProps.rel}
+                                download={dProps.download}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors hover:bg-amber-50"
+                                style={{
+                                  borderColor: dateTileTintBorder,
+                                  color: primaryColor,
+                                  backgroundColor: '#ffffff',
+                                }}
+                              >
+                                <Monitor className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
+                                <span>Versi Desktop</span>
+                                <Download className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
+                              </a>
+                            )}
+                            {oUrl &&
+                              (isInternalOnline ? (
+                                <Link
+                                  to={oUrl}
+                                  className="btn-gold inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all hover:brightness-95"
+                                  style={{ backgroundColor: accentColor, borderColor: accentColor }}
+                                >
+                                  <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                  <span>Tertib Acara Online</span>
+                                  <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                </Link>
+                              ) : (
+                                <a
+                                  href={oUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="btn-gold inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all hover:brightness-95"
+                                  style={{ backgroundColor: accentColor, borderColor: accentColor }}
+                                >
+                                  <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                  <span>Tertib Acara Online</span>
+                                  <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                </a>
+                              ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </section>
         )}

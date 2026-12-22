@@ -25,6 +25,7 @@ import { isSafeHttpOrRelativeUrl } from '../../lib/blocks';
 import {
   buildSeasonalPresetGroup,
   fetchSiteOptions,
+  getDirectDownloadLinkProps,
   normalizeSeasonalSchedules,
   saveSiteOptions,
   SEASONAL_PRESET_LIST,
@@ -983,28 +984,40 @@ export function SeasonalScheduleManager() {
                             getSafeDownloadUrl(item.download_desktop_url || item.download_url) ||
                             getSafeDownloadUrl(item.online_url)) && (
                             <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
-                              {getSafeDownloadUrl(item.download_mobile_url) && (
-                                <a
-                                  href={getSafeDownloadUrl(item.download_mobile_url)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[#2271b1] hover:underline font-medium"
-                                >
-                                  <Smartphone className="w-3 h-3" />
-                                  <span>Versi Mobile</span>
-                                </a>
-                              )}
-                              {getSafeDownloadUrl(item.download_desktop_url || item.download_url) && (
-                                <a
-                                  href={getSafeDownloadUrl(item.download_desktop_url || item.download_url)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[#2271b1] hover:underline font-medium"
-                                >
-                                  <Monitor className="w-3 h-3" />
-                                  <span>Versi Desktop</span>
-                                </a>
-                              )}
+                              {(() => {
+                                const mProps = getDirectDownloadLinkProps(item.download_mobile_url);
+                                if (!mProps) return null;
+                                return (
+                                  <a
+                                    href={mProps.href}
+                                    target={mProps.target}
+                                    rel={mProps.rel}
+                                    download={mProps.download}
+                                    className="inline-flex items-center gap-1 text-[#2271b1] hover:underline font-medium"
+                                  >
+                                    <Smartphone className="w-3 h-3" />
+                                    <span>Versi Mobile</span>
+                                  </a>
+                                );
+                              })()}
+                              {(() => {
+                                const dProps = getDirectDownloadLinkProps(
+                                  item.download_desktop_url || item.download_url
+                                );
+                                if (!dProps) return null;
+                                return (
+                                  <a
+                                    href={dProps.href}
+                                    target={dProps.target}
+                                    rel={dProps.rel}
+                                    download={dProps.download}
+                                    className="inline-flex items-center gap-1 text-[#2271b1] hover:underline font-medium"
+                                  >
+                                    <Monitor className="w-3 h-3" />
+                                    <span>Versi Desktop</span>
+                                  </a>
+                                );
+                              })()}
                               {getSafeDownloadUrl(item.online_url) && (
                                 <a
                                   href={getSafeDownloadUrl(item.online_url)}
@@ -1089,28 +1102,40 @@ export function SeasonalScheduleManager() {
                                   getSafeDownloadUrl(item.download_desktop_url || item.download_url) ||
                                   getSafeDownloadUrl(item.online_url)) && (
                                   <div className="flex flex-wrap items-center gap-2.5 mt-1 text-[11px]">
-                                    {getSafeDownloadUrl(item.download_mobile_url) && (
-                                      <a
-                                        href={getSafeDownloadUrl(item.download_mobile_url)}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 font-medium text-[#2271b1] hover:underline"
-                                      >
-                                        <Download className="w-3 h-3" />
-                                        <span>Mobile</span>
-                                      </a>
-                                    )}
-                                    {getSafeDownloadUrl(item.download_desktop_url || item.download_url) && (
-                                      <a
-                                        href={getSafeDownloadUrl(item.download_desktop_url || item.download_url)}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 font-medium text-[#2271b1] hover:underline"
-                                      >
-                                        <Download className="w-3 h-3" />
-                                        <span>Desktop</span>
-                                      </a>
-                                    )}
+                                    {(() => {
+                                      const mProps = getDirectDownloadLinkProps(item.download_mobile_url);
+                                      if (!mProps) return null;
+                                      return (
+                                        <a
+                                          href={mProps.href}
+                                          target={mProps.target}
+                                          rel={mProps.rel}
+                                          download={mProps.download}
+                                          className="inline-flex items-center gap-1 font-medium text-[#2271b1] hover:underline"
+                                        >
+                                          <Download className="w-3 h-3" />
+                                          <span>Mobile</span>
+                                        </a>
+                                      );
+                                    })()}
+                                    {(() => {
+                                      const dProps = getDirectDownloadLinkProps(
+                                        item.download_desktop_url || item.download_url
+                                      );
+                                      if (!dProps) return null;
+                                      return (
+                                        <a
+                                          href={dProps.href}
+                                          target={dProps.target}
+                                          rel={dProps.rel}
+                                          download={dProps.download}
+                                          className="inline-flex items-center gap-1 font-medium text-[#2271b1] hover:underline"
+                                        >
+                                          <Download className="w-3 h-3" />
+                                          <span>Desktop</span>
+                                        </a>
+                                      );
+                                    })()}
                                     {getSafeDownloadUrl(item.online_url) && (
                                       <a
                                         href={getSafeDownloadUrl(item.online_url)}

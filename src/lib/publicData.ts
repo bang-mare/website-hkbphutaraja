@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, supabase } from './supabase';
 import { getMediaProxyUrl } from './mediaClient';
+import { isSafeHttpOrRelativeUrl } from './blocks';
 import type {
   ChurchProfileData,
   FeaturedHotlinkConfig,
@@ -493,6 +494,255 @@ export function normalizeFeaturedHotlink(
         : DEFAULT_FEATURED_HOTLINK.download_label,
     download_url: legacyUrl,
     download_links: normalizedLinks,
+  };
+}
+
+export function getSafeEventResourceUrl(url?: string): string {
+  const safe = isSafeHttpOrRelativeUrl(url);
+  if (!safe || safe.startsWith('//')) return '';
+  return safe;
+}
+
+export interface DirectDownloadLinkProps {
+  href: string;
+  isInternalMedia: boolean;
+  download?: boolean;
+  target?: '_blank';
+  rel?: 'noopener noreferrer';
+}
+
+export function getDirectDownloadLinkProps(rawUrl?: string): DirectDownloadLinkProps | null {
+  const safe = getSafeEventResourceUrl(rawUrl);
+  if (!safe) return null;
+
+  // Rute proxy media internal (/api/media/<uuid>): tambahkan ?download=1 agar server mengirim
+  // Content-Disposition: attachment dan jangan pakai target="_blank" agar browser langsung mengunduh.
+  if (safe.startsWith('/api/media/')) {
+    try {
+      const parsed = new URL(safe, 'https://local.invalid');
+      parsed.searchParams.set('download', '1');
+      return {
+        href: `${parsed.pathname}${parsed.search}${parsed.hash}`,
+        isInternalMedia: true,
+        download: true,
+      };
+    } catch {
+      const sep = safe.includes('?') ? '&' : '?';
+      return {
+        href: safe.includes('download=1') ? safe : `${safe}${sep}download=1`,
+        isInternalMedia: true,
+        download: true,
+      };
+    }
+  }
+
+  // Google Drive share link -> tautan unduh langsung
+  const driveFileMatch = safe.match(/https?:\/\/drive\.google\.com\/file\/d\/([^/?#]+)/i);
+  if (driveFileMatch?.[1]) {
+    return {
+      href: `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveFileMatch[1])}`,
+      isInternalMedia: false,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    };
+  }
+  const driveOpenMatch = safe.match(/https?:\/\/drive\.google\.com\/open\?(?:.*&)?id=([^&#]+)/i);
+  if (driveOpenMatch?.[1]) {
+    return {
+      href: `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveOpenMatch[1])}`,
+      isInternalMedia: false,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    };
+  }
+
+  // Dropbox share link -> paksa dl=1
+  if (/https?:\/\/(www\.)?dropbox\.com\//i.test(safe)) {
+    try {
+      const parsed = new URL(safe);
+      if (parsed.searchParams.get('dl') === '0') {
+        parsed.searchParams.set('dl', '1');
+      } else if (!parsed.searchParams.has('dl')) {
+        parsed.searchParams.set('dl', '1');
+      }
+      return {
+        href: parsed.toString(),
+        isInternalMedia: false,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      };
+    } catch {
+      // fallback di bawah
+    }
+  }
+
+  return {
+    href: safe,
+    isInternalMedia: false,
+    download: safe.startsWith('/') ? true : undefined,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+  };
+}
+
+export interface MergedEventResource {
+  id: string;
+  label: string;
+  mobileUrl: string;
+  desktopUrl: string;
+  onlineUrl: string;
+  source: 'seasonal' | 'hotlink' | 'merged';
+  date?: string;
+  startTime?: string;
+}
+
+const GENERIC_EVENT_WORDS = new Set([
+  'tertib',
+  'acara',
+  'jadwal',
+  'ibadah',
+  'perayaan',
+  'download',
+  'unduh',
+  'berkas',
+  'hkbp',
+  'ressort',
+  'resort',
+  'hutaraja',
+  'huria',
+  'tahun',
+  'dan',
+  'di',
+  'ke',
+]);
+
+function normalizeEventSignature(rawTitle?: string): { core: string; year: string } {
+  const cleaned = String(rawTitle || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const yearMatch = cleaned.match(/\b(20\d{2})\b/);
+  const year = yearMatch ? yearMatch[1] : '';
+  const words = cleaned
+    .split(' ')
+    .filter((w) => w.length > 0 && !GENERIC_EVENT_WORDS.has(w) && w !== year);
+  return { core: words.join(' '), year };
+}
+
+function areEventEntriesMatching(
+  labelA: string,
+  urlsA: [string, string, string],
+  labelB: string,
+  urlsB: [string, string, string]
+): boolean {
+  const setA = new Set(urlsA.filter(Boolean));
+  if (urlsB.some((u) => u && setA.has(u))) return true;
+
+  const sigA = normalizeEventSignature(labelA);
+  const sigB = normalizeEventSignature(labelB);
+  if (!sigA.core || !sigB.core) return false;
+  if (sigA.year && sigB.year && sigA.year !== sigB.year) return false;
+  return sigA.core === sigB.core;
+}
+
+export function mergeHotlinkAndSeasonalEvents(
+  hotlink: FeaturedHotlinkConfig,
+  activeGroups: SeasonalScheduleGroup[]
+): {
+  combinedEvents: MergedEventResource[];
+  standaloneHotlinkEvents: MergedEventResource[];
+  getLinksForSeasonalItem: (item: SeasonalEventItem) => {
+    mobileUrl: string;
+    desktopUrl: string;
+    onlineUrl: string;
+  };
+} {
+  const hotlinkItems = (hotlink.download_links || [])
+    .map((item) => ({
+      id: item.id,
+      label: item.label.trim() || hotlink.download_label?.trim() || 'Download Acara',
+      mobileUrl: getSafeEventResourceUrl(item.mobile_url),
+      desktopUrl: getSafeEventResourceUrl(item.desktop_url || item.url),
+      onlineUrl: getSafeEventResourceUrl(item.online_url),
+    }))
+    .filter((item) => Boolean(item.mobileUrl || item.desktopUrl || item.onlineUrl));
+
+  const matchedHotlinkIds = new Set<string>();
+  const combinedEvents: MergedEventResource[] = [];
+  const seasonalLinksById = new Map<
+    string,
+    { mobileUrl: string; desktopUrl: string; onlineUrl: string }
+  >();
+
+  activeGroups.forEach((group) => {
+    group.items.forEach((ev) => {
+      let mobileUrl = getSafeEventResourceUrl(ev.download_mobile_url);
+      let desktopUrl = getSafeEventResourceUrl(ev.download_desktop_url || ev.download_url);
+      let onlineUrl = getSafeEventResourceUrl(ev.online_url);
+      let matchedAny = false;
+
+      hotlinkItems.forEach((hl) => {
+        if (
+          areEventEntriesMatching(
+            ev.event_name,
+            [mobileUrl, desktopUrl, onlineUrl],
+            hl.label,
+            [hl.mobileUrl, hl.desktopUrl, hl.onlineUrl]
+          )
+        ) {
+          matchedHotlinkIds.add(hl.id);
+          matchedAny = true;
+          if (!mobileUrl && hl.mobileUrl) mobileUrl = hl.mobileUrl;
+          if (!desktopUrl && hl.desktopUrl) desktopUrl = hl.desktopUrl;
+          if (!onlineUrl && hl.onlineUrl) onlineUrl = hl.onlineUrl;
+        }
+      });
+
+      seasonalLinksById.set(ev.id, { mobileUrl, desktopUrl, onlineUrl });
+
+      if (mobileUrl || desktopUrl || onlineUrl) {
+        combinedEvents.push({
+          id: `season-${group.id}-${ev.id}`,
+          label: ev.event_name.trim() || hotlink.download_label?.trim() || 'Download Acara',
+          mobileUrl,
+          desktopUrl,
+          onlineUrl,
+          source: matchedAny ? 'merged' : 'seasonal',
+          date: ev.date,
+          startTime: ev.start_time,
+        });
+      }
+    });
+  });
+
+  const standaloneHotlinkEvents: MergedEventResource[] = [];
+  hotlinkItems.forEach((hl) => {
+    if (matchedHotlinkIds.has(hl.id)) return;
+    const entry: MergedEventResource = {
+      id: hl.id,
+      label: hl.label,
+      mobileUrl: hl.mobileUrl,
+      desktopUrl: hl.desktopUrl,
+      onlineUrl: hl.onlineUrl,
+      source: 'hotlink',
+    };
+    standaloneHotlinkEvents.push(entry);
+    combinedEvents.push(entry);
+  });
+
+  return {
+    combinedEvents,
+    standaloneHotlinkEvents,
+    getLinksForSeasonalItem: (item: SeasonalEventItem) => {
+      const found = seasonalLinksById.get(item.id);
+      if (found) return found;
+      return {
+        mobileUrl: getSafeEventResourceUrl(item.download_mobile_url),
+        desktopUrl: getSafeEventResourceUrl(item.download_desktop_url || item.download_url),
+        onlineUrl: getSafeEventResourceUrl(item.online_url),
+      };
+    },
   };
 }
 

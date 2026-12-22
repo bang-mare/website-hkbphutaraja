@@ -32,6 +32,8 @@ import {
   fetchPublicIbadahMinggu,
   fetchPublicPhdLingkungan,
   fetchPublishedPosts,
+  getDirectDownloadLinkProps,
+  mergeHotlinkAndSeasonalEvents,
   normalizeFeaturedHotlink,
   normalizeHomepageLayout,
   normalizeOgImageUrl,
@@ -413,6 +415,11 @@ export function PublicHomePage() {
   const featuredSeasonalGroups = useMemo(
     () => activeSeasonalGroups.filter((g) => g.show_on_home && g.items.length > 0),
     [activeSeasonalGroups]
+  );
+
+  const mergedEventResources = useMemo(
+    () => mergeHotlinkAndSeasonalEvents(hotlinkConfig, activeSeasonalGroups),
+    [hotlinkConfig, activeSeasonalGroups]
   );
 
   useEffect(() => {
@@ -882,61 +889,7 @@ export function PublicHomePage() {
         const downloadLabel = hotlinkConfig.download_label?.trim() || 'Download Acara';
         const badgeText = hotlinkConfig.badge?.trim() || 'ACARA SPESIAL · DESEMBER 2026';
 
-        // Gabungkan acara dari pengaturan Hotlink & dari Kegiatan Musiman aktif (tanpa duplikat kombinasi URL)
-        const seenKeys = new Set<string>();
-        const combinedEventLinks: Array<{
-          id: string;
-          label: string;
-          mobileUrl: string;
-          desktopUrl: string;
-          onlineUrl: string;
-        }> = [];
-
-        const pushEvent = (
-          id: string,
-          label: string,
-          rawMobile?: string,
-          rawDesktop?: string,
-          rawOnline?: string
-        ) => {
-          const mobileUrl = getSafeHotlinkUrl(rawMobile);
-          const desktopUrl = getSafeHotlinkUrl(rawDesktop);
-          const onlineUrl = getSafeHotlinkUrl(rawOnline);
-          if (!mobileUrl && !desktopUrl && !onlineUrl) return;
-          const key = `${mobileUrl}|${desktopUrl}|${onlineUrl}`;
-          if (seenKeys.has(key)) return;
-          seenKeys.add(key);
-          combinedEventLinks.push({
-            id,
-            label: label.trim() || downloadLabel,
-            mobileUrl,
-            desktopUrl,
-            onlineUrl,
-          });
-        };
-
-        (hotlinkConfig.download_links || []).forEach((item) => {
-          pushEvent(
-            item.id,
-            item.label,
-            item.mobile_url,
-            item.desktop_url || item.url,
-            item.online_url
-          );
-        });
-
-        activeSeasonalGroups.forEach((group) => {
-          group.items.forEach((ev) => {
-            pushEvent(
-              `season-${group.id}-${ev.id}`,
-              ev.event_name,
-              ev.download_mobile_url,
-              ev.download_desktop_url || ev.download_url,
-              ev.online_url
-            );
-          });
-        });
-
+        const combinedEventLinks = mergedEventResources.combinedEvents;
         const hasEventLinks = combinedEventLinks.length > 0;
 
         return (
@@ -1124,38 +1077,46 @@ export function PublicHomePage() {
                                 </span>
                               </div>
                               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100 mt-auto">
-                                {ev.mobileUrl && (
-                                  <a
-                                    href={ev.mobileUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    download={ev.mobileUrl.startsWith('/api/media/') ? true : undefined}
-                                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
-                                    style={{ backgroundColor: primaryColor }}
-                                  >
-                                    <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                    <span>Versi Mobile</span>
-                                    <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                  </a>
-                                )}
-                                {ev.desktopUrl && (
-                                  <a
-                                    href={ev.desktopUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    download={ev.desktopUrl.startsWith('/api/media/') ? true : undefined}
-                                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg border text-xs sm:text-[13px] font-bold transition-opacity hover:opacity-90 whitespace-nowrap"
-                                    style={{
-                                      backgroundColor: primarySoftBg,
-                                      borderColor: wijkBorderTint,
-                                      color: primaryColor,
-                                    }}
-                                  >
-                                    <Monitor className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                    <span>Versi Desktop</span>
-                                    <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                  </a>
-                                )}
+                                {(() => {
+                                  const mProps = getDirectDownloadLinkProps(ev.mobileUrl);
+                                  if (!mProps) return null;
+                                  return (
+                                    <a
+                                      href={mProps.href}
+                                      target={mProps.target}
+                                      rel={mProps.rel}
+                                      download={mProps.download}
+                                      className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
+                                      style={{ backgroundColor: primaryColor }}
+                                    >
+                                      <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                      <span>Versi Mobile</span>
+                                      <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    </a>
+                                  );
+                                })()}
+                                {(() => {
+                                  const dProps = getDirectDownloadLinkProps(ev.desktopUrl);
+                                  if (!dProps) return null;
+                                  return (
+                                    <a
+                                      href={dProps.href}
+                                      target={dProps.target}
+                                      rel={dProps.rel}
+                                      download={dProps.download}
+                                      className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg border text-xs sm:text-[13px] font-bold transition-opacity hover:opacity-90 whitespace-nowrap"
+                                      style={{
+                                        backgroundColor: primarySoftBg,
+                                        borderColor: wijkBorderTint,
+                                        color: primaryColor,
+                                      }}
+                                    >
+                                      <Monitor className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                      <span>Versi Desktop</span>
+                                      <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    </a>
+                                  );
+                                })()}
                                 {ev.onlineUrl &&
                                   (isInternalOnline ? (
                                     <Link
@@ -1704,6 +1665,74 @@ export function PublicHomePage() {
                                     {ev.location}
                                   </p>
                                 )}
+                                {(() => {
+                                  const links = mergedEventResources.getLinksForSeasonalItem(ev);
+                                  const mProps = getDirectDownloadLinkProps(links.mobileUrl);
+                                  const dProps = getDirectDownloadLinkProps(links.desktopUrl);
+                                  const oUrl = links.onlineUrl;
+                                  if (!mProps && !dProps && !oUrl) return null;
+                                  const isInternalOnline =
+                                    oUrl.startsWith('/') && !oUrl.startsWith('/api/');
+                                  return (
+                                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                                      {mProps && (
+                                        <a
+                                          href={mProps.href}
+                                          target={mProps.target}
+                                          rel={mProps.rel}
+                                          download={mProps.download}
+                                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
+                                          style={{ backgroundColor: primaryColor }}
+                                        >
+                                          <Smartphone className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                          <span>Mobile</span>
+                                          <Download className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                        </a>
+                                      )}
+                                      {dProps && (
+                                        <a
+                                          href={dProps.href}
+                                          target={dProps.target}
+                                          rel={dProps.rel}
+                                          download={dProps.download}
+                                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-semibold transition-opacity hover:opacity-90"
+                                          style={{
+                                            backgroundColor: primarySoftBg,
+                                            borderColor: wijkBorderTint,
+                                            color: primaryColor,
+                                          }}
+                                        >
+                                          <Monitor className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                          <span>Desktop</span>
+                                          <Download className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                        </a>
+                                      )}
+                                      {oUrl &&
+                                        (isInternalOnline ? (
+                                          <Link
+                                            to={oUrl}
+                                            className="btn-gold inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-all hover:brightness-95"
+                                            style={{ backgroundColor: accentColor, borderColor: accentColor }}
+                                          >
+                                            <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                            <span>Online</span>
+                                          </Link>
+                                        ) : (
+                                          <a
+                                            href={oUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="btn-gold inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-all hover:brightness-95"
+                                            style={{ backgroundColor: accentColor, borderColor: accentColor }}
+                                          >
+                                            <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                            <span>Online</span>
+                                            <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                                          </a>
+                                        ))}
+                                    </div>
+                                  );
+                                })()}
                               </div>
                             </div>
                           );
@@ -1766,6 +1795,74 @@ export function PublicHomePage() {
                               {ev.location && (
                                 <p className="text-xs text-slate-600 truncate">{ev.location}</p>
                               )}
+                              {(() => {
+                                const links = mergedEventResources.getLinksForSeasonalItem(ev);
+                                const mProps = getDirectDownloadLinkProps(links.mobileUrl);
+                                const dProps = getDirectDownloadLinkProps(links.desktopUrl);
+                                const oUrl = links.onlineUrl;
+                                if (!mProps && !dProps && !oUrl) return null;
+                                const isInternalOnline =
+                                  oUrl.startsWith('/') && !oUrl.startsWith('/api/');
+                                return (
+                                  <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-100/80">
+                                    {mProps && (
+                                      <a
+                                        href={mProps.href}
+                                        target={mProps.target}
+                                        rel={mProps.rel}
+                                        download={mProps.download}
+                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
+                                        style={{ backgroundColor: primaryColor }}
+                                      >
+                                        <Smartphone className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                        <span>Mobile</span>
+                                        <Download className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                      </a>
+                                    )}
+                                    {dProps && (
+                                      <a
+                                        href={dProps.href}
+                                        target={dProps.target}
+                                        rel={dProps.rel}
+                                        download={dProps.download}
+                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-semibold transition-opacity hover:opacity-90"
+                                        style={{
+                                          backgroundColor: primarySoftBg,
+                                          borderColor: wijkBorderTint,
+                                          color: primaryColor,
+                                        }}
+                                      >
+                                        <Monitor className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                        <span>Desktop</span>
+                                        <Download className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                      </a>
+                                    )}
+                                    {oUrl &&
+                                      (isInternalOnline ? (
+                                        <Link
+                                          to={oUrl}
+                                          className="btn-gold inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-all hover:brightness-95"
+                                          style={{ backgroundColor: accentColor, borderColor: accentColor }}
+                                        >
+                                          <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                          <span>Online</span>
+                                        </Link>
+                                      ) : (
+                                        <a
+                                          href={oUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="btn-gold inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-all hover:brightness-95"
+                                          style={{ backgroundColor: accentColor, borderColor: accentColor }}
+                                        >
+                                          <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                          <span>Online</span>
+                                          <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                                        </a>
+                                      ))}
+                                  </div>
+                                );
+                              })()}
                             </div>
                           );
                         })}

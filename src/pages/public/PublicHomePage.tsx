@@ -407,14 +407,52 @@ export function PublicHomePage() {
     [layoutSections]
   );
 
+  const { todayWibStr, nowWibTimeStr } = useMemo(() => {
+    const now = new Date();
+    try {
+      const dateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(now);
+      const timeStr = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(now);
+      return { todayWibStr: dateStr, nowWibTimeStr: timeStr };
+    } catch {
+      return {
+        todayWibStr: now.toISOString().slice(0, 10),
+        nowWibTimeStr: now.toISOString().slice(11, 16),
+      };
+    }
+  }, []);
+
+  const isEventFinished = useMemo(
+    () => (date?: string, endTime?: string) => {
+      if (!date) return false;
+      if (date < todayWibStr) return true;
+      if (date === todayWibStr && endTime && endTime.trim().length >= 5) {
+        return nowWibTimeStr > endTime.trim().slice(0, 5);
+      }
+      return false;
+    },
+    [todayWibStr, nowWibTimeStr]
+  );
+
   const activeSeasonalGroups = useMemo(
     () => normalizeSeasonalSchedules(options.seasonal_schedules).filter((g) => g.is_active),
     [options.seasonal_schedules]
   );
 
   const featuredSeasonalGroups = useMemo(
-    () => activeSeasonalGroups.filter((g) => g.show_on_home && g.items.length > 0),
-    [activeSeasonalGroups]
+    () =>
+      activeSeasonalGroups
+        .filter((g) => g.show_on_home)
+        .map((g) => ({
+          ...g,
+          items: g.items.filter((ev) => !isEventFinished(ev.date, ev.end_time)),
+        }))
+        .filter((g) => g.items.length > 0),
+    [activeSeasonalGroups, isEventFinished]
   );
 
   const mergedEventResources = useMemo(
@@ -506,16 +544,6 @@ export function PublicHomePage() {
     p.terms?.some((t) => t.slug === 'pengumuman')
   );
 
-  const todayWibStr = useMemo(() => {
-    try {
-      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(
-        new Date()
-      );
-    } catch {
-      return new Date().toISOString().slice(0, 10);
-    }
-  }, []);
-
   const upcomingChurchEvents = useMemo(() => {
     const items: Array<{
       id: string;
@@ -528,7 +556,7 @@ export function PublicHomePage() {
     }> = [];
 
     ibadahList.forEach((item) => {
-      if (item.service_date >= todayWibStr) {
+      if (!isEventFinished(item.service_date)) {
         items.push({
           id: `ibadah-${item.id}`,
           date: item.service_date,
@@ -544,7 +572,7 @@ export function PublicHomePage() {
 
     activeSeasonalGroups.forEach((group) => {
       group.items.forEach((ev) => {
-        if (ev.date && ev.date >= todayWibStr) {
+        if (ev.date && !isEventFinished(ev.date, ev.end_time)) {
           items.push({
             id: `musiman-${group.id}-${ev.id}`,
             date: ev.date,
@@ -562,7 +590,7 @@ export function PublicHomePage() {
     });
 
     phdList.forEach((phd) => {
-      if (phd.next_date && phd.next_date >= todayWibStr) {
+      if (phd.next_date && !isEventFinished(phd.next_date)) {
         items.push({
           id: `phd-${phd.id}`,
           date: phd.next_date,
@@ -580,13 +608,12 @@ export function PublicHomePage() {
       const d = a.date.localeCompare(b.date);
       return d !== 0 ? d : a.time.localeCompare(b.time);
     });
-  }, [ibadahList, activeSeasonalGroups, phdList, todayWibStr]);
+  }, [ibadahList, activeSeasonalGroups, phdList, isEventFinished]);
 
   const displayedUpcomingEvents = upcomingChurchEvents.slice(0, 1);
-  const nextService =
-    ibadahList
-      .filter((i) => i.service_date >= todayWibStr)
-      .sort((a, b) => a.service_date.localeCompare(b.service_date))[0] || ibadahList[0];
+  const nextService = ibadahList
+    .filter((i) => !isEventFinished(i.service_date))
+    .sort((a, b) => a.service_date.localeCompare(b.service_date))[0];
 
   const renderSection = (section: HomepageSectionConfig) => {
     if (!section.enabled) return null;
@@ -889,7 +916,9 @@ export function PublicHomePage() {
         const downloadLabel = hotlinkConfig.download_label?.trim() || 'Download Acara';
         const badgeText = hotlinkConfig.badge?.trim() || 'ACARA SPESIAL · DESEMBER 2026';
 
-        const combinedEventLinks = mergedEventResources.combinedEvents;
+        const combinedEventLinks = mergedEventResources.combinedEvents.filter(
+          (ev) => !isEventFinished(ev.date, ev.endTime)
+        );
         const hasEventLinks = combinedEventLinks.length > 0;
 
         return (
@@ -1299,7 +1328,9 @@ export function PublicHomePage() {
         );
 
       case 'schedule': {
-        const displayedIbadah = ibadahList.slice(0, scheduleLimit);
+        const displayedIbadah = ibadahList
+          .filter((i) => !isEventFinished(i.service_date))
+          .slice(0, scheduleLimit);
         return (
           <section key="schedule" className="py-6 sm:py-8">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

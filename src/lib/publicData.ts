@@ -594,6 +594,7 @@ export interface MergedEventResource {
   source: 'seasonal' | 'hotlink' | 'merged';
   date?: string;
   startTime?: string;
+  endTime?: string;
 }
 
 const GENERIC_EVENT_WORDS = new Set([
@@ -711,6 +712,7 @@ export function mergeHotlinkAndSeasonalEvents(
           source: matchedAny ? 'merged' : 'seasonal',
           date: ev.date,
           startTime: ev.start_time,
+          endTime: ev.end_time,
         });
       }
     });

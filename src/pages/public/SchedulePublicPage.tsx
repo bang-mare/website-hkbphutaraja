@@ -622,7 +622,8 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                           (isInternalOnline ? (
                                             <Link
                                               to={oUrl}
-                                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors"
+                                              className="btn-gold inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold transition-all hover:brightness-95"
+                                              style={{ backgroundColor: accentColor, borderColor: accentColor }}
                                             >
                                               <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                               <span>Tertib Acara Online</span>
@@ -632,7 +633,8 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                               href={oUrl}
                                               target="_blank"
                                               rel="noopener noreferrer"
-                                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors"
+                                              className="btn-gold inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold transition-all hover:brightness-95"
+                                              style={{ backgroundColor: accentColor, borderColor: accentColor }}
                                             >
                                               <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                               <span>Tertib Acara Online</span>
@@ -815,7 +817,8 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                               (isInternalOnline ? (
                                                 <Link
                                                   to={oUrl}
-                                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors"
+                                                  className="btn-gold inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-bold transition-all hover:brightness-95"
+                                                  style={{ backgroundColor: accentColor, borderColor: accentColor }}
                                                 >
                                                   <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />
                                                   <span>Tertib Acara Online</span>
@@ -825,7 +828,8 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                                   href={oUrl}
                                                   target="_blank"
                                                   rel="noopener noreferrer"
-                                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors"
+                                                  className="btn-gold inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-bold transition-all hover:brightness-95"
+                                                  style={{ backgroundColor: accentColor, borderColor: accentColor }}
                                                 >
                                                   <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />
                                                   <span>Tertib Acara Online</span>

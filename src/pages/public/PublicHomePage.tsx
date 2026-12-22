@@ -8,6 +8,7 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Flame,
   Globe,
   Images,
   MapPin,
@@ -944,184 +945,249 @@ export function PublicHomePage() {
             aria-label={hotlinkConfig.title}
             className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6"
           >
-            <div
-              className={`relative overflow-hidden rounded-2xl shadow-lg border border-amber-300/60 ${
-                !hotlinkConfig.enabled ? 'opacity-70 border-dashed' : ''
-              }`}
-              style={{
-                background: `linear-gradient(125deg, #5a1222 0%, #861c33 44%, ${primaryColor} 100%)`,
-                borderTopWidth: '4px',
-                borderTopColor: '#fbbf24',
-              }}
-            >
-              {/* Decorative subtle festive radial glow */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full opacity-25 blur-3xl"
-                style={{ backgroundColor: '#fbbf24' }}
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-24 left-12 w-60 h-60 rounded-full opacity-15 blur-3xl"
-                style={{ backgroundColor: '#f59e0b' }}
-              />
+            <div className="relative pt-2.5 sm:pt-3">
+              {/* Floating HOT Sticker overlapping top edge */}
+              {hotlinkConfig.enabled && (
+                <div
+                  aria-label="Acara unggulan terbaru"
+                  className="hotlink-sticker pointer-events-none select-none absolute top-0 right-4 sm:right-6 z-20 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.12em] text-white border-2 border-white shadow-md"
+                  style={{
+                    background: `linear-gradient(135deg, ${accentColor} 0%, ${mixHex(accentColor, '#f59e0b', 0.45)} 100%)`,
+                  }}
+                >
+                  <Flame className="hotlink-flame w-3.5 h-3.5 shrink-0 fill-amber-100 text-white" aria-hidden="true" />
+                  <span>HOT · 2026</span>
+                </div>
+              )}
 
-              <div className="relative p-5 sm:p-7 lg:p-8 space-y-5">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-                  <div className="min-w-0 max-w-3xl">
-                    <div className="flex flex-wrap items-center gap-2.5 mb-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-[0.14em] text-[#fde68a]">
-                        <Sparkles className="w-3.5 h-3.5 shrink-0 text-[#fbbf24]" aria-hidden="true" />
-                        <span>{badgeText}</span>
-                      </span>
-                      {!hotlinkConfig.enabled && canEditHomepage && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-black/35 border border-white/25 text-[11px] font-semibold text-white">
-                          Nonaktif (Hanya Admin)
+              <div
+                className={`hotlink-shimmer relative overflow-hidden rounded-2xl border border-white/15 ${
+                  hotlinkConfig.enabled ? 'hotlink-banner-glow' : 'opacity-70 border-dashed shadow-lg'
+                }`}
+                style={{
+                  background: `linear-gradient(125deg, ${wijkHeaderDark} 0%, ${primaryColor} 62%, ${mixHex(primaryColor, accentColor, 0.22)} 100%)`,
+                  borderTopWidth: '4px',
+                  borderTopColor: accentColor,
+                }}
+              >
+                {/* Decorative subtle navy-gold radial glow */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full opacity-15 blur-3xl"
+                  style={{ backgroundColor: accentColor }}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-24 left-12 w-60 h-60 rounded-full opacity-20 blur-3xl"
+                  style={{ backgroundColor: mixHex(primaryColor, '#3b82f6', 0.45) }}
+                />
+
+                <div className="relative z-10 p-5 sm:p-7 lg:p-8 space-y-5">
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+                    <div className="min-w-0 max-w-3xl">
+                      <div className="flex flex-wrap items-center gap-2.5 mb-2">
+                        <span
+                          className="inline-flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-[0.14em]"
+                          style={{ color: wijkGoldTint }}
+                        >
+                          <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+                            <span
+                              className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                              style={{ backgroundColor: wijkGoldTint }}
+                            />
+                            <span
+                              className="relative inline-flex rounded-full h-2.5 w-2.5"
+                              style={{ backgroundColor: accentColor }}
+                            />
+                          </span>
+                          <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>{badgeText}</span>
                         </span>
+                        {!hotlinkConfig.enabled && canEditHomepage && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded bg-black/35 border border-white/25 text-[11px] font-semibold text-white">
+                            Nonaktif (Hanya Admin)
+                          </span>
+                        )}
+                        {renderInlineEditButton('hotlink', 'Edit Hotlink Acara Natal 2026', 'dark')}
+                      </div>
+
+                      <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight tracking-tight">
+                        {hotlinkConfig.title}
+                      </h2>
+
+                      {hotlinkConfig.subtitle && (
+                        <p className="mt-2 text-sm sm:text-[15px] text-slate-100/90 leading-relaxed">
+                          {hotlinkConfig.subtitle}
+                        </p>
                       )}
-                      {renderInlineEditButton('hotlink', 'Edit Hotlink Acara Natal 2026', 'dark')}
                     </div>
 
-                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight tracking-tight">
-                      {hotlinkConfig.title}
-                    </h2>
-
-                    {hotlinkConfig.subtitle && (
-                      <p className="mt-2 text-sm sm:text-[15px] text-amber-50/90 leading-relaxed">
-                        {hotlinkConfig.subtitle}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-                    {safeEventUrl &&
-                      (isInternalEvent ? (
-                        <Link
-                          to={safeEventUrl}
-                          className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-bold text-sm sm:text-[15px] text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] shadow-sm transition-colors whitespace-nowrap"
-                        >
-                          <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          <span>{eventLabel}</span>
-                          <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        </Link>
-                      ) : (
-                        <a
-                          href={safeEventUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-bold text-sm sm:text-[15px] text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] shadow-sm transition-colors whitespace-nowrap"
-                        >
-                          <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          <span>{eventLabel}</span>
-                          <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        </a>
-                      ))}
-
-                    {!hasEventLinks &&
-                      (canEditHomepage ? (
-                        <button
-                          type="button"
-                          onClick={() => openHomeEditor('hotlink')}
-                          className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-semibold text-sm bg-white/15 border border-white/45 text-white hover:bg-white/25 transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          <Download className="w-4 h-4 shrink-0 text-[#fde68a]" aria-hidden="true" />
-                          <span>Tambah Link Mobile / Desktop / Online</span>
-                        </button>
-                      ) : (
-                        <span
-                          aria-disabled="true"
-                          title="Berkas unduhan & tertib acara online akan segera tersedia."
-                          className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-semibold text-sm bg-white/12 border border-white/30 text-white/85 whitespace-nowrap select-none"
-                        >
-                          <Download className="w-4 h-4 shrink-0 text-[#fde68a]" aria-hidden="true" />
-                          <span>{downloadLabel} (Segera)</span>
-                        </span>
-                      ))}
-                  </div>
-                </div>
-
-                {hasEventLinks && (
-                  <div className="pt-4 border-t border-white/20 space-y-3">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#fde68a]">
-                      {downloadLabel.toLowerCase().includes('tertib acara')
-                        ? `${downloadLabel} (${combinedEventLinks.length})`
-                        : `${downloadLabel} & Tertib Acara Online (${combinedEventLinks.length})`}
-                    </p>
-                    <div
-                      className={`grid gap-3 items-stretch ${
-                        combinedEventLinks.length === 1
-                          ? 'grid-cols-1'
-                          : 'grid-cols-1 md:grid-cols-2'
-                      }`}
-                    >
-                      {combinedEventLinks.map((ev) => {
-                        const isInternalOnline =
-                          ev.onlineUrl.startsWith('/') && !ev.onlineUrl.startsWith('/api/');
-                        return (
-                          <div
-                            key={ev.id}
-                            className="rounded-xl bg-white p-4 sm:p-5 shadow-sm border border-amber-200/80 flex flex-col justify-between gap-3.5 min-w-0 h-full"
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+                      {safeEventUrl &&
+                        (isInternalEvent ? (
+                          <Link
+                            to={safeEventUrl}
+                            className="btn-gold hotlink-btn-sheen inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-bold text-sm sm:text-[15px] shadow-md transition-all hover:brightness-95 whitespace-nowrap"
+                            style={{ backgroundColor: accentColor, borderColor: accentColor }}
                           >
-                            <h3 className="font-display font-bold text-base sm:text-[17px] text-[#0f294a] leading-snug">
-                              {ev.label}
-                            </h3>
-                            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100 mt-auto">
-                              {ev.mobileUrl && (
-                                <a
-                                  href={ev.mobileUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  download={ev.mobileUrl.startsWith('/api/media/') ? true : undefined}
-                                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
-                                  style={{ backgroundColor: primaryColor }}
+                            <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <span>{eventLabel}</span>
+                            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          </Link>
+                        ) : (
+                          <a
+                            href={safeEventUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-gold hotlink-btn-sheen inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-bold text-sm sm:text-[15px] shadow-md transition-all hover:brightness-95 whitespace-nowrap"
+                            style={{ backgroundColor: accentColor, borderColor: accentColor }}
+                          >
+                            <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <span>{eventLabel}</span>
+                            <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          </a>
+                        ))}
+
+                      {!hasEventLinks &&
+                        (canEditHomepage ? (
+                          <button
+                            type="button"
+                            onClick={() => openHomeEditor('hotlink')}
+                            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-semibold text-sm bg-white/15 border border-white/45 text-white hover:bg-white/25 transition-colors whitespace-nowrap cursor-pointer"
+                          >
+                            <Download className="w-4 h-4 shrink-0" style={{ color: wijkGoldTint }} aria-hidden="true" />
+                            <span>Tambah Link Mobile / Desktop / Online</span>
+                          </button>
+                        ) : (
+                          <span
+                            aria-disabled="true"
+                            title="Berkas unduhan & tertib acara online akan segera tersedia."
+                            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-semibold text-sm bg-white/12 border border-white/30 text-white/85 whitespace-nowrap select-none"
+                          >
+                            <Download className="w-4 h-4 shrink-0" style={{ color: wijkGoldTint }} aria-hidden="true" />
+                            <span>{downloadLabel} (Segera)</span>
+                          </span>
+                        ))}
+                    </div>
+                  </div>
+
+                  {hasEventLinks && (
+                    <div className="pt-4 border-t border-white/15 space-y-3">
+                      <p
+                        className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em]"
+                        style={{ color: wijkGoldTint }}
+                      >
+                        <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          {downloadLabel.toLowerCase().includes('tertib acara')
+                            ? `${downloadLabel} (${combinedEventLinks.length})`
+                            : `${downloadLabel} & Tertib Acara Online (${combinedEventLinks.length})`}
+                        </span>
+                      </p>
+                      <div
+                        className={`grid gap-3 items-stretch ${
+                          combinedEventLinks.length === 1
+                            ? 'grid-cols-1'
+                            : 'grid-cols-1 md:grid-cols-2'
+                        }`}
+                      >
+                        {combinedEventLinks.map((ev) => {
+                          const isInternalOnline =
+                            ev.onlineUrl.startsWith('/') && !ev.onlineUrl.startsWith('/api/');
+                          return (
+                            <div
+                              key={ev.id}
+                              className="rounded-xl bg-white p-4 sm:p-5 shadow-sm border flex flex-col justify-between gap-3.5 min-w-0 h-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                              style={{ borderColor: wijkBorderTint }}
+                            >
+                              <div className="flex items-start justify-between gap-2.5">
+                                <h3
+                                  className="font-display font-bold text-base sm:text-[17px] leading-snug"
+                                  style={{ color: primaryColor }}
                                 >
-                                  <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                  <span>Versi Mobile</span>
-                                  <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                </a>
-                              )}
-                              {ev.desktopUrl && (
-                                <a
-                                  href={ev.desktopUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  download={ev.desktopUrl.startsWith('/api/media/') ? true : undefined}
-                                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-white bg-[#861c33] hover:bg-[#9f233f] transition-colors whitespace-nowrap"
+                                  {ev.label}
+                                </h3>
+                                <span
+                                  className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border"
+                                  style={{
+                                    backgroundColor: accentSoftBg,
+                                    borderColor: mixHex(accentColor, '#fde68a', 0.55),
+                                    color: mixHex(accentColor, '#78350f', 0.35),
+                                  }}
                                 >
-                                  <Monitor className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                  <span>Versi Desktop</span>
-                                  <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                </a>
-                              )}
-                              {ev.onlineUrl &&
-                                (isInternalOnline ? (
-                                  <Link
-                                    to={ev.onlineUrl}
-                                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors whitespace-nowrap"
-                                  >
-                                    <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                    <span>Tertib Acara Online</span>
-                                    <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                  </Link>
-                                ) : (
+                                  <span
+                                    className="w-1.5 h-1.5 rounded-full animate-pulse"
+                                    style={{ backgroundColor: accentColor }}
+                                    aria-hidden="true"
+                                  />
+                                  <span>Aktif</span>
+                                </span>
+                              </div>
+                              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100 mt-auto">
+                                {ev.mobileUrl && (
                                   <a
-                                    href={ev.onlineUrl}
+                                    href={ev.mobileUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors whitespace-nowrap"
+                                    download={ev.mobileUrl.startsWith('/api/media/') ? true : undefined}
+                                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
+                                    style={{ backgroundColor: primaryColor }}
                                   >
-                                    <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                    <span>Tertib Acara Online</span>
-                                    <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <span>Versi Mobile</span>
+                                    <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                   </a>
-                                ))}
+                                )}
+                                {ev.desktopUrl && (
+                                  <a
+                                    href={ev.desktopUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    download={ev.desktopUrl.startsWith('/api/media/') ? true : undefined}
+                                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg border text-xs sm:text-[13px] font-bold transition-opacity hover:opacity-90 whitespace-nowrap"
+                                    style={{
+                                      backgroundColor: primarySoftBg,
+                                      borderColor: wijkBorderTint,
+                                      color: primaryColor,
+                                    }}
+                                  >
+                                    <Monitor className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <span>Versi Desktop</span>
+                                    <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                  </a>
+                                )}
+                                {ev.onlineUrl &&
+                                  (isInternalOnline ? (
+                                    <Link
+                                      to={ev.onlineUrl}
+                                      className="btn-gold inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold transition-all hover:brightness-95 whitespace-nowrap"
+                                      style={{ backgroundColor: accentColor, borderColor: accentColor }}
+                                    >
+                                      <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                      <span>Tertib Acara Online</span>
+                                      <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    </Link>
+                                  ) : (
+                                    <a
+                                      href={ev.onlineUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="btn-gold inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold transition-all hover:brightness-95 whitespace-nowrap"
+                                      style={{ backgroundColor: accentColor, borderColor: accentColor }}
+                                    >
+                                      <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                      <span>Tertib Acara Online</span>
+                                      <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    </a>
+                                  ))}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
           </section>

@@ -1010,7 +1010,7 @@ export function SeasonalScheduleManager() {
                                   href={getSafeDownloadUrl(item.online_url)}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[#861c33] hover:underline font-medium"
+                                  className="inline-flex items-center gap-1 text-[#9a6700] hover:underline font-medium"
                                 >
                                   <Globe className="w-3 h-3" />
                                   <span>Tertib Online</span>
@@ -1116,7 +1116,7 @@ export function SeasonalScheduleManager() {
                                         href={getSafeDownloadUrl(item.online_url)}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 font-medium text-[#861c33] hover:underline"
+                                        className="inline-flex items-center gap-1 font-medium text-[#9a6700] hover:underline"
                                       >
                                         <Globe className="w-3 h-3" />
                                         <span>Online</span>

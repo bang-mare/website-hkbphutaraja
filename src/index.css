@@ -414,6 +414,107 @@
   color: var(--hkbp-navy);
 }
 
+/* Animasi Halus Banner & Sticker HOT Beranda */
+@keyframes hotlink-shimmer {
+  0%, 55% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+@keyframes hotlink-sticker-float {
+  0%, 100% {
+    transform: translateY(0) rotate(-3deg) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) rotate(1.5deg) scale(1.04);
+  }
+}
+
+@keyframes hotlink-glow-pulse {
+  0%, 100% {
+    box-shadow: 0 10px 26px -6px rgba(15, 41, 74, 0.35), 0 0 0 0 rgba(217, 119, 6, 0);
+  }
+  50% {
+    box-shadow: 0 14px 32px -6px rgba(15, 41, 74, 0.42), 0 0 0 5px rgba(217, 119, 6, 0.22);
+  }
+}
+
+@keyframes hotlink-flame-flicker {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.12) rotate(-6deg);
+  }
+  65% {
+    transform: scale(1.05) rotate(5deg);
+  }
+}
+
+@keyframes hotlink-btn-sheen {
+  0%, 60% {
+    transform: translateX(-130%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+.hotlink-banner-glow {
+  animation: hotlink-glow-pulse 3.6s ease-in-out infinite;
+}
+
+.hotlink-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 45%,
+    rgba(253, 230, 138, 0.16) 50%,
+    rgba(255, 255, 255, 0.06) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: hotlink-shimmer 5.8s ease-in-out infinite;
+}
+
+.hotlink-sticker {
+  animation: hotlink-sticker-float 2.8s ease-in-out infinite;
+}
+
+.hotlink-flame {
+  animation: hotlink-flame-flicker 1.4s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.hotlink-btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.hotlink-btn-sheen::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: hotlink-btn-sheen 4.2s ease-in-out infinite;
+}
+
 /* Hormati preferensi pengguna untuk mengurangi animasi */
 @media (prefers-reduced-motion: reduce) {
   html {

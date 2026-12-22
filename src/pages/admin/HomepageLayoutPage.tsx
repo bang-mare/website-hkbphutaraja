@@ -953,7 +953,7 @@ export function HomepageLayoutPage() {
                           sec.id === 'hero'
                             ? 'bg-[#0f294a] text-white border-[#0a1c34]'
                             : sec.id === 'hotlink'
-                              ? 'bg-[#7f1d2f] text-white border-amber-400'
+                              ? 'bg-[#12345d] text-white border-[#d97706]'
                               : sec.id === 'announcements'
                                 ? 'bg-amber-50 border-amber-200 text-slate-800'
                                 : 'bg-white border-slate-200 text-slate-800'

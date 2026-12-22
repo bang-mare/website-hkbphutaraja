@@ -139,7 +139,10 @@ export function HomepageLayoutPage() {
     ...DEFAULT_FEATURED_HOTLINK,
     download_links: [],
   }));
-  const [hotlinkMediaTargetId, setHotlinkMediaTargetId] = useState<string | null>(null);
+  const [hotlinkMediaTarget, setHotlinkMediaTarget] = useState<{
+    id: string;
+    field: 'mobile_url' | 'desktop_url';
+  } | null>(null);
   const [expandedId, setExpandedId] = useState<HomepageSectionId | null>('hero');
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -223,20 +226,33 @@ export function HomepageLayoutPage() {
     const cleanedLinks: HotlinkDownloadItem[] = [];
     for (const row of hotlink.download_links || []) {
       const label = row.label.trim();
-      const rawUrl = row.url.trim();
-      if (!label && !rawUrl) continue;
-      const safeUrl = isSafeHttpOrRelativeUrl(rawUrl);
-      if (rawUrl && (!safeUrl || safeUrl.startsWith('//'))) {
+      const rawMobile = (row.mobile_url || '').trim();
+      const rawDesktop = (row.desktop_url || row.url || '').trim();
+      const rawOnline = (row.online_url || '').trim();
+      if (!label && !rawMobile && !rawDesktop && !rawOnline) continue;
+
+      const safeMobile = isSafeHttpOrRelativeUrl(rawMobile);
+      const safeDesktop = isSafeHttpOrRelativeUrl(rawDesktop);
+      const safeOnline = isSafeHttpOrRelativeUrl(rawOnline);
+
+      if (
+        (rawMobile && (!safeMobile || safeMobile.startsWith('//'))) ||
+        (rawDesktop && (!safeDesktop || safeDesktop.startsWith('//'))) ||
+        (rawOnline && (!safeOnline || safeOnline.startsWith('//')))
+      ) {
         addNotice({
           type: 'error',
-          message: `URL unduhan untuk "${label || 'acara'}" harus diawali https://, http://, atau jalur internal /...`,
+          message: `Semua link pada "${label || 'acara'}" harus diawali https://, http://, atau jalur internal /...`,
         });
         return;
       }
       cleanedLinks.push({
         id: row.id || `hl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-        label: label || 'Download Acara',
-        url: safeUrl,
+        label: label || 'Acara Natal 2026',
+        url: '',
+        mobile_url: safeMobile,
+        desktop_url: safeDesktop,
+        online_url: safeOnline,
       });
     }
 
@@ -735,7 +751,9 @@ export function HomepageLayoutPage() {
                                       {
                                         id: `hl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
                                         label: '',
-                                        url: '',
+                                        mobile_url: '',
+                                        desktop_url: '',
+                                        online_url: '',
                                       },
                                     ],
                                   }))
@@ -743,20 +761,20 @@ export function HomepageLayoutPage() {
                                 className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[3px] text-[12px] font-medium cursor-pointer"
                               >
                                 <Plus className="w-3.5 h-3.5" />
-                                <span>Tambah Link Acara</span>
+                                <span>Tambah Acara</span>
                               </button>
                             </div>
 
                             {(hotlink.download_links || []).length === 0 ? (
                               <p className="text-[12px] text-[#50575e] bg-white border border-dashed border-[#c3c4c7] p-2.5 rounded-[3px]">
-                                Belum ada link khusus di sini. Klik <strong>Tambah Link Acara</strong>, atau isi link download pada tiap acara di{' '}
+                                Belum ada link khusus di sini. Klik <strong>Tambah Acara</strong> untuk mengisi link <strong>Versi Mobile</strong>, <strong>Versi Desktop</strong>, dan <strong>Tertib Acara Online</strong>, atau kelola per acara di{' '}
                                 <Link to="/admin/jadwal/musiman" className="text-[#2271b1] hover:underline font-medium">
                                   Kegiatan Musiman
-                                </Link>{' '}
-                                agar otomatis muncul di banner beranda.
+                                </Link>
+                                .
                               </p>
                             ) : (
-                              <div className="space-y-2">
+                              <div className="space-y-2.5">
                                 {(hotlink.download_links || []).map((row, rowIdx) => (
                                   <div
                                     key={row.id}
@@ -782,49 +800,95 @@ export function HomepageLayoutPage() {
                                         <span>Hapus</span>
                                       </button>
                                     </div>
+                                    <input
+                                      type="text"
+                                      value={row.label}
+                                      onChange={(e) =>
+                                        setHotlink((prev) => ({
+                                          ...prev,
+                                          download_links: (prev.download_links || []).map(
+                                            (item) =>
+                                              item.id === row.id
+                                                ? { ...item, label: e.target.value }
+                                                : item
+                                          ),
+                                        }))
+                                      }
+                                      placeholder="Nama acara (mis. Natal Sekolah Minggu)"
+                                      className="w-full h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                                    />
                                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                                       <input
                                         type="text"
-                                        value={row.label}
+                                        value={row.mobile_url || ''}
                                         onChange={(e) =>
                                           setHotlink((prev) => ({
                                             ...prev,
                                             download_links: (prev.download_links || []).map(
                                               (item) =>
                                                 item.id === row.id
-                                                  ? { ...item, label: e.target.value }
+                                                  ? { ...item, mobile_url: e.target.value }
                                                   : item
                                             ),
                                           }))
                                         }
-                                        placeholder="Nama acara"
-                                        className="sm:col-span-5 h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
-                                      />
-                                      <input
-                                        type="text"
-                                        value={row.url}
-                                        onChange={(e) =>
-                                          setHotlink((prev) => ({
-                                            ...prev,
-                                            download_links: (prev.download_links || []).map(
-                                              (item) =>
-                                                item.id === row.id
-                                                  ? { ...item, url: e.target.value }
-                                                  : item
-                                            ),
-                                          }))
-                                        }
-                                        placeholder="URL PDF / Google Drive"
-                                        className="sm:col-span-5 h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                                        placeholder="URL Download Versi Mobile (PDF / Drive)"
+                                        className="sm:col-span-9 h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
                                       />
                                       <button
                                         type="button"
-                                        onClick={() => setHotlinkMediaTargetId(row.id)}
-                                        className="sm:col-span-2 inline-flex items-center justify-center gap-1 h-8 px-2 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[3px] text-[11px] font-medium cursor-pointer"
+                                        onClick={() =>
+                                          setHotlinkMediaTarget({ id: row.id, field: 'mobile_url' })
+                                        }
+                                        className="sm:col-span-3 inline-flex items-center justify-center gap-1 h-8 px-2 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[3px] text-[11px] font-medium cursor-pointer"
                                       >
                                         <Paperclip className="w-3 h-3" />
-                                        <span>Media</span>
+                                        <span>PDF Mobile</span>
                                       </button>
+                                      <input
+                                        type="text"
+                                        value={row.desktop_url || row.url || ''}
+                                        onChange={(e) =>
+                                          setHotlink((prev) => ({
+                                            ...prev,
+                                            download_links: (prev.download_links || []).map(
+                                              (item) =>
+                                                item.id === row.id
+                                                  ? { ...item, desktop_url: e.target.value, url: '' }
+                                                  : item
+                                            ),
+                                          }))
+                                        }
+                                        placeholder="URL Download Versi Desktop (PDF / Drive)"
+                                        className="sm:col-span-9 h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setHotlinkMediaTarget({ id: row.id, field: 'desktop_url' })
+                                        }
+                                        className="sm:col-span-3 inline-flex items-center justify-center gap-1 h-8 px-2 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[3px] text-[11px] font-medium cursor-pointer"
+                                      >
+                                        <Paperclip className="w-3 h-3" />
+                                        <span>PDF Desktop</span>
+                                      </button>
+                                      <input
+                                        type="text"
+                                        value={row.online_url || ''}
+                                        onChange={(e) =>
+                                          setHotlink((prev) => ({
+                                            ...prev,
+                                            download_links: (prev.download_links || []).map(
+                                              (item) =>
+                                                item.id === row.id
+                                                  ? { ...item, online_url: e.target.value }
+                                                  : item
+                                            ),
+                                          }))
+                                        }
+                                        placeholder="URL Tertib Acara Versi Online (https://... atau /...)"
+                                        className="sm:col-span-12 h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                                      />
                                     </div>
                                   </div>
                                 ))}
@@ -986,22 +1050,32 @@ export function HomepageLayoutPage() {
       </form>
 
       <MediaPickerModal
-        open={Boolean(hotlinkMediaTargetId)}
-        onClose={() => setHotlinkMediaTargetId(null)}
+        open={Boolean(hotlinkMediaTarget)}
+        onClose={() => setHotlinkMediaTarget(null)}
         accept="all"
-        title="Pilih Berkas Acara"
+        title={
+          hotlinkMediaTarget?.field === 'mobile_url'
+            ? 'Pilih PDF Acara (Versi Mobile)'
+            : 'Pilih PDF Acara (Versi Desktop)'
+        }
         onSelect={(items) => {
           const picked = items[0];
-          if (picked && hotlinkMediaTargetId) {
+          if (picked && hotlinkMediaTarget) {
             const url = getMediaProxyUrl(picked.id, { download: true });
             setHotlink((prev) => ({
               ...prev,
               download_links: (prev.download_links || []).map((item) =>
-                item.id === hotlinkMediaTargetId ? { ...item, url } : item
+                item.id === hotlinkMediaTarget.id
+                  ? {
+                      ...item,
+                      [hotlinkMediaTarget.field]: url,
+                      ...(hotlinkMediaTarget.field === 'desktop_url' ? { url: '' } : {}),
+                    }
+                  : item
               ),
             }));
           }
-          setHotlinkMediaTargetId(null);
+          setHotlinkMediaTarget(null);
         }}
       />
     </div>

@@ -408,15 +408,31 @@ export function normalizeFeaturedHotlink(
   const rawLinks = Array.isArray(raw.download_links) ? raw.download_links : [];
   const normalizedLinks: HotlinkDownloadItem[] = rawLinks
     .filter((item): item is HotlinkDownloadItem => Boolean(item) && typeof item === 'object')
-    .map((item, idx) => ({
-      id:
-        typeof item.id === 'string' && item.id.trim()
-          ? item.id.trim()
-          : `hl-${idx}-${Math.random().toString(36).slice(2, 6)}`,
-      label: typeof item.label === 'string' ? item.label : '',
-      url: typeof item.url === 'string' ? item.url.trim() : '',
-    }))
-    .filter((item) => item.label.trim().length > 0 || item.url.length > 0);
+    .map((item, idx) => {
+      const legacyItemUrl = typeof item.url === 'string' ? item.url.trim() : '';
+      const mobileUrl = typeof item.mobile_url === 'string' ? item.mobile_url.trim() : '';
+      const desktopUrl = typeof item.desktop_url === 'string' ? item.desktop_url.trim() : '';
+      const onlineUrl = typeof item.online_url === 'string' ? item.online_url.trim() : '';
+      return {
+        id:
+          typeof item.id === 'string' && item.id.trim()
+            ? item.id.trim()
+            : `hl-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+        label: typeof item.label === 'string' ? item.label : '',
+        url: legacyItemUrl,
+        mobile_url: mobileUrl,
+        desktop_url: desktopUrl || (!mobileUrl && !onlineUrl ? legacyItemUrl : ''),
+        online_url: onlineUrl,
+      };
+    })
+    .filter(
+      (item) =>
+        item.label.trim().length > 0 ||
+        Boolean(item.mobile_url) ||
+        Boolean(item.desktop_url) ||
+        Boolean(item.online_url) ||
+        Boolean(item.url)
+    );
 
   const legacyUrl = typeof raw.download_url === 'string' ? raw.download_url.trim() : '';
   if (normalizedLinks.length === 0 && legacyUrl) {
@@ -427,6 +443,9 @@ export function normalizeFeaturedHotlink(
           ? raw.download_label.trim()
           : 'Download Acara',
       url: legacyUrl,
+      mobile_url: '',
+      desktop_url: legacyUrl,
+      online_url: '',
     });
   }
 
@@ -1089,6 +1108,19 @@ export function normalizeSeasonalSchedules(raw?: unknown): SeasonalScheduleGroup
           leader_or_pic: typeof ev.leader_or_pic === 'string' ? ev.leader_or_pic.trim() : '',
           notes: typeof ev.notes === 'string' ? ev.notes.trim() : '',
           download_url: typeof ev.download_url === 'string' ? ev.download_url.trim() : '',
+          download_mobile_url:
+            typeof ev.download_mobile_url === 'string' ? ev.download_mobile_url.trim() : '',
+          download_desktop_url:
+            typeof ev.download_desktop_url === 'string' && ev.download_desktop_url.trim()
+              ? ev.download_desktop_url.trim()
+              : typeof ev.download_mobile_url === 'string' && ev.download_mobile_url.trim()
+                ? ''
+                : typeof ev.online_url === 'string' && ev.online_url.trim()
+                  ? ''
+                  : typeof ev.download_url === 'string'
+                    ? ev.download_url.trim()
+                    : '',
+          online_url: typeof ev.online_url === 'string' ? ev.online_url.trim() : '',
         }));
 
       return {

@@ -8,12 +8,15 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Globe,
   Images,
   MapPin,
   Megaphone,
+  Monitor,
   Paperclip,
   Pencil,
   Plus,
+  Smartphone,
   Sparkles,
   Trash2,
   X,
@@ -180,7 +183,10 @@ export function PublicHomePage() {
   const [draftHotlinkEventUrl, setDraftHotlinkEventUrl] = useState('');
   const [draftHotlinkDownloadLabel, setDraftHotlinkDownloadLabel] = useState('');
   const [draftHotlinkDownloadLinks, setDraftHotlinkDownloadLinks] = useState<HotlinkDownloadItem[]>([]);
-  const [hotlinkMediaTargetId, setHotlinkMediaTargetId] = useState<string | null>(null);
+  const [hotlinkMediaTarget, setHotlinkMediaTarget] = useState<{
+    id: string;
+    field: 'mobile_url' | 'desktop_url';
+  } | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [editSuccess, setEditSuccess] = useState<string | null>(null);
@@ -251,20 +257,33 @@ export function PublicHomePage() {
       const cleanedLinks: HotlinkDownloadItem[] = [];
       for (const row of draftHotlinkDownloadLinks) {
         const label = row.label.trim();
-        const rawUrl = row.url.trim();
-        if (!label && !rawUrl) continue;
-        const safeUrl = getSafeHotlinkUrl(rawUrl);
-        if (rawUrl && !safeUrl) {
+        const rawMobile = (row.mobile_url || '').trim();
+        const rawDesktop = (row.desktop_url || row.url || '').trim();
+        const rawOnline = (row.online_url || '').trim();
+        if (!label && !rawMobile && !rawDesktop && !rawOnline) continue;
+
+        const safeMobile = getSafeHotlinkUrl(rawMobile);
+        const safeDesktop = getSafeHotlinkUrl(rawDesktop);
+        const safeOnline = getSafeHotlinkUrl(rawOnline);
+
+        if (
+          (rawMobile && !safeMobile) ||
+          (rawDesktop && !safeDesktop) ||
+          (rawOnline && !safeOnline)
+        ) {
           setSavingEdit(false);
           setEditError(
-            `URL unduhan untuk "${label || 'acara'}" harus diawali https://, http://, atau jalur internal /...`
+            `Semua link pada "${label || 'acara'}" harus diawali https://, http://, atau jalur internal /...`
           );
           return;
         }
         cleanedLinks.push({
           id: row.id || `hl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-          label: label || 'Download Acara',
-          url: safeUrl,
+          label: label || 'Acara Natal 2026',
+          url: '',
+          mobile_url: safeMobile,
+          desktop_url: safeDesktop,
+          online_url: safeOnline,
         });
       }
 
@@ -862,37 +881,62 @@ export function PublicHomePage() {
         const downloadLabel = hotlinkConfig.download_label?.trim() || 'Download Acara';
         const badgeText = hotlinkConfig.badge?.trim() || 'ACARA SPESIAL · DESEMBER 2026';
 
-        // Gabungkan link per acara dari pengaturan Hotlink & dari Kegiatan Musiman aktif (tanpa duplikat URL)
-        const seenUrls = new Set<string>();
-        const combinedDownloadLinks: Array<{ id: string; label: string; url: string }> = [];
+        // Gabungkan acara dari pengaturan Hotlink & dari Kegiatan Musiman aktif (tanpa duplikat kombinasi URL)
+        const seenKeys = new Set<string>();
+        const combinedEventLinks: Array<{
+          id: string;
+          label: string;
+          mobileUrl: string;
+          desktopUrl: string;
+          onlineUrl: string;
+        }> = [];
+
+        const pushEvent = (
+          id: string,
+          label: string,
+          rawMobile?: string,
+          rawDesktop?: string,
+          rawOnline?: string
+        ) => {
+          const mobileUrl = getSafeHotlinkUrl(rawMobile);
+          const desktopUrl = getSafeHotlinkUrl(rawDesktop);
+          const onlineUrl = getSafeHotlinkUrl(rawOnline);
+          if (!mobileUrl && !desktopUrl && !onlineUrl) return;
+          const key = `${mobileUrl}|${desktopUrl}|${onlineUrl}`;
+          if (seenKeys.has(key)) return;
+          seenKeys.add(key);
+          combinedEventLinks.push({
+            id,
+            label: label.trim() || downloadLabel,
+            mobileUrl,
+            desktopUrl,
+            onlineUrl,
+          });
+        };
 
         (hotlinkConfig.download_links || []).forEach((item) => {
-          const safe = getSafeHotlinkUrl(item.url);
-          if (!safe || seenUrls.has(safe)) return;
-          seenUrls.add(safe);
-          combinedDownloadLinks.push({
-            id: item.id,
-            label: item.label.trim() || downloadLabel,
-            url: safe,
-          });
+          pushEvent(
+            item.id,
+            item.label,
+            item.mobile_url,
+            item.desktop_url || item.url,
+            item.online_url
+          );
         });
 
         activeSeasonalGroups.forEach((group) => {
           group.items.forEach((ev) => {
-            const safe = getSafeHotlinkUrl(ev.download_url);
-            if (!safe || seenUrls.has(safe)) return;
-            seenUrls.add(safe);
-            combinedDownloadLinks.push({
-              id: `season-${group.id}-${ev.id}`,
-              label: ev.event_name.trim() || downloadLabel,
-              url: safe,
-            });
+            pushEvent(
+              `season-${group.id}-${ev.id}`,
+              ev.event_name,
+              ev.download_mobile_url,
+              ev.download_desktop_url || ev.download_url,
+              ev.online_url
+            );
           });
         });
 
-        const singleDownload =
-          combinedDownloadLinks.length === 1 ? combinedDownloadLinks[0] : null;
-        const multipleDownloads = combinedDownloadLinks.length > 1;
+        const hasEventLinks = combinedEventLinks.length > 0;
 
         return (
           <section
@@ -949,7 +993,7 @@ export function PublicHomePage() {
                     )}
                   </div>
 
-                  <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3 shrink-0 lg:min-w-[260px] xl:min-w-0">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
                     {safeEventUrl &&
                       (isInternalEvent ? (
                         <Link
@@ -973,60 +1017,108 @@ export function PublicHomePage() {
                         </a>
                       ))}
 
-                    {singleDownload ? (
-                      <a
-                        href={singleDownload.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        download={singleDownload.url.startsWith('/api/media/') ? true : undefined}
-                        className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-bold text-sm sm:text-[15px] bg-white text-[#0f294a] hover:bg-amber-50 shadow-sm transition-colors whitespace-nowrap"
-                      >
-                        <Download className="w-4 h-4 shrink-0 text-[#861c33]" aria-hidden="true" />
-                        <span>{singleDownload.label}</span>
-                      </a>
-                    ) : !multipleDownloads ? (
-                      canEditHomepage ? (
+                    {!hasEventLinks &&
+                      (canEditHomepage ? (
                         <button
                           type="button"
                           onClick={() => openHomeEditor('hotlink')}
                           className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-semibold text-sm bg-white/15 border border-white/45 text-white hover:bg-white/25 transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <Download className="w-4 h-4 shrink-0 text-[#fde68a]" aria-hidden="true" />
-                          <span>{downloadLabel} (Tambah per Acara)</span>
+                          <span>Tambah Link Mobile / Desktop / Online</span>
                         </button>
                       ) : (
                         <span
                           aria-disabled="true"
-                          title="Berkas susunan acara per kegiatan akan segera tersedia untuk diunduh."
+                          title="Berkas unduhan & tertib acara online akan segera tersedia."
                           className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-semibold text-sm bg-white/12 border border-white/30 text-white/85 whitespace-nowrap select-none"
                         >
                           <Download className="w-4 h-4 shrink-0 text-[#fde68a]" aria-hidden="true" />
                           <span>{downloadLabel} (Segera)</span>
                         </span>
-                      )
-                    ) : null}
+                      ))}
                   </div>
                 </div>
 
-                {multipleDownloads && (
-                  <div className="pt-4 border-t border-white/20 space-y-2.5">
+                {hasEventLinks && (
+                  <div className="pt-4 border-t border-white/20 space-y-3">
                     <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#fde68a]">
-                      {downloadLabel} per Acara ({combinedDownloadLinks.length})
+                      {downloadLabel} &amp; Tertib Acara Online ({combinedEventLinks.length})
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                      {combinedDownloadLinks.map((dl) => (
-                        <a
-                          key={dl.id}
-                          href={dl.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          download={dl.url.startsWith('/api/media/') ? true : undefined}
-                          className="flex items-center justify-between gap-2.5 min-h-[44px] px-4 py-2 rounded-lg bg-white text-[#0f294a] hover:bg-amber-50 font-semibold text-sm shadow-xs transition-colors"
-                        >
-                          <span className="truncate">{dl.label}</span>
-                          <Download className="w-4 h-4 shrink-0 text-[#861c33]" aria-hidden="true" />
-                        </a>
-                      ))}
+                    <div
+                      className={`grid gap-3 ${
+                        combinedEventLinks.length === 1
+                          ? 'grid-cols-1'
+                          : 'grid-cols-1 lg:grid-cols-2'
+                      }`}
+                    >
+                      {combinedEventLinks.map((ev) => {
+                        const isInternalOnline =
+                          ev.onlineUrl.startsWith('/') && !ev.onlineUrl.startsWith('/api/');
+                        return (
+                          <div
+                            key={ev.id}
+                            className="rounded-xl bg-white p-3.5 sm:p-4 shadow-sm border border-amber-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                          >
+                            <div className="min-w-0">
+                              <h3 className="font-display font-bold text-base text-[#0f294a] leading-snug">
+                                {ev.label}
+                              </h3>
+                            </div>
+                            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 shrink-0">
+                              {ev.mobileUrl && (
+                                <a
+                                  href={ev.mobileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  download={ev.mobileUrl.startsWith('/api/media/') ? true : undefined}
+                                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
+                                  style={{ backgroundColor: primaryColor }}
+                                >
+                                  <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                  <span>Versi Mobile</span>
+                                  <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                </a>
+                              )}
+                              {ev.desktopUrl && (
+                                <a
+                                  href={ev.desktopUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  download={ev.desktopUrl.startsWith('/api/media/') ? true : undefined}
+                                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-white bg-[#861c33] hover:bg-[#9f233f] transition-colors whitespace-nowrap"
+                                >
+                                  <Monitor className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                  <span>Versi Desktop</span>
+                                  <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                </a>
+                              )}
+                              {ev.onlineUrl &&
+                                (isInternalOnline ? (
+                                  <Link
+                                    to={ev.onlineUrl}
+                                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors whitespace-nowrap"
+                                  >
+                                    <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <span>Tertib Acara Online</span>
+                                    <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                  </Link>
+                                ) : (
+                                  <a
+                                    href={ev.onlineUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors whitespace-nowrap"
+                                  >
+                                    <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <span>Tertib Acara Online</span>
+                                    <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                  </a>
+                                ))}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -2388,38 +2480,40 @@ export function PublicHomePage() {
                               {
                                 id: `hl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
                                 label: '',
-                                url: '',
+                                mobile_url: '',
+                                desktop_url: '',
+                                online_url: '',
                               },
                             ])
                           }
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-800 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Tambah Link Acara</span>
+                          <span>Tambah Acara</span>
                         </button>
                       </div>
 
                       {draftHotlinkDownloadLinks.length === 0 ? (
                         <p className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-lg p-3 leading-relaxed">
-                          Belum ada link khusus di banner ini. Klik <strong>Tambah Link Acara</strong> untuk menambahkan (mis. Natal Sekolah Minggu, Malam Kudus, dll.), atau isi link download langsung di tiap acara pada{' '}
+                          Belum ada link acara di banner ini. Klik <strong>Tambah Acara</strong> untuk mengisi link <strong>Versi Mobile</strong>, <strong>Versi Desktop</strong>, dan <strong>Tertib Acara Online</strong>, atau kelola per acara di{' '}
                           <Link
                             to="/admin/jadwal/musiman"
                             className="font-semibold underline"
                             style={{ color: primaryColor }}
                           >
                             Kegiatan Musiman
-                          </Link>{' '}
-                          agar otomatis tampil di sini.
+                          </Link>
+                          .
                         </p>
                       ) : (
-                        <div className="space-y-2.5">
+                        <div className="space-y-3">
                           {draftHotlinkDownloadLinks.map((row, idx) => (
                             <div
                               key={row.id}
-                              className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-2"
+                              className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-2.5"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-semibold text-slate-600">
+                                <span className="text-xs font-bold text-slate-700">
                                   Acara #{idx + 1}
                                 </span>
                                 <button
@@ -2451,30 +2545,76 @@ export function PublicHomePage() {
                                 placeholder="Nama acara (mis. Natal Sekolah Minggu)"
                                 className="w-full min-h-[38px] px-3 py-1.5 border border-slate-300 rounded-lg bg-white text-[#0f172a]"
                               />
-                              <div className="flex flex-col sm:flex-row gap-2">
+                              <div className="space-y-2">
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                  <input
+                                    type="text"
+                                    value={row.mobile_url || ''}
+                                    onChange={(e) =>
+                                      setDraftHotlinkDownloadLinks((prev) =>
+                                        prev.map((item) =>
+                                          item.id === row.id
+                                            ? { ...item, mobile_url: e.target.value }
+                                            : item
+                                        )
+                                      )
+                                    }
+                                    placeholder="URL Download Versi Mobile (PDF / Drive)"
+                                    className="flex-1 min-h-[38px] px-3 py-1.5 border border-slate-300 rounded-lg bg-white text-[#0f172a]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setHotlinkMediaTarget({ id: row.id, field: 'mobile_url' })
+                                    }
+                                    className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-800 whitespace-nowrap cursor-pointer"
+                                  >
+                                    <Paperclip className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>PDF Mobile</span>
+                                  </button>
+                                </div>
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                  <input
+                                    type="text"
+                                    value={row.desktop_url || row.url || ''}
+                                    onChange={(e) =>
+                                      setDraftHotlinkDownloadLinks((prev) =>
+                                        prev.map((item) =>
+                                          item.id === row.id
+                                            ? { ...item, desktop_url: e.target.value, url: '' }
+                                            : item
+                                        )
+                                      )
+                                    }
+                                    placeholder="URL Download Versi Desktop (PDF / Drive)"
+                                    className="flex-1 min-h-[38px] px-3 py-1.5 border border-slate-300 rounded-lg bg-white text-[#0f172a]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setHotlinkMediaTarget({ id: row.id, field: 'desktop_url' })
+                                    }
+                                    className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-800 whitespace-nowrap cursor-pointer"
+                                  >
+                                    <Paperclip className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>PDF Desktop</span>
+                                  </button>
+                                </div>
                                 <input
                                   type="text"
-                                  value={row.url}
+                                  value={row.online_url || ''}
                                   onChange={(e) =>
                                     setDraftHotlinkDownloadLinks((prev) =>
                                       prev.map((item) =>
                                         item.id === row.id
-                                          ? { ...item, url: e.target.value }
+                                          ? { ...item, online_url: e.target.value }
                                           : item
                                       )
                                     )
                                   }
-                                  placeholder="URL PDF / Google Drive"
-                                  className="flex-1 min-h-[38px] px-3 py-1.5 border border-slate-300 rounded-lg bg-white text-[#0f172a]"
+                                  placeholder="URL Tertib Acara Versi Online (https://... atau /...)"
+                                  className="w-full min-h-[38px] px-3 py-1.5 border border-slate-300 rounded-lg bg-white text-[#0f172a]"
                                 />
-                                <button
-                                  type="button"
-                                  onClick={() => setHotlinkMediaTargetId(row.id)}
-                                  className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-800 whitespace-nowrap cursor-pointer"
-                                >
-                                  <Paperclip className="w-3.5 h-3.5" aria-hidden="true" />
-                                  <span>Pilih PDF</span>
-                                </button>
                               </div>
                             </div>
                           ))}
@@ -2643,21 +2783,31 @@ export function PublicHomePage() {
       )}
 
       <MediaPickerModal
-        open={Boolean(hotlinkMediaTargetId)}
-        onClose={() => setHotlinkMediaTargetId(null)}
+        open={Boolean(hotlinkMediaTarget)}
+        onClose={() => setHotlinkMediaTarget(null)}
         accept="all"
-        title="Pilih Berkas Acara"
+        title={
+          hotlinkMediaTarget?.field === 'mobile_url'
+            ? 'Pilih PDF Acara (Versi Mobile)'
+            : 'Pilih PDF Acara (Versi Desktop)'
+        }
         onSelect={(items) => {
           const picked = items[0];
-          if (picked && hotlinkMediaTargetId) {
+          if (picked && hotlinkMediaTarget) {
             const url = getMediaProxyUrl(picked.id, { download: true });
             setDraftHotlinkDownloadLinks((prev) =>
               prev.map((item) =>
-                item.id === hotlinkMediaTargetId ? { ...item, url } : item
+                item.id === hotlinkMediaTarget.id
+                  ? {
+                      ...item,
+                      [hotlinkMediaTarget.field]: url,
+                      ...(hotlinkMediaTarget.field === 'desktop_url' ? { url: '' } : {}),
+                    }
+                  : item
               )
             );
           }
-          setHotlinkMediaTargetId(null);
+          setHotlinkMediaTarget(null);
         }}
       />
     </div>

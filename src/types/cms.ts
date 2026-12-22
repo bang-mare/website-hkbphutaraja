@@ -328,6 +328,9 @@ export interface SeasonalEventItem {
   leader_or_pic: string;
   notes?: string;
   download_url?: string;
+  download_mobile_url?: string;
+  download_desktop_url?: string;
+  online_url?: string;
 }
 
 export interface SeasonalScheduleGroup {
@@ -353,7 +356,10 @@ export type PortalTextsMap = Record<string, PortalTextEntry>;
 export interface HotlinkDownloadItem {
   id: string;
   label: string;
-  url: string;
+  url?: string;
+  mobile_url?: string;
+  desktop_url?: string;
+  online_url?: string;
 }
 
 export interface FeaturedHotlinkConfig {

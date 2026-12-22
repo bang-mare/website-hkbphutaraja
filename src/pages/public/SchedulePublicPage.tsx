@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BookOpen, Calendar, ChevronDown, ChevronUp, Clock, Download, MapPin, Music, Search, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Calendar, ChevronDown, ChevronUp, Clock, Download, ExternalLink, Globe, MapPin, Monitor, Music, Search, Smartphone, Users } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import { PortalEditButton, usePortalText } from '../../components/PortalSectionHeading';
@@ -575,27 +575,73 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                       {item.notes}
                                     </p>
                                   )}
-                                  {getSafeDownloadUrl(item.download_url) && (
-                                    <a
-                                      href={getSafeDownloadUrl(item.download_url)}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      download={
-                                        getSafeDownloadUrl(item.download_url).startsWith('/api/media/')
-                                          ? true
-                                          : undefined
-                                      }
-                                      className="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors hover:bg-amber-50"
-                                      style={{
-                                        borderColor: dateTileTintBorder,
-                                        color: primaryColor,
-                                        backgroundColor: '#ffffff',
-                                      }}
-                                    >
-                                      <Download className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
-                                      <span>Download Acara</span>
-                                    </a>
-                                  )}
+                                  {(() => {
+                                    const mUrl = getSafeDownloadUrl(item.download_mobile_url);
+                                    const dUrl = getSafeDownloadUrl(
+                                      item.download_desktop_url || item.download_url
+                                    );
+                                    const oUrl = getSafeDownloadUrl(item.online_url);
+                                    if (!mUrl && !dUrl && !oUrl) return null;
+                                    const isInternalOnline =
+                                      oUrl.startsWith('/') && !oUrl.startsWith('/api/');
+                                    return (
+                                      <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                                        {mUrl && (
+                                          <a
+                                            href={mUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            download={mUrl.startsWith('/api/media/') ? true : undefined}
+                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-white transition-opacity hover:opacity-90"
+                                            style={{ backgroundColor: primaryColor }}
+                                          >
+                                            <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                            <span>Versi Mobile</span>
+                                            <Download className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                          </a>
+                                        )}
+                                        {dUrl && (
+                                          <a
+                                            href={dUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            download={dUrl.startsWith('/api/media/') ? true : undefined}
+                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11.5px] font-semibold transition-colors hover:bg-amber-50"
+                                            style={{
+                                              borderColor: dateTileTintBorder,
+                                              color: primaryColor,
+                                              backgroundColor: '#ffffff',
+                                            }}
+                                          >
+                                            <Monitor className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
+                                            <span>Versi Desktop</span>
+                                            <Download className="w-3 h-3 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
+                                          </a>
+                                        )}
+                                        {oUrl &&
+                                          (isInternalOnline ? (
+                                            <Link
+                                              to={oUrl}
+                                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors"
+                                            >
+                                              <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                              <span>Tertib Acara Online</span>
+                                            </Link>
+                                          ) : (
+                                            <a
+                                              href={oUrl}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11.5px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors"
+                                            >
+                                              <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                              <span>Tertib Acara Online</span>
+                                              <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                            </a>
+                                          ))}
+                                      </div>
+                                    );
+                                  })()}
                                 </div>
                               </article>
                             );
@@ -722,27 +768,73 @@ export function SchedulePublicPage({ mode = 'overview' }: { mode?: IbadahPageMod
                                           {item.notes}
                                         </p>
                                       )}
-                                      {getSafeDownloadUrl(item.download_url) && (
-                                        <a
-                                          href={getSafeDownloadUrl(item.download_url)}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          download={
-                                            getSafeDownloadUrl(item.download_url).startsWith('/api/media/')
-                                              ? true
-                                              : undefined
-                                          }
-                                          className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold transition-colors hover:bg-amber-50"
-                                          style={{
-                                            borderColor: dateTileTintBorder,
-                                            color: primaryColor,
-                                            backgroundColor: '#ffffff',
-                                          }}
-                                        >
-                                          <Download className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
-                                          <span>Download Acara</span>
-                                        </a>
-                                      )}
+                                      {(() => {
+                                        const mUrl = getSafeDownloadUrl(item.download_mobile_url);
+                                        const dUrl = getSafeDownloadUrl(
+                                          item.download_desktop_url || item.download_url
+                                        );
+                                        const oUrl = getSafeDownloadUrl(item.online_url);
+                                        if (!mUrl && !dUrl && !oUrl) return null;
+                                        const isInternalOnline =
+                                          oUrl.startsWith('/') && !oUrl.startsWith('/api/');
+                                        return (
+                                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                            {mUrl && (
+                                              <a
+                                                href={mUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                download={mUrl.startsWith('/api/media/') ? true : undefined}
+                                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-semibold text-white transition-opacity hover:opacity-90"
+                                                style={{ backgroundColor: primaryColor }}
+                                              >
+                                                <Smartphone className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                                <span>Versi Mobile</span>
+                                                <Download className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                              </a>
+                                            )}
+                                            {dUrl && (
+                                              <a
+                                                href={dUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                download={dUrl.startsWith('/api/media/') ? true : undefined}
+                                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11.5px] font-semibold transition-colors hover:bg-amber-50"
+                                                style={{
+                                                  borderColor: dateTileTintBorder,
+                                                  color: primaryColor,
+                                                  backgroundColor: '#ffffff',
+                                                }}
+                                              >
+                                                <Monitor className="w-3 h-3 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
+                                                <span>Versi Desktop</span>
+                                                <Download className="w-3 h-3 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
+                                              </a>
+                                            )}
+                                            {oUrl &&
+                                              (isInternalOnline ? (
+                                                <Link
+                                                  to={oUrl}
+                                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors"
+                                                >
+                                                  <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                                  <span>Tertib Acara Online</span>
+                                                </Link>
+                                              ) : (
+                                                <a
+                                                  href={oUrl}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-bold text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] transition-colors"
+                                                >
+                                                  <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                                  <span>Tertib Acara Online</span>
+                                                  <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                                </a>
+                                              ))}
+                                          </div>
+                                        );
+                                      })()}
                                     </td>
                                     <td className="py-2.5 px-3.5 align-middle text-[13.5px] text-slate-700">
                                       <span className="inline-flex items-center gap-1.5">

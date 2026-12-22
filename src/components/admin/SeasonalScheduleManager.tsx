@@ -9,9 +9,12 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
+  Globe,
+  Monitor,
   Paperclip,
   Plus,
   Save,
+  Smartphone,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -78,8 +81,10 @@ export function SeasonalScheduleManager() {
   const [itemLocation, setItemLocation] = useState('Gereja Induk HKBP Hutaraja');
   const [itemLeader, setItemLeader] = useState('');
   const [itemNotes, setItemNotes] = useState('');
-  const [itemDownloadUrl, setItemDownloadUrl] = useState('');
-  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
+  const [itemDownloadMobileUrl, setItemDownloadMobileUrl] = useState('');
+  const [itemDownloadDesktopUrl, setItemDownloadDesktopUrl] = useState('');
+  const [itemOnlineUrl, setItemOnlineUrl] = useState('');
+  const [mediaPickerTarget, setMediaPickerTarget] = useState<'mobile' | 'desktop' | null>(null);
 
   const selectedGroup = groups.find((g) => g.id === selectedId) || null;
 
@@ -108,7 +113,9 @@ export function SeasonalScheduleManager() {
     setItemLocation('Gereja Induk HKBP Hutaraja');
     setItemLeader('');
     setItemNotes('');
-    setItemDownloadUrl('');
+    setItemDownloadMobileUrl('');
+    setItemDownloadDesktopUrl('');
+    setItemOnlineUrl('');
   };
 
   const loadSchedules = async () => {
@@ -286,12 +293,20 @@ export function SeasonalScheduleManager() {
     e.preventDefault();
     if (!selectedGroup || !itemDate || !itemEventName.trim()) return;
 
-    const rawDownload = itemDownloadUrl.trim();
-    const safeDownload = getSafeDownloadUrl(rawDownload);
-    if (rawDownload && !safeDownload) {
+    const rawMobile = itemDownloadMobileUrl.trim();
+    const rawDesktop = itemDownloadDesktopUrl.trim();
+    const rawOnline = itemOnlineUrl.trim();
+    const safeMobile = getSafeDownloadUrl(rawMobile);
+    const safeDesktop = getSafeDownloadUrl(rawDesktop);
+    const safeOnline = getSafeDownloadUrl(rawOnline);
+    if (
+      (rawMobile && !safeMobile) ||
+      (rawDesktop && !safeDesktop) ||
+      (rawOnline && !safeOnline)
+    ) {
       addNotice({
         type: 'error',
-        message: 'Link download acara harus diawali https://, http://, atau jalur internal /...',
+        message: 'Semua link acara harus diawali https://, http://, atau jalur internal /...',
       });
       return;
     }
@@ -307,7 +322,10 @@ export function SeasonalScheduleManager() {
       location: itemLocation.trim(),
       leader_or_pic: itemLeader.trim(),
       notes: itemNotes.trim(),
-      download_url: safeDownload,
+      download_url: '',
+      download_mobile_url: safeMobile,
+      download_desktop_url: safeDesktop,
+      online_url: safeOnline,
     };
 
     const next = groups.map((g) => {
@@ -803,39 +821,98 @@ export function SeasonalScheduleManager() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-[#50575e] mb-1">
-                    Link Download Acara (Opsional · 1 Link per Acara)
-                  </label>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      type="text"
-                      value={itemDownloadUrl}
-                      onChange={(e) => setItemDownloadUrl(e.target.value)}
-                      placeholder="Tempel URL PDF / Google Drive, atau pilih dari Pustaka Media"
-                      className="flex-1 h-9 px-2.5 border border-[#8c8f94] rounded-[2px]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setMediaPickerOpen(true)}
-                      className="inline-flex items-center justify-center gap-1.5 h-9 px-3 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[2px] text-[12px] font-medium whitespace-nowrap cursor-pointer"
-                    >
-                      <Paperclip className="w-3.5 h-3.5" />
-                      <span>Pilih / Unggah PDF</span>
-                    </button>
-                    {itemDownloadUrl && (
+                <div className="p-3 bg-[#f9f9fa] border border-[#dcdcde] rounded-[2px] space-y-3">
+                  <p className="text-[12px] font-semibold text-[#1d2327]">
+                    Link Acara per Kegiatan (Opsional · Otomatis Tampil di Beranda &amp; Jadwal Publik)
+                  </p>
+
+                  <div>
+                    <label className="block text-[#50575e] mb-1">
+                      1. Download Acara — Versi Mobile (PDF / Google Drive)
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={itemDownloadMobileUrl}
+                        onChange={(e) => setItemDownloadMobileUrl(e.target.value)}
+                        placeholder="URL PDF Versi Mobile"
+                        className="flex-1 h-9 px-2.5 bg-white border border-[#8c8f94] rounded-[2px]"
+                      />
                       <button
                         type="button"
-                        onClick={() => setItemDownloadUrl('')}
-                        className="h-9 px-2.5 text-[12px] text-[#d63638] hover:underline whitespace-nowrap cursor-pointer"
+                        onClick={() => setMediaPickerTarget('mobile')}
+                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[2px] text-[12px] font-medium whitespace-nowrap cursor-pointer"
                       >
-                        Hapus
+                        <Paperclip className="w-3.5 h-3.5" />
+                        <span>Pilih PDF</span>
                       </button>
-                    )}
+                      {itemDownloadMobileUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setItemDownloadMobileUrl('')}
+                          className="h-9 px-2 text-[12px] text-[#d63638] hover:underline whitespace-nowrap cursor-pointer"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <p className="text-[11px] text-[#646970] mt-1">
-                    Jika diisi, tombol download khusus acara ini otomatis tampil di jadwal publik dan ikut muncul di banner Hotlink Beranda.
-                  </p>
+
+                  <div>
+                    <label className="block text-[#50575e] mb-1">
+                      2. Download Acara — Versi Desktop (PDF / Google Drive)
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={itemDownloadDesktopUrl}
+                        onChange={(e) => setItemDownloadDesktopUrl(e.target.value)}
+                        placeholder="URL PDF Versi Desktop"
+                        className="flex-1 h-9 px-2.5 bg-white border border-[#8c8f94] rounded-[2px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setMediaPickerTarget('desktop')}
+                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[2px] text-[12px] font-medium whitespace-nowrap cursor-pointer"
+                      >
+                        <Paperclip className="w-3.5 h-3.5" />
+                        <span>Pilih PDF</span>
+                      </button>
+                      {itemDownloadDesktopUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setItemDownloadDesktopUrl('')}
+                          className="h-9 px-2 text-[12px] text-[#d63638] hover:underline whitespace-nowrap cursor-pointer"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[#50575e] mb-1">
+                      3. Link Tertib Acara Versi Online (URL Web / Halaman Internal)
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={itemOnlineUrl}
+                        onChange={(e) => setItemOnlineUrl(e.target.value)}
+                        placeholder="Mis. https://... atau /tertib-acara-natal"
+                        className="flex-1 h-9 px-2.5 bg-white border border-[#8c8f94] rounded-[2px]"
+                      />
+                      {itemOnlineUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setItemOnlineUrl('')}
+                          className="h-9 px-2 text-[12px] text-[#d63638] hover:underline whitespace-nowrap cursor-pointer"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2 pt-1">
@@ -902,16 +979,44 @@ export function SeasonalScheduleManager() {
                           {item.notes && (
                             <p className="text-[12px] text-[#646970]">{item.notes}</p>
                           )}
-                          {getSafeDownloadUrl(item.download_url) && (
-                            <a
-                              href={getSafeDownloadUrl(item.download_url)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[12px] font-medium text-[#2271b1] hover:underline"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              <span>Link Download Acara</span>
-                            </a>
+                          {(getSafeDownloadUrl(item.download_mobile_url) ||
+                            getSafeDownloadUrl(item.download_desktop_url || item.download_url) ||
+                            getSafeDownloadUrl(item.online_url)) && (
+                            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
+                              {getSafeDownloadUrl(item.download_mobile_url) && (
+                                <a
+                                  href={getSafeDownloadUrl(item.download_mobile_url)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[#2271b1] hover:underline font-medium"
+                                >
+                                  <Smartphone className="w-3 h-3" />
+                                  <span>Versi Mobile</span>
+                                </a>
+                              )}
+                              {getSafeDownloadUrl(item.download_desktop_url || item.download_url) && (
+                                <a
+                                  href={getSafeDownloadUrl(item.download_desktop_url || item.download_url)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[#2271b1] hover:underline font-medium"
+                                >
+                                  <Monitor className="w-3 h-3" />
+                                  <span>Versi Desktop</span>
+                                </a>
+                              )}
+                              {getSafeDownloadUrl(item.online_url) && (
+                                <a
+                                  href={getSafeDownloadUrl(item.online_url)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[#861c33] hover:underline font-medium"
+                                >
+                                  <Globe className="w-3 h-3" />
+                                  <span>Tertib Online</span>
+                                </a>
+                              )}
+                            </div>
                           )}
                           <div className="flex items-center gap-3 pt-1 text-[12px]">
                             <button
@@ -925,7 +1030,11 @@ export function SeasonalScheduleManager() {
                                 setItemLocation(item.location);
                                 setItemLeader(item.leader_or_pic);
                                 setItemNotes(item.notes || '');
-                                setItemDownloadUrl(item.download_url || '');
+                                setItemDownloadMobileUrl(item.download_mobile_url || '');
+                                setItemDownloadDesktopUrl(
+                                  item.download_desktop_url || item.download_url || ''
+                                );
+                                setItemOnlineUrl(item.online_url || '');
                               }}
                               className="text-[#2271b1] hover:underline cursor-pointer"
                             >
@@ -976,16 +1085,44 @@ export function SeasonalScheduleManager() {
                                     {item.notes}
                                   </div>
                                 )}
-                                {getSafeDownloadUrl(item.download_url) && (
-                                  <a
-                                    href={getSafeDownloadUrl(item.download_url)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#2271b1] hover:underline mt-1"
-                                  >
-                                    <Download className="w-3 h-3" />
-                                    <span>Link Download Acara</span>
-                                  </a>
+                                {(getSafeDownloadUrl(item.download_mobile_url) ||
+                                  getSafeDownloadUrl(item.download_desktop_url || item.download_url) ||
+                                  getSafeDownloadUrl(item.online_url)) && (
+                                  <div className="flex flex-wrap items-center gap-2.5 mt-1 text-[11px]">
+                                    {getSafeDownloadUrl(item.download_mobile_url) && (
+                                      <a
+                                        href={getSafeDownloadUrl(item.download_mobile_url)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 font-medium text-[#2271b1] hover:underline"
+                                      >
+                                        <Download className="w-3 h-3" />
+                                        <span>Mobile</span>
+                                      </a>
+                                    )}
+                                    {getSafeDownloadUrl(item.download_desktop_url || item.download_url) && (
+                                      <a
+                                        href={getSafeDownloadUrl(item.download_desktop_url || item.download_url)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 font-medium text-[#2271b1] hover:underline"
+                                      >
+                                        <Download className="w-3 h-3" />
+                                        <span>Desktop</span>
+                                      </a>
+                                    )}
+                                    {getSafeDownloadUrl(item.online_url) && (
+                                      <a
+                                        href={getSafeDownloadUrl(item.online_url)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 font-medium text-[#861c33] hover:underline"
+                                      >
+                                        <Globe className="w-3 h-3" />
+                                        <span>Online</span>
+                                      </a>
+                                    )}
+                                  </div>
                                 )}
                               </td>
                               <td className="p-2.5 text-[12px] text-[#3c434a] align-top">
@@ -1008,7 +1145,11 @@ export function SeasonalScheduleManager() {
                                     setItemLocation(item.location);
                                     setItemLeader(item.leader_or_pic);
                                     setItemNotes(item.notes || '');
-                                    setItemDownloadUrl(item.download_url || '');
+                                    setItemDownloadMobileUrl(item.download_mobile_url || '');
+                                    setItemDownloadDesktopUrl(
+                                      item.download_desktop_url || item.download_url || ''
+                                    );
+                                    setItemOnlineUrl(item.online_url || '');
                                   }}
                                   className="text-[#2271b1] hover:underline cursor-pointer"
                                 >
@@ -1037,16 +1178,25 @@ export function SeasonalScheduleManager() {
       )}
 
       <MediaPickerModal
-        open={mediaPickerOpen}
-        onClose={() => setMediaPickerOpen(false)}
+        open={Boolean(mediaPickerTarget)}
+        onClose={() => setMediaPickerTarget(null)}
         accept="all"
-        title="Pilih Berkas Acara"
+        title={
+          mediaPickerTarget === 'mobile'
+            ? 'Pilih PDF Acara (Versi Mobile)'
+            : 'Pilih PDF Acara (Versi Desktop)'
+        }
         onSelect={(items) => {
           const picked = items[0];
-          if (picked) {
-            setItemDownloadUrl(getMediaProxyUrl(picked.id, { download: true }));
+          if (picked && mediaPickerTarget) {
+            const url = getMediaProxyUrl(picked.id, { download: true });
+            if (mediaPickerTarget === 'mobile') {
+              setItemDownloadMobileUrl(url);
+            } else {
+              setItemDownloadDesktopUrl(url);
+            }
           }
-          setMediaPickerOpen(false);
+          setMediaPickerTarget(null);
         }}
       />
     </div>

@@ -1043,13 +1043,15 @@ export function PublicHomePage() {
                 {hasEventLinks && (
                   <div className="pt-4 border-t border-white/20 space-y-3">
                     <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#fde68a]">
-                      {downloadLabel} &amp; Tertib Acara Online ({combinedEventLinks.length})
+                      {downloadLabel.toLowerCase().includes('tertib acara')
+                        ? `${downloadLabel} (${combinedEventLinks.length})`
+                        : `${downloadLabel} & Tertib Acara Online (${combinedEventLinks.length})`}
                     </p>
                     <div
-                      className={`grid gap-3 ${
+                      className={`grid gap-3 items-stretch ${
                         combinedEventLinks.length === 1
                           ? 'grid-cols-1'
-                          : 'grid-cols-1 lg:grid-cols-2'
+                          : 'grid-cols-1 md:grid-cols-2'
                       }`}
                     >
                       {combinedEventLinks.map((ev) => {
@@ -1058,14 +1060,12 @@ export function PublicHomePage() {
                         return (
                           <div
                             key={ev.id}
-                            className="rounded-xl bg-white p-3.5 sm:p-4 shadow-sm border border-amber-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                            className="rounded-xl bg-white p-4 sm:p-5 shadow-sm border border-amber-200/80 flex flex-col justify-between gap-3.5 min-w-0 h-full"
                           >
-                            <div className="min-w-0">
-                              <h3 className="font-display font-bold text-base text-[#0f294a] leading-snug">
-                                {ev.label}
-                              </h3>
-                            </div>
-                            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 shrink-0">
+                            <h3 className="font-display font-bold text-base sm:text-[17px] text-[#0f294a] leading-snug">
+                              {ev.label}
+                            </h3>
+                            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100 mt-auto">
                               {ev.mobileUrl && (
                                 <a
                                   href={ev.mobileUrl}

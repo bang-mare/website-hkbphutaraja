@@ -252,6 +252,7 @@ export interface WidgetRecord {
 
 export type HomepageSectionId =
   | 'hero'
+  | 'hotlink'
   | 'quick_links'
   | 'announcements'
   | 'jemaat_stats'
@@ -348,6 +349,17 @@ export interface PortalTextEntry {
 
 export type PortalTextsMap = Record<string, PortalTextEntry>;
 
+export interface FeaturedHotlinkConfig {
+  enabled: boolean;
+  badge?: string;
+  title: string;
+  subtitle?: string;
+  event_label?: string;
+  event_url?: string;
+  download_label?: string;
+  download_url?: string;
+}
+
 export interface SiteOptionsMap {
   site_title: string;
   site_tagline: string;
@@ -373,6 +385,7 @@ export interface SiteOptionsMap {
   church_phone?: string;
   daily_verse: { reference: string; text: string };
   homepage_layout?: HomepageSectionConfig[];
+  featured_hotlink?: FeaturedHotlinkConfig;
   church_profile?: ChurchProfileData;
   seasonal_schedules?: SeasonalScheduleGroup[];
   portal_texts?: PortalTextsMap;

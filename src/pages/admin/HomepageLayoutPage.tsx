@@ -9,16 +9,26 @@ import {
   EyeOff,
   GripVertical,
   LayoutTemplate,
+  Paperclip,
   RotateCcw,
 } from 'lucide-react';
 import { useAdmin } from '../../contexts/AdminContext';
+import { MediaPickerModal } from '../../components/admin/MediaPickerModal';
+import { getMediaProxyUrl } from '../../lib/mediaClient';
+import { isSafeHttpOrRelativeUrl } from '../../lib/blocks';
 import {
+  DEFAULT_FEATURED_HOTLINK,
   DEFAULT_HOMEPAGE_LAYOUT,
   fetchSiteOptions,
+  normalizeFeaturedHotlink,
   normalizeHomepageLayout,
   saveSiteOptions,
 } from '../../lib/publicData';
-import type { HomepageSectionConfig, HomepageSectionId } from '../../types/cms';
+import type {
+  FeaturedHotlinkConfig,
+  HomepageSectionConfig,
+  HomepageSectionId,
+} from '../../types/cms';
 
 interface SectionDescriptor {
   name: string;
@@ -46,6 +56,10 @@ const SECTION_META: Record<HomepageSectionId, SectionDescriptor> = {
       { value: 'split', label: 'Kiri-Kanan (Teks + Kartu Ibadah & Foto)' },
       { value: 'centered', label: 'Terpusat (Teks & Ayat di Tengah)' },
     ],
+  },
+  hotlink: {
+    name: 'Hotlink Acara Utama (Natal 2026)',
+    description: 'Banner sorotan mencolok di beranda lengkap dengan tautan halaman acara dan tombol download susunan acara.',
   },
   quick_links: {
     name: 'Kartu Akses Cepat',
@@ -118,6 +132,10 @@ export function HomepageLayoutPage() {
   const [layout, setLayout] = useState<HomepageSectionConfig[]>(() =>
     DEFAULT_HOMEPAGE_LAYOUT.map((item) => ({ ...item }))
   );
+  const [hotlink, setHotlink] = useState<FeaturedHotlinkConfig>(() => ({
+    ...DEFAULT_FEATURED_HOTLINK,
+  }));
+  const [hotlinkMediaOpen, setHotlinkMediaOpen] = useState(false);
   const [expandedId, setExpandedId] = useState<HomepageSectionId | null>('hero');
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -147,6 +165,7 @@ export function HomepageLayoutPage() {
     setLoading(true);
     fetchSiteOptions().then((opts) => {
       setLayout(normalizeHomepageLayout(opts.homepage_layout));
+      setHotlink(normalizeFeaturedHotlink(opts.featured_hotlink));
       setLoading(false);
     });
   }, []);
@@ -188,14 +207,54 @@ export function HomepageLayoutPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const safeEventUrl = isSafeHttpOrRelativeUrl(hotlink.event_url);
+    const safeDownloadUrl = isSafeHttpOrRelativeUrl(hotlink.download_url);
+    if (
+      (hotlink.event_url?.trim() && (!safeEventUrl || safeEventUrl.startsWith('//'))) ||
+      (hotlink.download_url?.trim() && (!safeDownloadUrl || safeDownloadUrl.startsWith('//')))
+    ) {
+      addNotice({
+        type: 'error',
+        message: 'URL pada Hotlink Acara harus diawali https://, http://, atau jalur internal /...',
+      });
+      return;
+    }
+
     setSaving(true);
-    const normalized = normalizeHomepageLayout(layout);
-    const { error } = await saveSiteOptions({ homepage_layout: normalized });
+    const hotlinkSection = layout.find((item) => item.id === 'hotlink');
+    const nextHotlink: FeaturedHotlinkConfig = {
+      ...hotlink,
+      enabled: hotlinkSection ? hotlinkSection.enabled : hotlink.enabled,
+      badge: hotlink.badge?.trim() || '',
+      title: hotlink.title.trim() || DEFAULT_FEATURED_HOTLINK.title,
+      subtitle: hotlink.subtitle?.trim() || '',
+      event_label: hotlink.event_label?.trim() || DEFAULT_FEATURED_HOTLINK.event_label,
+      event_url: safeEventUrl,
+      download_label: hotlink.download_label?.trim() || DEFAULT_FEATURED_HOTLINK.download_label,
+      download_url: safeDownloadUrl,
+    };
+    const normalized = normalizeHomepageLayout(
+      layout.map((sec) =>
+        sec.id === 'hotlink'
+          ? {
+              ...sec,
+              title: nextHotlink.title,
+              subtitle: nextHotlink.badge || sec.subtitle,
+              description: nextHotlink.subtitle || sec.description,
+            }
+          : sec
+      )
+    );
+    const { error } = await saveSiteOptions({
+      homepage_layout: normalized,
+      featured_hotlink: nextHotlink,
+    });
     setSaving(false);
     if (error) {
       addNotice({ type: 'error', message: `Gagal menyimpan tata letak: ${error}` });
     } else {
       setLayout(normalized);
+      setHotlink(nextHotlink);
       addNotice({
         type: 'success',
         message: 'Tata letak dan urutan beranda berhasil disimpan.',
@@ -552,7 +611,137 @@ export function HomepageLayoutPage() {
                         </div>
                       )}
 
-                      {!meta.hasTitle &&
+                      {item.id === 'hotlink' && (
+                        <>
+                          <div>
+                            <label className="block font-medium text-[#1d2327] mb-1">
+                              Label Atas (Badge)
+                            </label>
+                            <input
+                              type="text"
+                              value={hotlink.badge || ''}
+                              onChange={(e) =>
+                                setHotlink((prev) => ({ ...prev, badge: e.target.value }))
+                              }
+                              placeholder="ACARA SPESIAL · DESEMBER 2026"
+                              className="w-full h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-medium text-[#1d2327] mb-1">
+                              Judul Acara
+                            </label>
+                            <input
+                              type="text"
+                              value={hotlink.title}
+                              onChange={(e) =>
+                                setHotlink((prev) => ({ ...prev, title: e.target.value }))
+                              }
+                              placeholder="Perayaan Natal Tahun 2026"
+                              className="w-full h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className="block font-medium text-[#1d2327] mb-1">
+                              Keterangan Singkat
+                            </label>
+                            <textarea
+                              rows={2}
+                              value={hotlink.subtitle || ''}
+                              onChange={(e) =>
+                                setHotlink((prev) => ({ ...prev, subtitle: e.target.value }))
+                              }
+                              className="w-full p-2.5 bg-white border border-[#8c8f94] rounded-[3px] leading-relaxed"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-medium text-[#1d2327] mb-1">
+                              Teks Tombol Lihat Acara
+                            </label>
+                            <input
+                              type="text"
+                              value={hotlink.event_label || ''}
+                              onChange={(e) =>
+                                setHotlink((prev) => ({ ...prev, event_label: e.target.value }))
+                              }
+                              placeholder="Lihat Acara Natal 2026"
+                              className="w-full h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-medium text-[#1d2327] mb-1">
+                              Link Halaman Acara
+                            </label>
+                            <input
+                              type="text"
+                              value={hotlink.event_url || ''}
+                              onChange={(e) =>
+                                setHotlink((prev) => ({ ...prev, event_url: e.target.value }))
+                              }
+                              placeholder="/jadwal-ibadah#kegiatan-musiman"
+                              className="w-full h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-medium text-[#1d2327] mb-1">
+                              Teks Tombol Download Acara
+                            </label>
+                            <input
+                              type="text"
+                              value={hotlink.download_label || ''}
+                              onChange={(e) =>
+                                setHotlink((prev) => ({
+                                  ...prev,
+                                  download_label: e.target.value,
+                                }))
+                              }
+                              placeholder="Download Acara"
+                              className="w-full h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-medium text-[#1d2327] mb-1">
+                              Link Download Acara (PDF / Google Drive)
+                            </label>
+                            <input
+                              type="text"
+                              value={hotlink.download_url || ''}
+                              onChange={(e) =>
+                                setHotlink((prev) => ({
+                                  ...prev,
+                                  download_url: e.target.value,
+                                }))
+                              }
+                              placeholder="Kosongkan jika berkas belum siap"
+                              className="w-full h-8 px-2.5 bg-white border border-[#8c8f94] rounded-[3px]"
+                            />
+                          </div>
+                          <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setHotlinkMediaOpen(true)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#2271b1] bg-white hover:bg-[#f0f6fc] text-[#2271b1] rounded-[3px] text-[12px] font-medium cursor-pointer"
+                            >
+                              <Paperclip className="w-3.5 h-3.5" />
+                              <span>Pilih / Unggah Berkas dari Pustaka Media</span>
+                            </button>
+                            {hotlink.download_url && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setHotlink((prev) => ({ ...prev, download_url: '' }))
+                                }
+                                className="text-[12px] text-[#b32d2e] hover:underline cursor-pointer"
+                              >
+                                Hapus Link
+                              </button>
+                            )}
+                          </div>
+                        </>
+                      )}
+
+                      {item.id !== 'hotlink' &&
+                        !meta.hasTitle &&
                         !meta.hasSubtitle &&
                         !meta.variantOptions &&
                         !meta.columnOptions &&
@@ -605,24 +794,27 @@ export function HomepageLayoutPage() {
                         className={`rounded border p-2.5 text-[11px] ${
                           sec.id === 'hero'
                             ? 'bg-[#0f294a] text-white border-[#0a1c34]'
-                            : sec.id === 'announcements'
-                              ? 'bg-amber-50 border-amber-200 text-slate-800'
-                              : 'bg-white border-slate-200 text-slate-800'
+                            : sec.id === 'hotlink'
+                              ? 'bg-[#7f1d2f] text-white border-amber-400'
+                              : sec.id === 'announcements'
+                                ? 'bg-amber-50 border-amber-200 text-slate-800'
+                                : 'bg-white border-slate-200 text-slate-800'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 mb-1.5">
                           <span className="font-semibold">
-                            {idx + 1}. {sec.title || meta.name}
+                            {idx + 1}. {sec.id === 'hotlink' ? hotlink.title || meta.name : sec.title || meta.name}
                           </span>
                           <span
                             className={`text-[10px] ${
-                              sec.id === 'hero' ? 'text-amber-300' : 'text-slate-400'
+                              sec.id === 'hero' || sec.id === 'hotlink'
+                                ? 'text-amber-300'
+                                : 'text-slate-400'
                             }`}
                           >
-                            {sec.limit ? `maks ${sec.limit}` : ''}
-                            {sec.limit && sec.columns ? ' · ' : ''}
-                            {sec.columns ? `${sec.columns} col` : ''}
-                            {sec.variant ? sec.variant : ''}
+                            {sec.id === 'hotlink'
+                              ? 'hotlink + download'
+                              : `${sec.limit ? `maks ${sec.limit}` : ''}${sec.limit && sec.columns ? ' · ' : ''}${sec.columns ? `${sec.columns} col` : ''}${sec.variant ? sec.variant : ''}`}
                           </span>
                         </div>
 
@@ -698,6 +890,23 @@ export function HomepageLayoutPage() {
           </div>
         </div>
       </form>
+
+      <MediaPickerModal
+        open={hotlinkMediaOpen}
+        onClose={() => setHotlinkMediaOpen(false)}
+        accept="all"
+        title="Pilih Berkas Acara Natal 2026"
+        onSelect={(items) => {
+          const picked = items[0];
+          if (picked) {
+            setHotlink((prev) => ({
+              ...prev,
+              download_url: getMediaProxyUrl(picked.id, { download: true }),
+            }));
+          }
+          setHotlinkMediaOpen(false);
+        }}
+      />
     </div>
   );
 }

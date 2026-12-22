@@ -6,21 +6,27 @@ import {
   Calendar,
   Clock,
   Download,
+  ExternalLink,
   FileText,
   Images,
   MapPin,
   Megaphone,
+  Paperclip,
   Pencil,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { usePublicSite } from '../../layouts/PublicLayout';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import { hasCapability } from '../../lib/roles';
+import { isSafeHttpOrRelativeUrl } from '../../lib/blocks';
+import { getMediaProxyUrl } from '../../lib/mediaClient';
 import {
   fetchPublicIbadahMinggu,
   fetchPublicPhdLingkungan,
   fetchPublishedPosts,
+  normalizeFeaturedHotlink,
   normalizeHomepageLayout,
   normalizeOgImageUrl,
   normalizeSeasonalSchedules,
@@ -30,14 +36,22 @@ import {
 } from '../../lib/publicData';
 import { PostThumbnail } from '../../components/PostThumbnail';
 import { PublicJemaatStatsSection } from '../../components/PublicJemaatStatsSection';
+import { MediaPickerModal } from '../../components/admin/MediaPickerModal';
 import { createEmptyPublicStats, fetchPublicJemaatStats } from '../../lib/jemaatData';
 import type {
+  FeaturedHotlinkConfig,
   HomepageSectionConfig,
   IbadahMinggu,
   PhdLingkungan,
   PostRecord,
   PublicJemaatStats,
 } from '../../types/cms';
+
+function getSafeHotlinkUrl(url?: string): string {
+  const safe = isSafeHttpOrRelativeUrl(url);
+  if (!safe || safe.startsWith('//')) return '';
+  return safe;
+}
 
 function getGridClass(columns?: 1 | 2 | 3 | 4, defaultCols: 1 | 2 | 3 | 4 = 3): string {
   const cols = columns || defaultCols;
@@ -89,6 +103,7 @@ function getDateTileParts(dateStr: string): {
 type HomeEditTarget =
   | 'hero'
   | 'hero_card_title'
+  | 'hotlink'
   | 'jemaat_stats'
   | 'schedule'
   | 'seasonal_schedule'
@@ -116,6 +131,11 @@ export function PublicHomePage() {
   const layoutSections = useMemo(
     () => normalizeHomepageLayout(options.homepage_layout),
     [options.homepage_layout]
+  );
+
+  const hotlinkConfig = useMemo(
+    () => normalizeFeaturedHotlink(options.featured_hotlink),
+    [options.featured_hotlink]
   );
 
   const scheduleLimit = useMemo(() => {
@@ -149,6 +169,15 @@ export function PublicHomePage() {
   const [draftTitle, setDraftTitle] = useState('');
   const [draftDescription, setDraftDescription] = useState('');
   const [draftCardTitle, setDraftCardTitle] = useState('');
+  const [draftHotlinkEnabled, setDraftHotlinkEnabled] = useState(true);
+  const [draftHotlinkBadge, setDraftHotlinkBadge] = useState('');
+  const [draftHotlinkTitle, setDraftHotlinkTitle] = useState('');
+  const [draftHotlinkSubtitle, setDraftHotlinkSubtitle] = useState('');
+  const [draftHotlinkEventLabel, setDraftHotlinkEventLabel] = useState('');
+  const [draftHotlinkEventUrl, setDraftHotlinkEventUrl] = useState('');
+  const [draftHotlinkDownloadLabel, setDraftHotlinkDownloadLabel] = useState('');
+  const [draftHotlinkDownloadUrl, setDraftHotlinkDownloadUrl] = useState('');
+  const [hotlinkMediaOpen, setHotlinkMediaOpen] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [editSuccess, setEditSuccess] = useState<string | null>(null);
@@ -183,6 +212,15 @@ export function PublicHomePage() {
     } else if (target === 'hero_card_title') {
       const heroSec = layoutSections.find((s) => s.id === 'hero');
       setDraftCardTitle(heroSec?.card_title?.trim() || 'Kegiatan Gereja Terdekat');
+    } else if (target === 'hotlink') {
+      setDraftHotlinkEnabled(hotlinkConfig.enabled);
+      setDraftHotlinkBadge(hotlinkConfig.badge || '');
+      setDraftHotlinkTitle(hotlinkConfig.title || '');
+      setDraftHotlinkSubtitle(hotlinkConfig.subtitle || '');
+      setDraftHotlinkEventLabel(hotlinkConfig.event_label || '');
+      setDraftHotlinkEventUrl(hotlinkConfig.event_url || '');
+      setDraftHotlinkDownloadLabel(hotlinkConfig.download_label || '');
+      setDraftHotlinkDownloadUrl(hotlinkConfig.download_url || '');
     } else {
       const sec = layoutSections.find((s) => s.id === target);
       setDraftSubtitle(sec?.subtitle || '');
@@ -196,6 +234,65 @@ export function PublicHomePage() {
     if (!editingTarget) return;
     setSavingEdit(true);
     setEditError(null);
+
+    if (editingTarget === 'hotlink') {
+      const cleanEventUrl = draftHotlinkEventUrl.trim();
+      const cleanDownloadUrl = draftHotlinkDownloadUrl.trim();
+      if (cleanEventUrl && !getSafeHotlinkUrl(cleanEventUrl)) {
+        setSavingEdit(false);
+        setEditError('URL tautan acara harus diawali https://, http://, atau jalur internal /...');
+        return;
+      }
+      if (cleanDownloadUrl && !getSafeHotlinkUrl(cleanDownloadUrl)) {
+        setSavingEdit(false);
+        setEditError('URL unduhan harus diawali https://, http://, atau jalur internal /...');
+        return;
+      }
+
+      const nextHotlink: FeaturedHotlinkConfig = {
+        enabled: draftHotlinkEnabled,
+        badge: draftHotlinkBadge.trim(),
+        title: draftHotlinkTitle.trim() || 'Perayaan Natal Tahun 2026',
+        subtitle: draftHotlinkSubtitle.trim(),
+        event_label: draftHotlinkEventLabel.trim() || 'Lihat Acara Natal 2026',
+        event_url: cleanEventUrl,
+        download_label: draftHotlinkDownloadLabel.trim() || 'Download Acara',
+        download_url: cleanDownloadUrl,
+      };
+      const updatedLayout = normalizeHomepageLayout(
+        layoutSections.map((sec) =>
+          sec.id === 'hotlink'
+            ? {
+                ...sec,
+                enabled: draftHotlinkEnabled,
+                title: nextHotlink.title,
+                subtitle: nextHotlink.badge || sec.subtitle,
+                description: nextHotlink.subtitle || sec.description,
+              }
+            : sec
+        )
+      );
+
+      const { error } = await saveSiteOptions({
+        featured_hotlink: nextHotlink,
+        homepage_layout: updatedLayout,
+      });
+      setSavingEdit(false);
+
+      if (error) {
+        setEditError(error);
+        return;
+      }
+
+      updateSiteOptions({
+        ...options,
+        featured_hotlink: nextHotlink,
+        homepage_layout: updatedLayout,
+      });
+      setEditingTarget(null);
+      setEditSuccess('Hotlink acara berhasil diperbarui.');
+      return;
+    }
 
     const updatedLayout = layoutSections.map((sec) => {
       if (editingTarget === 'hero' && sec.id === 'hero') {
@@ -731,6 +828,133 @@ export function PublicHomePage() {
                 </div>
               </div>
             )}
+          </section>
+        );
+      }
+
+      case 'hotlink': {
+        if (!hotlinkConfig.enabled && !canEditHomepage) return null;
+
+        const safeEventUrl = getSafeHotlinkUrl(hotlinkConfig.event_url);
+        const safeDownloadUrl = getSafeHotlinkUrl(hotlinkConfig.download_url);
+        const isInternalEvent =
+          safeEventUrl.startsWith('/') && !safeEventUrl.startsWith('/api/');
+        const isProxyMediaDownload = safeDownloadUrl.startsWith('/api/media/');
+        const eventLabel = hotlinkConfig.event_label?.trim() || 'Lihat Acara Natal 2026';
+        const downloadLabel = hotlinkConfig.download_label?.trim() || 'Download Acara';
+        const badgeText = hotlinkConfig.badge?.trim() || 'ACARA SPESIAL · DESEMBER 2026';
+
+        return (
+          <section
+            key="hotlink"
+            aria-label={hotlinkConfig.title}
+            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6"
+          >
+            <div
+              className={`relative overflow-hidden rounded-2xl shadow-lg border border-amber-300/60 ${
+                !hotlinkConfig.enabled ? 'opacity-70 border-dashed' : ''
+              }`}
+              style={{
+                background: `linear-gradient(125deg, #5a1222 0%, #861c33 44%, ${primaryColor} 100%)`,
+                borderTopWidth: '4px',
+                borderTopColor: '#fbbf24',
+              }}
+            >
+              {/* Decorative subtle festive radial glow */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full opacity-25 blur-3xl"
+                style={{ backgroundColor: '#fbbf24' }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 left-12 w-60 h-60 rounded-full opacity-15 blur-3xl"
+                style={{ backgroundColor: '#f59e0b' }}
+              />
+
+              <div className="relative p-5 sm:p-7 lg:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+                <div className="min-w-0 max-w-3xl">
+                  <div className="flex flex-wrap items-center gap-2.5 mb-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-[0.14em] text-[#fde68a]">
+                      <Sparkles className="w-3.5 h-3.5 shrink-0 text-[#fbbf24]" aria-hidden="true" />
+                      <span>{badgeText}</span>
+                    </span>
+                    {!hotlinkConfig.enabled && canEditHomepage && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-black/35 border border-white/25 text-[11px] font-semibold text-white">
+                        Nonaktif (Hanya Admin)
+                      </span>
+                    )}
+                    {renderInlineEditButton('hotlink', 'Edit Hotlink Acara Natal 2026', 'dark')}
+                  </div>
+
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight tracking-tight">
+                    {hotlinkConfig.title}
+                  </h2>
+
+                  {hotlinkConfig.subtitle && (
+                    <p className="mt-2 text-sm sm:text-[15px] text-amber-50/90 leading-relaxed">
+                      {hotlinkConfig.subtitle}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-3 shrink-0 lg:min-w-[260px] xl:min-w-0">
+                  {safeEventUrl &&
+                    (isInternalEvent ? (
+                      <Link
+                        to={safeEventUrl}
+                        className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-bold text-sm sm:text-[15px] text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] shadow-sm transition-colors whitespace-nowrap"
+                      >
+                        <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>{eventLabel}</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <a
+                        href={safeEventUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-bold text-sm sm:text-[15px] text-[#3b1506] bg-[#fbbf24] hover:bg-[#fcd34d] shadow-sm transition-colors whitespace-nowrap"
+                      >
+                        <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>{eventLabel}</span>
+                        <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      </a>
+                    ))}
+
+                  {safeDownloadUrl ? (
+                    <a
+                      href={safeDownloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={isProxyMediaDownload ? true : undefined}
+                      className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-bold text-sm sm:text-[15px] bg-white text-[#0f294a] hover:bg-amber-50 shadow-sm transition-colors whitespace-nowrap"
+                    >
+                      <Download className="w-4 h-4 shrink-0 text-[#861c33]" aria-hidden="true" />
+                      <span>{downloadLabel}</span>
+                    </a>
+                  ) : canEditHomepage ? (
+                    <button
+                      type="button"
+                      onClick={() => openHomeEditor('hotlink')}
+                      className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-semibold text-sm bg-white/15 border border-white/45 text-white hover:bg-white/25 transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <Download className="w-4 h-4 shrink-0 text-[#fde68a]" aria-hidden="true" />
+                      <span>{downloadLabel} (Tambah Link)</span>
+                    </button>
+                  ) : (
+                    <span
+                      aria-disabled="true"
+                      title="Berkas susunan acara akan segera tersedia untuk diunduh."
+                      className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-lg font-semibold text-sm bg-white/12 border border-white/30 text-white/85 whitespace-nowrap select-none"
+                    >
+                      <Download className="w-4 h-4 shrink-0 text-[#fde68a]" aria-hidden="true" />
+                      <span>{downloadLabel} (Segera)</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
           </section>
         );
       }
@@ -1846,7 +2070,7 @@ export function PublicHomePage() {
   const renderedSections: ReactNode[] = [];
   for (let i = 0; i < layoutSections.length; i++) {
     const current = layoutSections[i];
-    if (!current.enabled) continue;
+    if (!current.enabled && !(current.id === 'hotlink' && canEditHomepage)) continue;
 
     if (current.id === 'news' || current.id === 'warta') {
       const next = layoutSections[i + 1];
@@ -1952,17 +2176,19 @@ export function PublicHomePage() {
                   ? 'Sunting Identitas Hero Beranda'
                   : editingTarget === 'hero_card_title'
                     ? 'Sunting Label Kegiatan Terdekat'
-                    : editingTarget === 'jemaat_stats'
-                      ? 'Sunting Seksi Statistik Jemaat'
-                      : editingTarget === 'schedule'
-                        ? 'Sunting Seksi Jadwal Pelayanan'
-                        : editingTarget === 'seasonal_schedule'
-                          ? 'Sunting Seksi Agenda Kegiatan'
-                          : editingTarget === 'warta'
-                            ? 'Sunting Seksi Warta Jemaat'
-                            : editingTarget === 'news'
-                              ? 'Sunting Seksi Berita & Artikel'
-                              : 'Sunting Seksi Enam Lingkungan (Wijk)'}
+                    : editingTarget === 'hotlink'
+                      ? 'Sunting Hotlink Acara Natal 2026'
+                      : editingTarget === 'jemaat_stats'
+                        ? 'Sunting Seksi Statistik Jemaat'
+                        : editingTarget === 'schedule'
+                          ? 'Sunting Seksi Jadwal Pelayanan'
+                          : editingTarget === 'seasonal_schedule'
+                            ? 'Sunting Seksi Agenda Kegiatan'
+                            : editingTarget === 'warta'
+                              ? 'Sunting Seksi Warta Jemaat'
+                              : editingTarget === 'news'
+                                ? 'Sunting Seksi Berita & Artikel'
+                                : 'Sunting Seksi Enam Lingkungan (Wijk)'}
               </h2>
               <button
                 type="button"
@@ -1974,8 +2200,137 @@ export function PublicHomePage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveHomeEdit} className="p-5 space-y-4 text-sm">
-              {editingTarget === 'hero_card_title' ? (
+            <form
+              onSubmit={handleSaveHomeEdit}
+              className="p-5 space-y-4 text-sm max-h-[80vh] overflow-y-auto"
+            >
+              {editingTarget === 'hotlink' ? (
+                <>
+                  <label className="flex items-center gap-2.5 cursor-pointer select-none p-2.5 rounded-lg bg-amber-50 border border-amber-200">
+                    <input
+                      type="checkbox"
+                      checked={draftHotlinkEnabled}
+                      onChange={(e) => setDraftHotlinkEnabled(e.target.checked)}
+                      className="w-4 h-4 accent-[#0f294a]"
+                    />
+                    <span className="font-semibold text-slate-800">
+                      Tampilkan banner hotlink ini di Beranda
+                    </span>
+                  </label>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1.5">
+                      Label Atas (Badge)
+                    </label>
+                    <input
+                      type="text"
+                      value={draftHotlinkBadge}
+                      onChange={(e) => setDraftHotlinkBadge(e.target.value)}
+                      placeholder="ACARA SPESIAL · DESEMBER 2026"
+                      className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-lg text-[#0f172a]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1.5">
+                      Judul Utama Acara
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={draftHotlinkTitle}
+                      onChange={(e) => setDraftHotlinkTitle(e.target.value)}
+                      placeholder="Perayaan Natal Tahun 2026"
+                      className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-lg text-[#0f172a]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1.5">
+                      Keterangan Singkat
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={draftHotlinkSubtitle}
+                      onChange={(e) => setDraftHotlinkSubtitle(e.target.value)}
+                      className="w-full p-3 border border-slate-300 rounded-lg text-[#0f172a] leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1.5">
+                        Teks Tombol Acara
+                      </label>
+                      <input
+                        type="text"
+                        value={draftHotlinkEventLabel}
+                        onChange={(e) => setDraftHotlinkEventLabel(e.target.value)}
+                        placeholder="Lihat Acara Natal 2026"
+                        className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-lg text-[#0f172a]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1.5">
+                        Link Halaman Acara
+                      </label>
+                      <input
+                        type="text"
+                        value={draftHotlinkEventUrl}
+                        onChange={(e) => setDraftHotlinkEventUrl(e.target.value)}
+                        placeholder="/jadwal-ibadah#kegiatan-musiman"
+                        className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-lg text-[#0f172a]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-200 space-y-3">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1.5">
+                        Teks Tombol Download Acara
+                      </label>
+                      <input
+                        type="text"
+                        value={draftHotlinkDownloadLabel}
+                        onChange={(e) => setDraftHotlinkDownloadLabel(e.target.value)}
+                        placeholder="Download Acara"
+                        className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-lg text-[#0f172a]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1.5">
+                        Link Download Acara (URL PDF / Google Drive)
+                      </label>
+                      <input
+                        type="text"
+                        value={draftHotlinkDownloadUrl}
+                        onChange={(e) => setDraftHotlinkDownloadUrl(e.target.value)}
+                        placeholder="Kosongkan jika belum tersedia, atau tempel URL / pilih berkas"
+                        className="w-full min-h-[42px] px-3 py-2 border border-slate-300 rounded-lg text-[#0f172a]"
+                      />
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
+                        <button
+                          type="button"
+                          onClick={() => setHotlinkMediaOpen(true)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-800 cursor-pointer"
+                        >
+                          <Paperclip className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Pilih / Unggah PDF dari Pustaka Media</span>
+                        </button>
+                        {draftHotlinkDownloadUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setDraftHotlinkDownloadUrl('')}
+                            className="text-xs font-semibold text-red-700 hover:underline cursor-pointer"
+                          >
+                            Hapus Link
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : editingTarget === 'hero_card_title' ? (
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1.5">
                     Label Atas Kartu (Eyebrow)
@@ -2121,6 +2476,20 @@ export function PublicHomePage() {
           </div>
         </div>
       )}
+
+      <MediaPickerModal
+        open={hotlinkMediaOpen}
+        onClose={() => setHotlinkMediaOpen(false)}
+        accept="all"
+        title="Pilih Berkas Acara Natal 2026"
+        onSelect={(items) => {
+          const picked = items[0];
+          if (picked) {
+            setDraftHotlinkDownloadUrl(getMediaProxyUrl(picked.id, { download: true }));
+          }
+          setHotlinkMediaOpen(false);
+        }}
+      />
     </div>
   );
 }

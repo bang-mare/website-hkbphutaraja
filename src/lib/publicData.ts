@@ -2,6 +2,7 @@ import { isSupabaseConfigured, supabase } from './supabase';
 import { getMediaProxyUrl } from './mediaClient';
 import type {
   ChurchProfileData,
+  FeaturedHotlinkConfig,
   HomepageSectionConfig,
   HomepageSectionId,
   IbadahMinggu,
@@ -29,6 +30,14 @@ export const DEFAULT_HOMEPAGE_LAYOUT: HomepageSectionConfig[] = [
       'Melayani persekutuan (Koinonia), kesaksian (Marturia), dan pelayanan kasih (Diakonia) bagi seluruh ruas ni huria yang tersebar di enam lingkungan (Wijk) pelayanan.',
     card_title: 'Kegiatan Gereja Terdekat',
     variant: 'split',
+  },
+  {
+    id: 'hotlink',
+    enabled: true,
+    subtitle: 'Acara Spesial · Desember 2026',
+    title: 'Perayaan Natal Tahun 2026',
+    description:
+      'Informasi rangkaian ibadah, jadwal perayaan Natal HKBP Ressort Hutaraja 2026, serta tautan unduh susunan acara.',
   },
   {
     id: 'quick_links',
@@ -142,6 +151,15 @@ export function normalizeHomepageLayout(
 
   for (const base of DEFAULT_HOMEPAGE_LAYOUT) {
     if (!seen.has(base.id)) {
+      if (base.id === 'hotlink') {
+        const heroIdx = result.findIndex((item) => item.id === 'hero');
+        if (heroIdx >= 0) {
+          result.splice(heroIdx + 1, 0, { ...base });
+          continue;
+        }
+        result.unshift({ ...base });
+        continue;
+      }
       if (base.id === 'seasonal_schedule') {
         const scheduleIdx = result.findIndex((item) => item.id === 'schedule');
         if (scheduleIdx >= 0) {
@@ -350,10 +368,65 @@ export const DEFAULT_SITE_OPTIONS: SiteOptionsMap = {
     text: 'Hendaklah kamu berakar di dalam Dia dan dibangun di atas Dia, hendaklah kamu bertambah teguh dalam iman yang telah diajarkan kepadamu, dan hendaklah hatimu melimpah dengan syukur.',
   },
   homepage_layout: DEFAULT_HOMEPAGE_LAYOUT,
+  featured_hotlink: {
+    enabled: true,
+    badge: 'ACARA SPESIAL · DESEMBER 2026',
+    title: 'Perayaan Natal Tahun 2026',
+    subtitle:
+      'Ikuti informasi dan rangkaian ibadah Perayaan Natal HKBP Ressort Hutaraja Tahun 2026 serta unduh berkas susunan acara.',
+    event_label: 'Lihat Acara Natal 2026',
+    event_url: '/jadwal-ibadah#kegiatan-musiman',
+    download_label: 'Download Acara',
+    download_url: '',
+  },
   church_profile: DEFAULT_CHURCH_PROFILE,
   seasonal_schedules: [],
   portal_texts: {},
 };
+
+export const DEFAULT_FEATURED_HOTLINK: FeaturedHotlinkConfig = {
+  enabled: true,
+  badge: 'ACARA SPESIAL · DESEMBER 2026',
+  title: 'Perayaan Natal Tahun 2026',
+  subtitle:
+    'Ikuti informasi dan rangkaian ibadah Perayaan Natal HKBP Ressort Hutaraja Tahun 2026 serta unduh berkas susunan acara.',
+  event_label: 'Lihat Acara Natal 2026',
+  event_url: '/jadwal-ibadah#kegiatan-musiman',
+  download_label: 'Download Acara',
+  download_url: '',
+};
+
+export function normalizeFeaturedHotlink(
+  raw?: Partial<FeaturedHotlinkConfig> | null
+): FeaturedHotlinkConfig {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_FEATURED_HOTLINK };
+  }
+  return {
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : DEFAULT_FEATURED_HOTLINK.enabled,
+    badge: typeof raw.badge === 'string' ? raw.badge : DEFAULT_FEATURED_HOTLINK.badge,
+    title:
+      typeof raw.title === 'string' && raw.title.trim()
+        ? raw.title
+        : DEFAULT_FEATURED_HOTLINK.title,
+    subtitle:
+      typeof raw.subtitle === 'string' ? raw.subtitle : DEFAULT_FEATURED_HOTLINK.subtitle,
+    event_label:
+      typeof raw.event_label === 'string'
+        ? raw.event_label
+        : DEFAULT_FEATURED_HOTLINK.event_label,
+    event_url:
+      typeof raw.event_url === 'string' ? raw.event_url : DEFAULT_FEATURED_HOTLINK.event_url,
+    download_label:
+      typeof raw.download_label === 'string'
+        ? raw.download_label
+        : DEFAULT_FEATURED_HOTLINK.download_label,
+    download_url:
+      typeof raw.download_url === 'string'
+        ? raw.download_url
+        : DEFAULT_FEATURED_HOTLINK.download_url,
+  };
+}
 
 export const DEFAULT_WIJK: Wijk[] = [
   {
